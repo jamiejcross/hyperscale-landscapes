@@ -5,6 +5,7 @@
 import { EVIDENCE } from './palettes.js';
 import { SW_COLOURS, legendRows } from './surface-water-math.js';
 import { SHAPES } from './record-pins-math.js';
+import { envKeyItems, envLegend, envLegendHTML, isEnv } from './env-quality-math.js';
 import { ALL, MEDIUM_COLOURS, NONE_COLOUR, PIN, mediaOptions, pinLegend, pollutantOptions, scaleNote } from './pollution-pins-math.js';
 import { RAMP, legendRows as emissionLegend, unitLabel } from './emissions-drape-math.js';
 
@@ -41,7 +42,7 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
   water = null, waterLayers = null, supplyOn = false, runoffOn = false, runoffOpacity = null, onWater = () => {},
   pollution = null, pollutionLayers = null, spriOn = false, spriSelection = null, spriLabels = true, onPollution = () => {},
   naeiOn = false, naeiView = null, naeiBreaks = null, legendSlot = null, onLegend = () => {},
-  records = [], bundle = null, recordsOn = [], onRecords = () => {} }) {
+  records = [], bundle = null, recordsOn = [], onRecords = () => {}, envLegendSlot = null, onEnvLegend = () => {} }) {
   treeSlot?.querySelector('[data-tree-factor]')?.parentElement.remove();   // a rebuild: drop the last model's slider
   const pc = scene.setProps(props, { grid, heights, zExag, seed });
   // Turbines, pylons and lines have no rows of their own: the electricity
@@ -261,7 +262,7 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
   ul.querySelectorAll('[data-pollution^="us-"]').forEach(b => b.closest('li').remove());
   const rec = scene.setRecordPins(records, bundle, { grid, heights, shown: recordsOn });
   if (rec) {
-    for (const L of records) {
+    for (const L of records.filter(x => !isEnv(x))) {
       const li = document.createElement('li'), on = recordsOn.includes(L.id);
       const shape = SHAPES[L.evidence], r = shape === 'circle' ? '50%' : '0';
       const swatch = `background:${L.colour};border-radius:${r};outline:1.5px solid ${EVIDENCE.coal};outline-offset:-1.5px;${shape === 'diamond' ? 'transform:rotate(45deg) scale(.8);' : ''}`;
@@ -272,6 +273,39 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
       li.querySelector('input').onchange = e => { scene.showRecordLayer(L.id, e.target.checked); onRecords(); onChange(); };
     }
   }
+  // Environmental quality (NYS DEC): one category row that switches every group
+  // on or off, with a row per group under it while it is on, and a legend of
+  // the kinds of record shown (the Legends panel, or under the rows in the offline viewer).
+  const envs = rec ? records.filter(isEnv) : [];
+  if (envLegendSlot) envLegendSlot.textContent = '';
+  if (envs.length) {
+    const li = document.createElement('li'), S = envs[0].section, on0 = envs.some(L => recordsOn.includes(L.id));
+    const n = envs.reduce((s, L) => s + L.records.length, 0);
+    const square = c => `background:${c};outline:1.5px solid ${EVIDENCE.coal};outline-offset:-1.5px`;
+    li.innerHTML = `<label class="check"><input type="checkbox" data-pollution="us-env"><span class="swatch" style="${square(`conic-gradient(${envs.map((L, i) => `${L.colour} ${i / envs.length}turn ${(i + 1) / envs.length}turn`).join(',')})`)}"></span>Environmental quality (NYS DEC) (${n} on the model)${whyButton(text('preview.why'))}</label>
+      ${whyBox(`<p>Records from the Environmental Quality Layers of New York State's DECinfo Locator map that lie inside the model area: permits, registrations, listings, plans and assessments, not measurements. Screen only.</p>
+        ${envs.map(L => `<p><strong>${L.short}.</strong> ${L.why}</p>`).join('')}
+        <p class="hint">REGULATORY. ${S.attribution}. <a href="${S.portal}" rel="noopener" target="_blank">DECinfo Locator</a>, retrieved ${S.fetched}.</p>`)}
+      <div data-env-groups role="group" aria-label="Environmental quality groups" style="margin-left:1.4rem" hidden>${envs.map(L =>
+        `<label class="check"><input type="checkbox" data-env="${L.id}"><span class="swatch" style="${square(L.colour)}"></span>${L.short} (${L.records.length})</label>`).join('')}</div>
+      ${envLegendSlot ? '' : '<div data-env-legend style="margin:.4rem 0 .2rem 1.4rem" hidden></div>'}`;
+    ul.append(li);
+    const all = li.querySelector('[data-pollution]'), subs = [...li.querySelectorAll('[data-env]')], legEl = envLegendSlot || li.querySelector('[data-env-legend]');
+    const sync = () => {
+      const shown = new Set(subs.filter(b => b.checked).map(b => b.dataset.env));
+      all.checked = shown.size > 0; all.indeterminate = shown.size > 0 && shown.size < subs.length;
+      li.querySelector('[data-env-groups]').hidden = !shown.size;
+      for (const b of subs) scene.showRecordLayer(b.dataset.env, b.checked);
+      const leg = envLegend(envs, shown);
+      legEl.innerHTML = envLegendHTML(leg);
+      legEl.hidden = !leg.length;
+      li.dataset.legend = JSON.stringify(envKeyItems(leg));          // for the key drawn into saved images
+      onEnvLegend(leg.length > 0);
+    };
+    for (const b of subs) { b.checked = recordsOn.includes(b.dataset.env); b.onchange = () => { sync(); onRecords(); onChange(); }; }
+    all.onchange = () => { const v = all.checked; for (const b of subs) b.checked = v; sync(); onRecords(); onChange(); };
+    all.checked = on0; sync();
+  } else onEnvLegend(false);
   // The legend slot: hidden with no pollution layers; a note while none of them is on.
   function syncLegend() {
     if (!legendSlot) return;

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { ENV_GROUPS } from '../../web/js/scene/env-quality-math.js';
 import { RECORD_LAYERS, SHAPES, recordCard, recordLayers, recordsCaption, remediationBoundaries } from '../../web/js/scene/record-pins-math.js';
 
 const dir = new URL('../../data/sites/', import.meta.url);
@@ -39,7 +40,7 @@ test('every New York bundle gives drawable layers, cards and a caption', () => {
 
 test('Tonawanda carries the DEC records baked on 3 Dec 2026', () => {
   const layers = recordLayers(bundle('tonawanda-coke'));
-  assert.deepEqual(layers.map(L => L.id), ['tri', 'nei', 'eia860', 'remediation', 'wells', 'orphaned', 'mines']);
+  assert.deepEqual(layers.map(L => L.id), ['tri', 'nei', 'eia860', 'remediation', 'wells', 'orphaned', 'mines', ...ENV_GROUPS.map(G => G.id)]);
   assert.ok(remediationBoundaries(bundle('tonawanda-coke')).length > 0);
 });
 

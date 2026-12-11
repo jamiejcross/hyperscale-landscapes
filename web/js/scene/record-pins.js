@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { heightSampler } from './props-math.js';
 import { PIN, pinPosition, spreadEdge } from './pollution-pins-math.js';
 import { SHAPES, recordCard, remediationBoundaries } from './record-pins-math.js';
+import { envColour, isEnv } from './env-quality-math.js';
 
 export function createRecordPins({ layers, bundle, grid, heights, ink = '#221d18' }) {
   if (!layers.length) return null;
@@ -17,7 +18,10 @@ export function createRecordPins({ layers, bundle, grid, heights, ink = '#221d18
   const stemGeo = new THREE.CylinderGeometry(PIN.stem, PIN.stem, 1, 6); stemGeo.rotateX(Math.PI / 2); stemGeo.translate(0, 0, 0.5);
   const heads = [], mats = [], sub = {};
 
-  function headMat(shape, colour) {
+  const made = new Map();
+  function headMat(shape, colour, letter = '') {
+    const key = `${shape} ${colour} ${letter}`;
+    if (made.has(key)) return made.get(key);
     const cv = document.createElement('canvas'); cv.width = cv.height = 64;
     const c = cv.getContext('2d');
     c.beginPath();
@@ -25,9 +29,10 @@ export function createRecordPins({ layers, bundle, grid, heights, ink = '#221d18
     else if (shape === 'diamond') { c.moveTo(32, 3); c.lineTo(61, 32); c.lineTo(32, 61); c.lineTo(3, 32); c.closePath(); }
     else c.rect(8, 8, 48, 48);
     c.fillStyle = colour; c.fill(); c.lineWidth = 5; c.strokeStyle = ink; c.stroke();
+    if (letter) { c.fillStyle = '#fff'; c.font = '700 40px Inter, Helvetica, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(letter, 32, 34); }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.SpriteMaterial({ map: t, depthTest: true, fog: false });
-    mats.push(m);
+    mats.push(m); made.set(key, m);
     return m;
   }
 
@@ -39,12 +44,17 @@ export function createRecordPins({ layers, bundle, grid, heights, ink = '#221d18
     sub[L.id] = g; group.add(g);
     L._mat = headMat(SHAPES[L.evidence], L.colour);
   }
+  // environmental quality pins of one group on the same spot stand one above the other
+  const spot = new Map();
   all.forEach((p, i) => {
-    const { x, y } = pos[i], z0 = zAt(x, y), h = p.layer.heightMm, g = sub[p.layer.id];
+    const env = isEnv(p.layer), { x, y } = pos[i], g = sub[p.layer.id];
+    const at = `${p.layer.id} ${Math.round(x)} ${Math.round(y)}`, up = env ? spot.get(at) || 0 : 0;
+    if (env) spot.set(at, up + 1);
+    const z0 = zAt(x, y), h = p.layer.heightMm + up * PIN.head * 2;
     if (p.layer.dashed) {
       for (let z = 0; z < h; z += 2) { const m = new THREE.Mesh(stemGeo, stemMat); m.position.set(x, y, z0 + z); m.scale.z = Math.min(1.2, h - z); g.add(m); }
     } else { const m = new THREE.Mesh(stemGeo, stemMat); m.position.set(x, y, z0); m.scale.z = h; g.add(m); }
-    const hd = new THREE.Sprite(p.layer._mat), r = PIN.head * 0.9;
+    const hd = new THREE.Sprite(env ? headMat('square', envColour(p.layer, p.record), p.layer.kinds[p.record.kind].letter) : p.layer._mat), r = PIN.head * 0.9;
     hd.scale.set(2 * r, 2 * r, 1); hd.position.set(x, y, z0 + h + r * 0.6); hd.renderOrder = 8;
     hd.userData.pin = p; g.add(hd); heads.push(hd);
   });
@@ -85,6 +95,37 @@ export function createRecordPins({ layers, bundle, grid, heights, ink = '#221d18
     }
   }
 
+  // Environmental quality lines and areas: painted on one sheet per group,
+  // draped a little above the terrain.
+  const sheets = [];
+  for (const L of layers.filter(isEnv)) {
+    const drawn = L.records.filter(r => r.lines || r.area);
+    if (!drawn.length) continue;
+    const W = grid.Wmm, H = grid.Hmm, cv = document.createElement('canvas');
+    cv.width = 2048; cv.height = Math.max(2, Math.round(2048 * H / W));
+    const c = cv.getContext('2d'), px = 2048 / W;
+    const trace = (flat, close) => { for (let k = 0; k < flat.length; k += 2) c[k ? 'lineTo' : 'moveTo'](flat[k] * mmPerM * px, (H - flat[k + 1] * mmPerM) * px); if (close) c.closePath(); };
+    c.lineJoin = c.lineCap = 'round';
+    for (const r of [...drawn].sort((a, b) => !!a.lines - !!b.lines)) {          // areas under lines
+      c.strokeStyle = c.fillStyle = envColour(L, r);
+      c.beginPath();
+      if (r.area) {
+        for (const poly of r.area) for (const ring of poly) trace(ring, true);
+        c.globalAlpha = 0.22; c.fill('evenodd'); c.globalAlpha = 1; c.lineWidth = 0.5 * px; c.stroke();
+      } else { for (const ln of r.lines) trace(ln, false); c.lineWidth = 0.9 * px; c.stroke(); }
+    }
+    const nx = Math.min(grid.nx, 480), ny = Math.min(grid.ny, 480);
+    const geo = new THREE.PlaneGeometry(W, H, nx - 1, ny - 1), at = geo.attributes.position;
+    for (let k = 0; k < at.count; k++) {
+      const x = at.getX(k) + W / 2, y = at.getY(k) + H / 2;
+      at.setXYZ(k, x, y, zAt(x, y) + 0.35);
+    }
+    const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+    const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const m = new THREE.Mesh(geo, mat); m.renderOrder = 6; m.name = `records-${L.id}-sheet`;
+    sub[L.id].add(m); sheets.push(mat);
+  }
+
   const byId = Object.fromEntries(layers.map(L => [L.id, L]));
   function setLayer(id, on) { if (sub[id]) sub[id].visible = !!on; }
   const shown = () => new Set(Object.keys(sub).filter(id => sub[id].visible));
@@ -97,7 +138,7 @@ export function createRecordPins({ layers, bundle, grid, heights, ink = '#221d18
   function dispose() {
     group.traverse(o => { if (o.geometry && o.geometry !== stemGeo) o.geometry.dispose(); });
     stemGeo.dispose(); stemMat.dispose(); lineMat?.dispose();
-    for (const m of mats) { m.map.dispose(); m.dispose(); }
+    for (const m of [...mats, ...sheets]) { m.map.dispose(); m.dispose(); }
     group.removeFromParent();
   }
   return { group, setLayer, shown, pick, card, dispose, counts: Object.fromEntries(layers.map(L => [L.id, L.records.length])) };

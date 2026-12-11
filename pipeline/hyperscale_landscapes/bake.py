@@ -48,6 +48,7 @@ bundles are not rebaked for it.
     python -m hyperscale_landscapes.bake --water auchtertool-cato     # add or refresh only the water section
     python -m hyperscale_landscapes.bake --pollution auchtertool-cato # add or refresh only the pollution section
     python -m hyperscale_landscapes.bake --regulatory lysander       # New York: add or refresh only the DEC records
+    python -m hyperscale_landscapes.bake --environment lysander      # New York: add or refresh only DEC's environmental quality layers
 """
 from __future__ import annotations
 
@@ -200,7 +201,9 @@ def add_us_sections(bundle: dict, site: dict, site_id: str | None) -> dict:
       * indigenous: the public view of the site's Indigenous record (indigenous.public_view);
       * regulatory: DEC remediation sites (with DEC's remediation site
         boundaries) and DEC wells, orphaned wells and mines (REGULATORY),
-        apart from the pollution section.
+        apart from the pollution section;
+      * environment: DEC's Environmental Quality Layers inside the model
+        area (REGULATORY).
 
     FEMA flood zones are absent (unreachable from here; DATA_LICENCES.md), and
     tax parcels are not baked (UNVERIFIED_US).
@@ -238,6 +241,7 @@ def add_us_sections(bundle: dict, site: dict, site_id: str | None) -> dict:
         bundle["imagery"] = {"naip": {**img, "data": b64.b64encode(f.read()).decode()}}
     bundle["indigenous"] = public
     bundle["regulatory"] = regulatory_section(bb)
+    bundle["environment"] = environment_section(bb)
     bundle["not_baked"] = {"flood": "FEMA NFHL unreachable from this network (held)",
                            "not_yet_wired": list(UNVERIFIED_US)}
     return bundle
@@ -249,6 +253,32 @@ def regulatory_section(bb: dict) -> dict:
     and mines."""
     from .providers import dec_minerals, dec_remediation
     return {"remediation": dec_remediation.fetch(bb), "minerals": dec_minerals.fetch(bb)}
+
+
+def environment_section(bb: dict) -> dict:
+    """DEC's "Environmental Quality Layers" inside the model area (REGULATORY; screen only)."""
+    from .providers import dec_environment
+    return dec_environment.fetch(bb)
+
+
+def bake_environment(site_id: str) -> dict:
+    """Add or refresh only a New York bundle's environment section. Every
+    other section is kept exactly as it is (so the print model cannot change)."""
+    from .release_gate import assert_public_ok
+    sites = data_dir() / "sites"
+    site = json.loads((sites / f"{site_id}.geojson").read_text())
+    if site["properties"].get("region") != "US-NY":
+        raise SystemExit(f"{site_id}: not a New York site")
+    assert_public_ok(site["properties"])
+    out = sites / f"{site_id}.bundle.json.gz"
+    before = out.read_bytes()
+    bundle = json.loads(gzip.decompress(before))
+    if bundle.get("bbox") != site["properties"]["model_bbox"]:
+        raise SystemExit(f"{site_id}: the bundle's area differs from the site's; rebake in full")
+    bundle["environment"] = e = environment_section(bundle["bbox"])
+    data = _write(out, bundle)
+    return {"site": site_id, "bytes_before": len(before), "bytes_after": len(data),
+            "environment": e["counts"], "left_out": e["left_out"]}
 
 
 def bake_regulatory(site_id: str) -> dict:
@@ -558,6 +588,8 @@ if __name__ == "__main__":
     for sid in [a for a in args if not a.startswith("--")] or ["auchtertool-cato"]:
         if "--water" in args:
             print(json.dumps(bake_water(sid)), flush=True)
+        elif "--environment" in args:
+            print(json.dumps(bake_environment(sid)), flush=True)
         elif "--regulatory" in args:
             print(json.dumps(bake_regulatory(sid)), flush=True)
         elif "--pollution" in args:

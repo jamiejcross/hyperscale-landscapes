@@ -8,6 +8,8 @@
 //   regulatory.minerals.wells       DEC oil, gas and other wells    REGULATORY
 //   regulatory.minerals.orphaned_wells  DEC orphaned wells          REGULATORY
 //   regulatory.minerals.mines       DEC mined land permits          REGULATORY
+//   environment.records  DEC Environmental Quality Layers inside the model
+//                        (env-quality-math.js: one layer per group)  REGULATORY
 //
 // The head's shape says the evidence class (circle: reported by the
 // facility; diamond: an inventory; square: a regulator's record) and its
@@ -16,6 +18,7 @@
 // edge on their bearing, as the Scottish SPRI pins do. Screen only: print
 // files never read these sections. Pure functions, for tests.
 import { distanceLabel, fmtKg } from './pollution-pins-math.js';
+import { envCaption, envCard, envLayers, isEnv } from './env-quality-math.js';
 
 export const SHAPES = { REPORTED: 'circle', INVENTORY: 'diamond', REGULATORY: 'square' };
 
@@ -54,14 +57,14 @@ export const RECORD_LAYERS = [
 export function recordLayers(bundle) {
   if (bundle?.region !== 'US-NY') return [];
   const [W, H] = modelSizeM(bundle.bbox);
-  return RECORD_LAYERS.map(L => {
+  return [...RECORD_LAYERS.map(L => {
     const sec = L.sec(bundle);
     // a record without a bearing (EIA-860) takes it from its position: degrees
     // clockwise from north, from the model's centre, as the providers compute it
     const records = L.items(sec).filter(r => Array.isArray(r.app) && r.app.length === 2)
       .map(r => (r.bearing_deg != null ? r : { ...r, bearing_deg: bearingFromCentre(r.app, W, H) }));
     return records.length ? { ...L, section: sec, records } : null;
-  }).filter(Boolean);
+  }).filter(Boolean), ...envLayers(bundle)];
 }
 
 // The model's width and height in metres (the app frame: equirectangular at the mid-latitude, web/js/geo.js).
@@ -111,6 +114,7 @@ function eiaTable(r) {
 
 // The card for a pin (HTML). `layer` is one of recordLayers(); `r` its record.
 export function recordCard(layer, r) {
+  if (isEnv(layer)) return envCard(layer, r);
   const id = layer.id, head = `<div class="pin-card-label">${esc(layer.evidence)} · ${esc(layer.name)}</div><h4>${esc(recordName(id, r))}</h4>`;
   const where = row('Position', `${esc(r.location?.accuracy ? `approximate (${r.location.accuracy})` : 'as recorded')}, ${esc(when(r))}`);
   if (id === 'tri') {
@@ -145,11 +149,11 @@ export function recordCard(layer, r) {
 
 // Caption lines for the layers shown (kept apart by evidence class).
 export function recordsCaption(layers, shown) {
-  const on = layers.filter(L => shown.has(L.id));
-  if (!on.length) return null;
+  const on = layers.filter(L => shown.has(L.id) && !isEnv(L)), env = envCaption(layers, shown);
+  if (!on.length) return env;
   const parts = on.map(L => `${L.name}: ${SHAPES[L.evidence]}s in ${colourName(L.colour)} (${L.evidence}, ${L.records.length})`);
   const bd = on.some(L => L.id === 'remediation') ? ' Dashed outlines: DEC remediation site boundaries, not application boundaries.' : '';
-  return `Pins: ${parts.join('; ')}. Pins at the model edge stand for records up to 2 km beyond it, on their bearing.${bd}`;
+  return `Pins: ${parts.join('; ')}. Pins at the model edge stand for records up to 2 km beyond it, on their bearing.${bd}${env ? ` ${env}` : ''}`;
 }
 
 // Credits for the layers shown, for the caption's sources line.

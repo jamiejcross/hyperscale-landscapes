@@ -401,7 +401,8 @@ function showPreview() {
     pollution: scotPollution(), pollutionLayers: state.layers.pollution?.sublayers || null,
     ...spriStart(), ...naeiStart(), naeiBreaks: state.naeiBreaks, onPollution: () => writeUrl(),
     legendSlot: $('pollution-legend-slot'), onLegend: on => { $('pollution-legend').hidden = !on; showLegends(); },
-    records: state.records = recordLayers(state.bundle), bundle: state.bundle, recordsOn: [...(scene.recordsShown || [])], onRecords: () => refreshCaption() });
+    records: state.records = recordLayers(state.bundle), bundle: state.bundle, recordsOn: [...(scene.recordsShown || [])], onRecords: () => refreshCaption(),
+    envLegendSlot: $('environment-legend-slot'), onEnvLegend: on => { if (on && $('environment-legend').hidden) $('legends-panel').open = true; $('environment-legend').hidden = !on; showLegends(); } });
   state.ctxView = contextViewValue();
   mountScaleRow(ul, scene, { text: t, after: $('style-slot').querySelector('[name=mist]')?.closest('label') });
   showWaterDownloads();
@@ -712,9 +713,9 @@ function showDataDownloads() {
   const any = ['water-downloads', 'pollution-downloads', 'records-downloads', 'geology-downloads'].some(id => !$(id).hidden);
   $('data-h').hidden = $('data-downloads').hidden = $('data-hint').hidden = !any;
 }
-// Legends (step 3): geology and pollution; the panel shows when either has something.
+// Legends (step 3): geology, pollution and environmental quality; the panel shows when any has something.
 function showLegends() {
-  $('legends-panel').hidden = $('geology-legend').hidden && $('pollution-legend').hidden;
+  $('legends-panel').hidden = $('geology-legend').hidden && $('pollution-legend').hidden && $('environment-legend').hidden;
 }
 // ---------------- Cross-section ----------------
 $('section-draw').onclick = () => {

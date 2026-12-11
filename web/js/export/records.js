@@ -7,12 +7,13 @@
 // private persons' names when they were fetched (providers/dec_*.py).
 // Screen-side artefacts only; the print files never read these sections.
 import { modelSizeM } from '../scene/record-pins-math.js';
+import { isEnv } from '../scene/env-quality-math.js';
 
 const COLUMNS = ['layer', 'evidence', 'record_id', 'name', 'lon', 'lat', 'on_model', 'beyond_edge_m',
   'year', 'item', 'medium_or_status', 'quantity_kg', 'reported_quantity', 'reported_unit', 'basis_or_form', 'notes'];
 const cell = v => (v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 
-const idOf = (id, r) => ({ tri: r.trifd, nei: r.eis_id, eia860: r.plant_code, remediation: r.program_number, mines: r.mine_id }[id] ?? r.api);
+const idOf = (id, r) => ({ tri: r.trifd, nei: r.eis_id, eia860: r.plant_code, remediation: r.program_number, mines: r.mine_id }[id] ?? r.api ?? r.id);
 const nameOf = (id, r) => (id === 'wells' || id === 'orphaned' ? null : r.name ?? null);
 
 // One row per quantity (TRI release, NEI emission, EIA-860 generator) and
@@ -41,6 +42,9 @@ export function recordsCSV(layers) {
         rows.push({ item: r.program_name, medium_or_status: r.class ? `class ${r.class}` : null,
           notes: [r.contaminants?.length && `contaminants: ${r.contaminants.join('; ')}`, r.controls?.length && `controls (DEC codes): ${r.controls.join('; ')}`,
             r.boundary && 'DEC remediation site boundary in the GeoJSON'].filter(Boolean).join(' | ') || null });
+      } else if (isEnv(L)) {
+        rows.push({ item: L.kinds[r.kind].name, medium_or_status: r.category ?? null,
+          notes: [...(r.fields || []).map(([k, v]) => `${k}: ${v}`), r.link].filter(Boolean).join(' | ') || null });
       } else if (L.id === 'mines') {
         rows.push({ item: r.commodity, medium_or_status: r.status, reported_quantity: r.acres?.affected, reported_unit: r.acres?.affected != null ? 'acres affected' : null,
           notes: [`permittee: ${r.permittee || r.permittee_note || 'not given'}`, r.underground && 'underground'].filter(Boolean).join(' | ') });
@@ -64,9 +68,23 @@ export function recordsGeoJSON(layers, bundle, { name = null } = {}) {
   for (const L of layers) {
     for (const r of L.records) {
       if (!r.lonlat) continue;
-      const { app, lonlat, ...props } = r;
+      const { app, lonlat, area, lines, ...props } = r;
       features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: lonlat },
         properties: { layer: L.id, layer_name: L.name, evidence: L.evidence, ...props } });
+    }
+  }
+  // DEC environmental quality lines and areas, clipped to the model
+  if (bundle?.bbox) {
+    const b = bundle.bbox, [W, H] = modelSizeM(b);
+    const pts = flat => Array.from({ length: flat.length / 2 }, (_, k) => [+(b.min_lon + flat[2 * k] / W * (b.max_lon - b.min_lon)).toFixed(6), +(b.min_lat + flat[2 * k + 1] / H * (b.max_lat - b.min_lat)).toFixed(6)]);
+    for (const L of layers.filter(isEnv)) {
+      for (const r of L.records) {
+        if (!r.lines && !r.area) continue;
+        const { app, lonlat, area, lines, ...props } = r;
+        features.push({ type: 'Feature', properties: { layer: L.id, layer_name: L.name, evidence: L.evidence, clipped_to_model: true, ...props },
+          geometry: lines ? { type: 'MultiLineString', coordinates: lines.map(pts) }
+            : { type: 'MultiPolygon', coordinates: area.map(rings => rings.map(x => { const p = pts(x); return [...p, p[0]]; })) } });
+      }
     }
   }
   const bb = bundle?.bbox, rem = layers.find(L => L.id === 'remediation');
@@ -97,10 +115,11 @@ const LICENCE = {
 // The manifest: per layer, where it came from and how it is drawn. shown: Set of layer ids on screen.
 export function recordsManifest(layers, { name = null, bbox = null, shown = new Set(), generated = new Date().toISOString().slice(0, 10) } = {}) {
   const out = { schema: 'hyperscale-landscapes/records-manifest@1', site: name, bbox, generated,
-    description: 'Records near this New York model: facilities reported to the US EPA (TRI) and EIA, the EPA emissions inventory (NEI), and New York State DEC regulatory records (remediation sites, wells, mines). Each layer keeps its own evidence class and is listed separately.',
+    description: 'Records near this New York model: facilities reported to the US EPA (TRI) and EIA, the EPA emissions inventory (NEI), and New York State DEC regulatory records (remediation sites, wells, mines, and the Environmental Quality Layers of the DECinfo Locator map). Each layer keeps its own evidence class and is listed separately.',
     note: 'REPORTED: told to a regulator by the facility. INVENTORY: reported figures combined with EPA estimates, each marked. REGULATORY: a regulator\'s own record. They are never combined.',
     drawing: { pins: 'fixed height per layer (no quantity is drawn as a height); head shape = evidence class (circle REPORTED, diamond INVENTORY, square REGULATORY); colour = source',
       edge: 'records beyond the model, up to the buffer, stand on the slab edge on their bearing from the model centre',
+      environmental_quality: 'letter on the head = kind of record; lines and tinted outlines = streams and areas, clipped to the model; only records inside the model',
       boundaries: 'DEC remediation site boundaries: dashed outline, clipped to the model', schematic: 'pin size, stem and head; edge positions' },
     layers: {} };
   for (const L of layers) {
@@ -108,10 +127,10 @@ export function recordsManifest(layers, { name = null, bbox = null, shown = new 
     out.layers[L.id] = { title: L.name, label: L.evidence, shown: shown.has(L.id), fetched: s.fetched,
       year: s.year ?? s.latest_year ?? null, years: s.years ?? null,
       files: s.files ?? (s.file ? { main: s.file, ...(s.file_860m ? { m860: s.file_860m } : {}) } : null),
-      sources: s.sources ?? s.source ?? null, boundaries_service: s.boundaries_service ?? null,
+      sources: isEnv(L) ? (s.sources || []).filter(x => L.records.some(r => r.kind === x.kind)) : s.sources ?? s.source ?? null, boundaries_service: s.boundaries_service ?? null,
       buffer_m: s.buffer_m ?? null, records: L.records.length, on_model: L.records.filter(r => r.in_bbox).length,
       counts: s.counts ?? null, not_read: s.not_read ?? null, caveat: s.caveat ?? null,
-      licence: LICENCE[L.id], attribution: s.attribution ?? null, labels: s.labels ?? null };
+      licence: LICENCE[L.id] ?? s.licence ?? null, attribution: s.attribution ?? null, labels: s.labels ?? null };
   }
   return out;
 }

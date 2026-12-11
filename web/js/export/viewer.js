@@ -32,6 +32,7 @@ export const MODULES = {
   'hl/emissions-drape': 'js/scene/emissions-drape.js',
   'hl/record-pins': 'js/scene/record-pins.js',
   'hl/record-pins-math': 'js/scene/record-pins-math.js',
+  'hl/env-quality-math': 'js/scene/env-quality-math.js',
   'hl/emissions-drape-math': 'js/scene/emissions-drape-math.js',
   'hl/subsurface-info': 'js/scene/subsurface-info.js',
   'hl/extras': 'js/scene/extras.js',

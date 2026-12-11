@@ -11,12 +11,13 @@ export const scotPollution = b => (b?.pollution?.spri || b?.pollution?.naei ? b.
 
 // A New York bundle's records for the pins, the downloads and the offline
 // viewer: what record-pins-math.js reads (region, bbox, the US pollution
-// sections and the DEC regulatory section), or null.
+// sections, the DEC regulatory section and the DEC environment section), or null.
 export function usRecords(b) {
   if (b?.region !== 'US-NY') return null;
   const p = b.pollution || {}, pol = Object.fromEntries(['tri', 'nei', 'eia860'].filter(k => p[k]).map(k => [k, p[k]]));
-  if (!Object.keys(pol).length && !b.regulatory) return null;
-  return { region: b.region, bbox: b.bbox, pollution: pol, ...(b.regulatory ? { regulatory: b.regulatory } : {}) };
+  if (!Object.keys(pol).length && !b.regulatory && !b.environment) return null;
+  return { region: b.region, bbox: b.bbox, pollution: pol, ...(b.regulatory ? { regulatory: b.regulatory } : {}),
+    ...(b.environment ? { environment: b.environment } : {}) };
 }
 
 // The sections packed for the offline viewer, in order.

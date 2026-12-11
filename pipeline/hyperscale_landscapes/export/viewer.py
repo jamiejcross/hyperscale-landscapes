@@ -140,9 +140,11 @@ def us_records(bundle: dict) -> dict | None:
     p = bundle.get("pollution") or {}
     pol = {k: p[k] for k in ("tri", "nei", "eia860") if _on(p.get(k))}
     reg = bundle.get("regulatory")
-    if not pol and not _on(reg):
+    env = bundle.get("environment")
+    if not pol and not _on(reg) and not _on(env):
         return None
-    return {"region": bundle["region"], "bbox": bundle.get("bbox"), "pollution": pol, **({"regulatory": reg} if _on(reg) else {})}
+    return {"region": bundle["region"], "bbox": bundle.get("bbox"), "pollution": pol, **({"regulatory": reg} if _on(reg) else {}),
+            **({"environment": env} if _on(env) else {})}
 
 
 def screen_sections(bundle: dict | None) -> list[str]:

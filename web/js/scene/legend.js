@@ -85,6 +85,7 @@ export function mapKeyItems(list, { elec = {}, redLine = null, geology = false, 
   const items = [{ head: 'On the map' }];
   const water = { DATA: [], MODELLED: [], ASSUMED: [], SCHEMATIC: [] };
   const pol = { REPORTED: [], MODELLED: [], ASSUMED: [], SCHEMATIC: [] };
+  const env = [];                          // DEC environmental quality (New York)
   if (redLine) items.push({ mark: 'redLine', text: redLine.replace(/^Red line:\s*/, 'Red line: ').replace(/\.$/, '') });
   for (const li of list?.querySelectorAll(':scope > li') || []) {
     const input = li.querySelector('label.check input[type=checkbox]');
@@ -119,6 +120,9 @@ export function mapKeyItems(list, { elec = {}, redLine = null, geology = false, 
       pol.SCHEMATIC.push({ mark: `pin:Air`, text: 'Pin shape, stem and head size are symbols, not data' });
       if (d.edge) pol.SCHEMATIC.push({ mark: 'pinEdge', text: 'Site beyond the model: pin on the slab edge on the bearing to it; the label gives the distance' });
     }
+    else if (input.dataset.pollution === 'us-env') {
+      for (const r of JSON.parse(li.dataset.legend || '[]')) env.push({ swatch: r.colour, text: r.text });
+    }
     else if (input.dataset.pollution === 'naei') {
       const d = li.dataset;
       if (d.unit) pol.MODELLED.push({ note: d.unit });
@@ -141,6 +145,7 @@ export function mapKeyItems(list, { elec = {}, redLine = null, geology = false, 
   // (water brief, Stage 4), so no other rows fall under a water heading.
   for (const [k, head] of WATER_GROUPS) if (water[k].length) items.push({ head }, ...water[k]);
   for (const [k, head] of POLLUTION_GROUPS) if (pol[k].length) items.push({ head }, ...pol[k]);
+  if (env.length) items.push({ head: 'Environmental quality (NYS DEC): REGULATORY' }, ...env);
   return items.length > 1 ? items : [];
 }
 
