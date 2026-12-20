@@ -10,12 +10,15 @@ This toolkit uses open data sets and traditions of landscape visualisation in da
 - **3D-printable models.** These are multi-colour terrain models showing rivers,
   power lines and substations, old mines and bings (spoil heaps), homes and
   schools. In Scotland the terrain comes from Scottish Government LiDAR; in
-  New York (in development) from the USGS 3D Elevation Program. The
-  models show the land as it is: they do not model the proposed buildings,
-  whose size and shape are rarely published precisely enough.
+  New York (in development) from the USGS 3D Elevation Program. The printed
+  models show the land as it is: they do not include the proposed buildings,
+  whose size and shape are rarely published precisely enough to print.
 - **Digital artefacts.** These are rotating GIFs, landscape images, cross-sections and
   interactive 3D viewers, sized for Facebook, WhatsApp, slides and
-  leaflets.
+  leaflets. On screen, an optional **Data centre (proposed)** layer draws a
+  proposal where the planning record publishes its extent and height: solid
+  lines for what is documented, dashed lines for what is indicative, and
+  nothing symbolic.
 
 Every model and image states its data sources and its vertical
 exaggeration, because these are used as evidence.
@@ -64,6 +67,20 @@ researcher to run the command-line tool.
 To run the web app locally: `python3 tools/serve.py`, then open
 <http://localhost:8765>. It tells the browser not to reuse stored copies of the
 code, so edits show on the next reload.
+
+### In development: eye-level views
+
+Planning applications show a development from where people stand, following
+the Landscape Institute's *Technical Guidance Note 06/19: Visual
+Representation of Development Proposals*. An **Eye level** mode is planned
+that puts the camera at eye height (about 1.6 m) at a chosen viewpoint, such
+as a road, a path, a school gate or a hilltop, and draws the land and any
+documented proposal at true scale, with no height exaggeration. Each view will
+say what kind of image it is in TGN terms (a 3D model/wireline, not a
+photomontage, and not verified), with the viewpoint, direction, field of view,
+distance to the site and data sources, and can be exported as an A3 sheet.
+See the brief in
+[docs/claude-code-prompt-eye-level.md](docs/claude-code-prompt-eye-level.md).
 
 ## For technical users
 
@@ -120,6 +137,12 @@ on Linux, `~/Library/Caches/hyperscale-landscapes` on macOS).
 
 Defaults: 150 mm print, terrain height ×2, buildings at true height, 5 mm
 base. The models are designed to print **without supports**.
+
+### Development briefs
+
+Each feature is specified in a Claude Code brief in `docs/`
+(`claude-code-prompt-*.md`), written before the work starts. They record the
+decisions, constraints and checks behind each part of the tool.
 
 ## Data and licences
 
