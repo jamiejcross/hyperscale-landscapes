@@ -262,10 +262,10 @@ def add_us_sections(bundle: dict, site: dict, site_id: str | None) -> dict:
 
 def site_layer_providers(region: str) -> dict:
     """section name -> provider module, for a region."""
-    from .providers import community_ny, community_uk, heritage, heritage_ny, nature, nature_ny
+    from .providers import community_ny, community_uk, connectivity, grid_ny, grid_uk, heritage, heritage_ny, historic_maps, nature, nature_ny
     if region == "US-NY":
-        return {"nature": nature_ny, "heritage": heritage_ny, "community": community_ny}
-    return {"nature": nature, "heritage": heritage, "community": community_uk}
+        return {"nature": nature_ny, "heritage": heritage_ny, "community": community_ny, "grid": grid_ny, "connectivity": connectivity, "historic_maps": historic_maps}
+    return {"nature": nature, "heritage": heritage, "community": community_uk, "grid": grid_uk, "connectivity": connectivity}
 
 
 def add_site_layers(bundle: dict, site: dict, names=None) -> dict:

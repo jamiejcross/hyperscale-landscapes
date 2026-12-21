@@ -1,6 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import zlib from 'node:zlib';
 import { siteAttribution, siteCaption, siteCard, siteLabels, siteLegend, sitePinLayers, siteRows, siteSections, nearestHTML, km } from '../../web/js/scene/site-layers-math.js';
 import { parseView, viewSearch } from '../../web/js/urlstate.js';
+import { PANELS } from '../../web/js/scene/site-layers-panels.js';
+import { embedImages } from '../../web/js/data/sections.js';
 const reg = JSON.parse(fs.readFileSync('data/layers.json', 'utf8')).site_layers;
 const bundle = id => JSON.parse(zlib.gunzipSync(fs.readFileSync(`data/sites/${id}.bundle.json.gz`)));
 const rowsOf = id => siteRows(siteSections(bundle(id)), reg);
@@ -39,4 +41,18 @@ test('distances and the layers= link', () => {
   assert.equal(parseView('?layers=<b>').layers, '');
   assert.equal(decodeURIComponent(viewSearch('?site=a', { layers: 'nature,awi' })), '?site=a&layers=nature,awi');
   assert.equal(viewSearch('?site=a&layers=nature', { layers: '' }), '?site=a');
+});
+test('the queue panel keeps demand and generation apart, and gives no headroom figure', () => {
+  const html = PANELS.grid(rowsOf('cayuga-lansing').find(r => r.id === 'grid'));
+  assert.match(html, /<td>Demand<\/td><td>3<\/td><td>300 MW/); assert.match(html, /<td>Generation and storage<\/td><td>3<\/td><td>317 MW/);
+  assert.doesNotMatch(html, /617/); assert.match(html, /In the queue for this site itself/); assert.match(html, /headroom\) is not shown/);
+  assert.match(PANELS.grid(rowsOf('ravenscraig').find(r => r.id === 'grid')), /<td>Demand<\/td><td colspan="3">not listed in these registers/);
+  assert.match(PANELS.facilities(rowsOf('killean-cowal').find(r => r.id === 'facilities')), /No data centre is mapped within 25 km/);
+});
+test('the historic map row names its sheets, and its picture is packed for the offline viewer', async () => {
+  const b = bundle('tonawanda-coke'), row = rowsOf('tonawanda-coke').find(r => r.id === 'historic-usgs');
+  assert.match(siteLegend(row)[0].text, /Buffalo quadrangle, 1:62,500, 1894, surveyed 1893/); assert.match(siteCaption([row], new Set([row.id])), /surveyed 1893/);
+  const asked = [], out = await embedImages(siteSections(b), async u => { asked.push(u); return 'data:x'; });
+  assert.deepEqual(asked, ['data/sites/tonawanda-coke.historic.usgs.jpg']); assert.equal(out.historic_maps.drapes.usgs.image.data, 'data:x');
+  assert.equal(b.historic_maps.drapes.usgs.image.data, undefined);
 });

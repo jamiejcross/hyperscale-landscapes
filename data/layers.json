@@ -618,6 +618,124 @@
       ],
       "why": "In New York, towns, cities and villages decide most local planning and zoning matters. There is no equivalent of a community council. Screen only.",
       "why_status": "draft, for JC review"
+    },
+    {
+      "id": "grid",
+      "section": "grid",
+      "group": "energy",
+      "name": "Substations and connection queue",
+      "label": "REPORTED",
+      "kind": "areas",
+      "print": false,
+      "panel": "grid",
+      "types": [
+        {
+          "id": "high",
+          "name": "Transmission or grid substation (110 kV and over)",
+          "short": "Grid substation",
+          "colour": "#7A0177",
+          "hatch": "none",
+          "letter": "T",
+          "pins": true
+        },
+        {
+          "id": "primary",
+          "name": "Primary substation (33 to 109 kV)",
+          "short": "Primary substation",
+          "colour": "#B8860B",
+          "hatch": "none",
+          "letter": "P",
+          "pins": true
+        }
+      ],
+      "why": "Large substations within 15 km, and the projects waiting for a connection at each. Queue figures are what each project has asked for, as the system operator publishes them, not what will be built. Demand and generation are given apart and never added together. A project is placed at its connection point, not at its own site. Screen only.",
+      "why_status": "draft, for JC review"
+    },
+    {
+      "id": "facilities",
+      "section": "connectivity",
+      "group": "dc",
+      "name": "Data centres and telephone exchanges",
+      "label": "DATA",
+      "kind": "areas",
+      "print": false,
+      "panel": "facilities",
+      "types": [
+        {
+          "id": "dc",
+          "name": "Data centre",
+          "short": "Data centre",
+          "colour": "#00429D",
+          "hatch": "none",
+          "letter": "D",
+          "pins": true
+        },
+        {
+          "id": "exchange",
+          "name": "Telephone exchange",
+          "short": "Exchange",
+          "colour": "#4B5563",
+          "hatch": "none",
+          "letter": "E",
+          "pins": true
+        }
+      ],
+      "why": "Existing data centres and telephone exchanges within 25 km, as volunteers have mapped them in OpenStreetMap. The map is incomplete, so none shown means none mapped. Screen only.",
+      "why_status": "draft, for JC review"
+    },
+    {
+      "id": "gigabit",
+      "section": "connectivity",
+      "group": "community",
+      "name": "Gigabit-capable broadband",
+      "label": "REPORTED",
+      "kind": "drape",
+      "print": false,
+      "region": "GB-SCT",
+      "drape": "gigabit",
+      "classes": [
+        {
+          "c": 1,
+          "colour": "#F1EEF6",
+          "name": "Under 25% of premises"
+        },
+        {
+          "c": 2,
+          "colour": "#BDC9E1",
+          "name": "25 to 49%"
+        },
+        {
+          "c": 3,
+          "colour": "#74A9CF",
+          "name": "50 to 74%"
+        },
+        {
+          "c": 4,
+          "colour": "#2B8CBE",
+          "name": "75 to 94%"
+        },
+        {
+          "c": 5,
+          "colour": "#045A8D",
+          "name": "95% and over"
+        }
+      ],
+      "why": "The share of homes and businesses that can order a gigabit-capable connection, by census output area, July 2026. The figures come from network operators and are published by Ofcom. Screen only.",
+      "why_status": "draft, for JC review"
+    },
+    {
+      "id": "historic-usgs",
+      "section": "historic_maps",
+      "group": "nature",
+      "name": "Earliest US Geological Survey map",
+      "label": "DATA",
+      "kind": "drape",
+      "print": false,
+      "region": "US-NY",
+      "drape": "usgs",
+      "opacity": 0.9,
+      "why": "The earliest US Geological Survey map that covers the site, laid over the land. Lower the opacity to fade it into the surface beneath, such as the aerial photograph. Screen only.",
+      "why_status": "draft, for JC review"
     }
   ]
 }

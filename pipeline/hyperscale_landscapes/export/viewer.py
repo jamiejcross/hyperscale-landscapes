@@ -147,12 +147,22 @@ def us_records(bundle: dict) -> dict | None:
             **({"environment": env} if _on(env) else {})}
 
 
-SITE_SECTIONS = ("nature", "heritage", "community", "grid", "connectivity", "night_lights")
+SITE_SECTIONS = ("nature", "heritage", "community", "grid", "connectivity", "night_lights", "historic_maps")
 
 
 def site_sections(bundle: dict) -> dict | None:
     """The site layers' sections, as web/js/scene/site-layers-math.js siteSections."""
     return {k: bundle[k] for k in SITE_SECTIONS if _on(bundle.get(k))} or None
+
+
+def embed_images(sections: dict) -> dict:
+    """The sections with each drape's picture file put inside, as web/js/data/sections.js embedImages."""
+    out = json.loads(json.dumps(sections))
+    for s in out.values():
+        for d in (s.get("drapes") or {}).values():
+            if isinstance(d, dict) and d.get("image"):
+                d["image"]["data"] = "data:image/jpeg;base64," + base64.b64encode((data_dir() / "sites" / d["image"]["file"]).read_bytes()).decode()
+    return out
 
 
 def screen_sections(bundle: dict | None) -> list[str]:
@@ -239,7 +249,7 @@ def write_viewer(path, *, layer_meshes: dict, opts, preset: dict, features,
         if "records" in S:
             add_json("records", us_records(bundle))
         if "sites" in S:
-            add_json("sites", {"sections": site_sections(bundle), "registry": load_site_layers()})
+            add_json("sites", {"sections": embed_images(site_sections(bundle)), "registry": load_site_layers()})
         if "context" in S:
             add_json("context", {**bundle["context"], "model_bbox": bb})
     geom = base64.b64encode(gzip.compress(b"".join(parts), 9)).decode()

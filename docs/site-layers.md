@@ -245,6 +245,112 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | ilion-remington | Town of German Flatts: on the site (3) | Village of Ilion: on the site (2) |
 | kenwood-albany | City of Albany: on the site (3) | none within 5 km |
 
+## Substations and connection queue (REPORTED), all sites
+
+| Site | Grid substation | Primary substation |
+|---|---|---|
+| blackdog | European Offshore Wind Deployment Centre Substation: 1.3 km S | Unnamed 33 kV substation: 3.5 km N |
+| killean-cowal | Dunoon Grid Substation: 11.8 km NNE | Unnamed 33 kV substation: 4.8 km ENE |
+| south-gyle | Sighthilll Substation: 0.3 km SSE (1) | Unnamed 33 kV substation: 1.3 km SE |
+| wester-hermiston | Sighthilll Substation: 1.9 km NE | Unnamed 33 kV substation: 2.5 km ENE |
+| chapelcross | Chapelcross Substation: 0.4 km SSE (1) | Unnamed 33 kV substation: 3.2 km SSW |
+| hurlford | Kilmarnock South Substation: 2.1 km SW | Unnamed 33 kV substation: 3.7 km WNW |
+| ochiltree | Coylton Substation: 1.7 km SW | Unnamed 33 kV substation: 5.0 km ENE |
+| westerhill | Lambhill Substation: 4.1 km WSW | Unnamed 33 kV substation: 2.9 km ENE |
+| cockenzie | Cockenzie Substation: 0.2 km SE (2) | Unnamed 33 kV substation: 2.6 km S |
+| dunbar | Dunbar Substation: 3.3 km WSW | Unnamed 33 kV substation: 1.3 km NE |
+| larbert | Denny North Substation: 2.6 km WNW | Todhill Wind Farm: 1.4 km WSW (1) |
+| auchtertool-cato | Glenniston Substation: 0.2 km NNW (1) | Unnamed 33 kV substation: 4.1 km SSE |
+| greenock | Spango Valley Substation: 0.6 km NE | Unnamed 33 kV substation: 4.0 km SW |
+| hunterston | Ayrshire Grid Substation: 0.4 km SSW (6) | Unnamed 33 kV substation: 11.8 km E |
+| irvine-i3 | Meadowhead: 1.7 km SSW | Unnamed 33 kV substation: 8.2 km E |
+| data-vita-fortis | Newarthill Substation: 1.2 km SSE | Unnamed 33 kV substation: 1.3 km ESE (1) |
+| data-vita-lancaster-road | Newarthill Substation: 1.5 km SSW | Unnamed 33 kV substation: 0.7 km SSE (1) |
+| data-vita-south-lanridge | Newarthill Substation: 2.1 km W | Unnamed 33 kV substation: 1.2 km WNW (1) |
+| drumshangie | Coatbridge Substation: 6.1 km SW | Unnamed 33 kV substation: 2.2 km S |
+| newhouse | Newarthill Substation: 1.7 km WSW (1) | Unnamed 33 kV substation: 0.6 km W (1) |
+| ravenscraig | Wishaw substation: 2.2 km SSE | Unnamed 33 kV substation: 4.2 km N |
+| duns | Fallago Substation: 7.1 km WNW | Unnamed 33 kV substation: 2.1 km NE |
+| coldstream | Eccles Substation: 2.1 km SE | Unnamed 33 kV substation: 2.2 km SE |
+| clydebridge | Dalmarnock: 1.3 km WNW (1) | Unnamed 33 kV substation: 3.1 km NW |
+| haspielaw | Strathaven Substation: 1.1 km NNW | Unnamed 33 kV substation: 6.5 km E |
+| plean | Denny North Substation: 1.5 km SSW | Todhill Wind Farm: 2.9 km SSE |
+| freeport-west-calder | Drumcross: 5.6 km N | Unnamed 33 kV substation: 1.2 km SE |
+| cayuga-lansing | Milliken: 0.2 km ENE (1) | Unnamed 34.5 kV substation: 0.2 km E (1) |
+| lysander | Unnamed 115 kV substation: 3.5 km ESE | Baldwinsville: 3.4 km SSE |
+| tonawanda-coke | Sawyer Avenue Substation: 0.8 km SE (2) | none within 15 km |
+| ilion-remington | Valley Station: 4.7 km ENE | Unnamed 46 kV substation: 5.8 km ENE |
+| kenwood-albany | Unnamed 115 kV substation: 0.6 km ESE (1) | Seminole Ave: 5.7 km NNW |
+
+## Data centres and telephone exchanges (DATA), all sites
+
+| Site | Data centre | Exchange |
+|---|---|---|
+| blackdog | Brightsolid: 10.0 km SW | Balmedie Telephone Exchange: 2.9 km NNE |
+| killean-cowal | none within 25 km | Toward Telephone Exchange: 3.3 km ESE |
+| south-gyle | Pulsant Edinburgh South Gyle SC-1: 0.8 km ESE (4) | Corstorphine Telephone Exchange: 1.7 km NE |
+| wester-hermiston | Edinburgh SC-2: 2.2 km ENE | Pentland Telephone Exchange: 2.5 km SSE |
+| chapelcross | none within 25 km | Kirtlebridge Telephone Exchange: 2.6 km NNE |
+| hurlford | none within 25 km | Fiveways Telephone Exchange: 1.8 km S |
+| ochiltree | none within 25 km | Ochiltree Telephone Exchange: 3.2 km E |
+| westerhill | DataVita DV2: 7.4 km SW | Balmore Telephone Exchange: 2.2 km NW |
+| cockenzie | RBS Data Centre: 5.0 km ESE | Cockenzie Telephone Exchange: 0.9 km SSW (1) |
+| dunbar | RBS Data Centre: 24.0 km W | Dunbar Telephone Exchange: 1.7 km N |
+| larbert | DataVita DV1: 22.8 km SSW | Larbert Telephone Exchange: 1.2 km SE |
+| auchtertool-cato | Pulsant Edinburgh SC-1: 19.1 km S | Lochgelly Telephone Exchange: 2.9 km NW |
+| greenock | none within 25 km | Gourock Telephone Exchange: 2.7 km N |
+| hunterston | none within 25 km | West Kilbride Telephone Exchange: 3.2 km SSE |
+| irvine-i3 | none within 25 km | Irvine Stanecastle Telephone Exchange: 2.2 km N |
+| data-vita-fortis | DataVita DV1: 0.1 km W (1) | Holytown Telephone Exchange: 2.3 km SW |
+| data-vita-lancaster-road | DataVita DV1: 1.1 km W (1) | Holytown Telephone Exchange: 3.2 km SW |
+| data-vita-south-lanridge | DataVita DV1: 2.6 km WNW | Salsburgh Telephone Exchange: 2.7 km NE |
+| drumshangie | DataVita DV1: 6.1 km S | Greengairs Telephone Exchange: 2.5 km NNW |
+| newhouse | DataVita DV1: 2.0 km W | Salsburgh Telephone Exchange: 3.0 km ENE |
+| ravenscraig | DataVita DV1: 4.6 km N | Motherwell Telephone Exchange: 0.8 km WSW (1) |
+| duns | none within 25 km | Westruther Telephone Exchange: 1.8 km SSW |
+| coldstream | none within 25 km | Leitholm Telephone Exchange: 1.4 km ENE |
+| clydebridge | DataVita DV2: 6.0 km WNW | Cambuslang Telephone Exchange: 1.8 km SSE |
+| haspielaw | DataVita DV1: 12.9 km NE | Chapelton Telephone Exchange: 3.4 km SSW |
+| plean | DataVita DV1: 24.6 km S | Denny Telephone Exchange: 3.6 km SSW |
+| freeport-west-calder | Edinburgh SC-3: 14.1 km NE | West Calder Telephone Exchange: 1.8 km ESE |
+| cayuga-lansing | none within 25 km | none within 25 km |
+| lysander | none within 25 km | Unnamed exchange: 22.4 km SE |
+| tonawanda-coke | Frontier Science: 9.3 km E | Bell Canada Fort Erie FTERON02DS0 exchange: 7.4 km S |
+| ilion-remington | none within 25 km | none within 25 km |
+| kenwood-albany | Unnamed data centre: 2.8 km NE | Verizon exchange: 8.3 km NE |
+
+## Gigabit-capable broadband (REPORTED), Scotland
+
+| Site | Classes on the model (share of its area) |
+|---|---|
+| blackdog | 1: 11.0%, 3: 0.0%, 4: 1.2%, 5: 67.7% |
+| killean-cowal | 1: 73.2% |
+| south-gyle | 3: 26.6%, 4: 32.8%, 5: 40.6% |
+| wester-hermiston | 2: 17.7%, 3: 31.7%, 4: 50.5%, 5: 0.1% |
+| chapelcross | 2: 52.5%, 3: 14.0%, 4: 5.2%, 5: 28.3% |
+| hurlford | 3: 50.1%, 4: 48.2%, 5: 1.7% |
+| ochiltree | 2: 9.3%, 3: 62.4%, 4: 28.3% |
+| westerhill | 2: 48.3%, 3: 8.2%, 4: 32.1%, 5: 11.3% |
+| cockenzie | 2: 0.3%, 3: 0.7%, 4: 29.0%, 5: 17.7% |
+| dunbar | 1: 0.0%, 2: 38.2%, 3: 2.8%, 4: 46.1%, 5: 12.8% |
+| larbert | 1: 0.4%, 2: 28.0%, 3: 24.8%, 4: 8.9%, 5: 38.0% |
+| auchtertool-cato | 1: 51.3%, 3: 44.5%, 4: 4.1% |
+| greenock | 3: 0.5%, 4: 43.0%, 5: 56.5% |
+| hunterston | 3: 94.8%, 4: 2.7% |
+| irvine-i3 | 1: 1.6%, 2: 49.6%, 3: 29.2%, 4: 16.1%, 5: 3.4% |
+| data-vita-fortis | 3: 52.7%, 4: 22.4%, 5: 25.0% |
+| data-vita-lancaster-road | 3: 22.2%, 4: 56.1%, 5: 21.6% |
+| data-vita-south-lanridge | 2: 11.9%, 3: 21.5%, 4: 56.0%, 5: 10.6% |
+| drumshangie | 1: 64.2%, 2: 0.4%, 3: 13.3%, 4: 16.3%, 5: 5.8% |
+| newhouse | 2: 0.5%, 3: 24.9%, 4: 63.1%, 5: 11.5% |
+| ravenscraig | 2: 46.8%, 3: 3.0%, 4: 25.1%, 5: 25.1% |
+| duns | 4: 1.3%, 5: 98.7% |
+| coldstream | 1: 0.5%, 3: 45.5%, 4: 53.9% |
+| clydebridge | 1: 4.5%, 2: 30.3%, 3: 1.1%, 4: 2.8%, 5: 60.0% |
+| haspielaw | 3: 2.3%, 4: 74.1%, 5: 23.5% |
+| plean | 2: 7.1%, 3: 2.4%, 4: 90.5% |
+| freeport-west-calder | 2: 0.2%, 3: 20.3%, 4: 64.6%, 5: 14.8% |
+
 ## People living near each site (MODELLED, area weighted)
 
 In brackets: the areas wholly inside, and every area touched.
@@ -283,3 +389,53 @@ In brackets: the areas wholly inside, and every area touched.
 | tonawanda-coke | 380 (0 to 2,821) | 2,022 (0 to 6,760) | 59,020 (42,130 to 78,039) | Census tract 84, Erie County: designated (Version 1.0, superseded) |
 | ilion-remington | 3,520 (0 to 8,360) | 8,054 (5,576 to 12,752) | 22,496 (16,990 to 30,362) | Census tract 104, Herkimer County: designated (Version 1.0, superseded) |
 | kenwood-albany | 1,827 (0 to 8,412) | 14,028 (7,847 to 27,404) | 95,219 (77,717 to 118,821) | Census tract 26, Albany County: designated (Version 1.0, superseded) |
+
+## Connection queue within 15 km (REPORTED)
+
+Projects not yet connected, placed by the name of their connection point, so a minimum. Demand and generation are never added.
+Spare capacity (headroom) is not published openly for any of these sites.
+
+| Site | Demand: projects, MW | Generation and storage: projects, MW | Largest | For the site itself |
+|---|---|---|---|---|
+| blackdog | not listed in the registers | 14, 539 | Persley BESS, 63.3 MW | none found |
+| killean-cowal | not listed in the registers | 3, 96 | Flatterton Farm, 50 MW | none found |
+| south-gyle | not listed in the registers | 12, 731 | Whitehouse BESS station, 249 MW | none found |
+| wester-hermiston | not listed in the registers | 12, 731 | Whitehouse BESS station, 249 MW | none found |
+| chapelcross | not listed in the registers | 4, 291 | Chapelcross Solar PV and Storage, 150.88 MW | none found |
+| hurlford | not listed in the registers | 7, 692 | Kilmarnock South Battery Storage, 500 MW | none found |
+| ochiltree | not listed in the registers | 16, 2,428 | Kilmarnock South Battery Storage, 500 MW | none found |
+| westerhill | not listed in the registers | 24, 1,400 | Whitehill Battery Storage, 200 MW | none found |
+| cockenzie | not listed in the registers | 10, 2,809 | Inch Cape Offshore Wind Farm Platform 1, 540 MW | none found |
+| dunbar | not listed in the registers | 4, 316 | Bridge BESS, 150 MW | none found |
+| larbert | not listed in the registers | 12, 1,363 | Glenside Farm BESS, 400 MW | none found |
+| auchtertool-cato | not listed in the registers | 16, 2,141 | Lochore BESS, 900 MW | none found |
+| greenock | not listed in the registers | 7, 604 | Devol Moor Battery & Solar Project, 400 MW | none found |
+| hunterston | not listed in the registers | 13, 1,265 | Hunterston PARC BESS, 250 MW | none found |
+| irvine-i3 | not listed in the registers | 13, 1,032 | Kilmarnock South Battery Storage, 500 MW | none found |
+| data-vita-fortis | not listed in the registers | 19, 2,325 | Devonhill, 500 MW | none found |
+| data-vita-lancaster-road | not listed in the registers | 19, 2,325 | Devonhill, 500 MW | none found |
+| data-vita-south-lanridge | not listed in the registers | 19, 2,325 | Devonhill, 500 MW | none found |
+| drumshangie | not listed in the registers | 16, 1,016 | Motherwell 400MW BESS (Formerly Castlehill BESS), 400 MW | none found |
+| newhouse | not listed in the registers | 19, 2,325 | Devonhill, 500 MW | none found |
+| ravenscraig | not listed in the registers | 25, 2,574 | Devonhill, 500 MW | none found |
+| duns | not listed in the registers | 2, 150 | Dunside Wind Farm (Formally Fallago Rig 2 Wind Farm), 100 MW | none found |
+| coldstream | not listed in the registers | 7, 1,400 | Eccles BESS, 500 MW | none found |
+| clydebridge | not listed in the registers | 49, 3,593 | Devonhill, 500 MW | none found |
+| haspielaw | not listed in the registers | 27, 2,633 | Devonhill, 500 MW | none found |
+| plean | not listed in the registers | 12, 1,363 | Glenside Farm BESS, 400 MW | none found |
+| freeport-west-calder | not listed in the registers | 15, 250 | Drumcross ESS, 29.9 MW | none found |
+| cayuga-lansing | 3, 300 | 3, 317 | Cayuga Data, 162 MW | Cayuga Load, 50 MW (0850); Cayuga Compute, 88 MW (1683); Cayuga Data, 162 MW (1733) |
+| lysander | 5, 1,982 | 3, 600 | Micron Fab 3, 606 MW | Ranalli SuperDC, 270 MW (1736) |
+| tonawanda-coke | 5, 1,016 | 1, 100 | Data & Technology Campus, 300 MW | Data & Technology Campus, 300 MW (1726) |
+| ilion-remington | 0, 0 | 2, 40 | Flat Hill Solar, 20 MW | Remington Factory Redevelopment, 100 MW (1735); Incremental Load Request for Remington Factory Redevelopment, 400 MW (1740) |
+| kenwood-albany | 4, 212 | 1, 120 | Elevate Bethlehem, 120 MW | Kenwood Tech Center, 180 MW (1754) |
+
+## Earliest US Geological Survey map, New York
+
+| Site | Sheets (share of the model and its surroundings) |
+|---|---|
+| cayuga-lansing | Genoa, 1902 edition, surveyed 1899 (100%) |
+| lysander | Baldwinsville, 1900 edition, surveyed 1898 (100%) |
+| tonawanda-coke | Buffalo, 1894 edition, surveyed 1893 (91%); Tonawanda, 1897 edition, surveyed 1893 (9%) |
+| ilion-remington | Utica, 1898 edition, surveyed 1896 (76%); Little Falls, 1900 edition, surveyed 1898 (6%); Richfield Springs, 1903 edition, surveyed 1900 (1%); Winfield, 1907 edition, surveyed 1905 (17%) |
+| kenwood-albany | Albany, 1893 edition, surveyed 1891 (78%); Troy, 1893 edition, surveyed 1891 (22%) |

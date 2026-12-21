@@ -1236,7 +1236,7 @@ export function createScene(container) {
   function setSiteLayers(rows, { grid, heights, shown = [] } = {}) {
     sites?.dispose(); sites = null; hidePinCard();
     if (rows?.length && meshes.terrain) {
-      sites = createSiteLayers({ rows, grid, heights, terrain: meshes.terrain.geometry.attributes.position.array, ink: PALETTES.field.ink });
+      sites = createSiteLayers({ rows, grid, heights, terrain: meshes.terrain.geometry.attributes.position.array, ink: PALETTES.field.ink, onReady: () => repaintDrapes() });
       inner.add(sites.group); for (const id of shown) showSiteLayer(id, true);
     }
     repaintDrapes();

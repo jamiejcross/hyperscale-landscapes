@@ -34,14 +34,14 @@ def main():
            "In brackets: how many are on the model.", ""]
     for row in reg:
         rows = [(i, b) for i, b in bundles.items() if row["section"] in b and (b.get("region") or "GB-SCT") == row.get("region", b.get("region") or "GB-SCT")]
-        if not rows:
+        if not rows or row["id"] == "historic-usgs":        # its own table, below
             continue
         out += [f"## {row['name']} ({row['label']}), {'New York' if row.get('region') == 'US-NY' else 'Scotland' if row.get('region') else 'all sites'}", ""]
         if row["kind"] == "drape":
             out += ["| Site | Classes on the model (share of its area) |", "|---|---|"]
             for i, b in rows:
                 d = (b[row["section"]].get("drapes") or {}).get(row["drape"])
-                if d is None:
+                if d is None or d.get("image"):
                     continue
                 out.append(f"| {i} | {', '.join(f'''{c['c']}: {c['share']:.1%}''' for c in d['classes']) or 'none'} |")
         else:
@@ -65,6 +65,22 @@ def main():
             own = "none" if not z else f"{z['name']}: decile {z['decile']}, rank {z['rank']:,} of {c['deprivation']['of']:,}" if "decile" in z else f"{z['name']}: {'designated' if z['designated'] else 'not designated'} (Version 1.0, superseded)"
             out.append(f"| {i} | " + " | ".join(f"{w['people']:,} ({w['low']:,} to {w['high']:,})" for w in c["population"]["within"]) + f" | {own} |")
         out.append("")
+    out += ["## Connection queue within 15 km (REPORTED)", "", "Projects not yet connected, placed by the name of their connection point, so a minimum. Demand and generation are never added.",
+            "Spare capacity (headroom) is not published openly for any of these sites.", "",
+            "| Site | Demand: projects, MW | Generation and storage: projects, MW | Largest | For the site itself |", "|---|---|---|---|---|"]
+    for i, b in bundles.items():
+        if "grid" not in b:
+            continue
+        g = b["grid"]
+        t, big = g["totals"], max((g["totals"][k]["largest"] for k in ("demand", "generation") if g["totals"][k]["largest"]), key=lambda x: x["mw"] or 0, default=None)
+        largest = cell(f"{big['name']}, {big['mw']:g} MW") if big else "none"
+        own = "; ".join(f"{e['name']}, {e['mw']:g} MW ({e['q']})" for e in g["site_match"]) or "none found"
+        out.append(f"| {i} | {'not listed in the registers' if g.get('demand_listed') is False else f"{t['demand']['entries']}, {t['demand']['mw']:,.0f}"} | {t['generation']['entries']}, {t['generation']['mw']:,.0f} | {largest} | {cell(own)} |")
+    out += ["", "## Earliest US Geological Survey map, New York", "", "| Site | Sheets (share of the model and its surroundings) |", "|---|---|"]
+    for i, b in bundles.items():
+        if "historic_maps" in b:
+            out.append(f"| {i} | " + "; ".join(f"{s['name']}, {s['edition']} edition, surveyed {s['surveyed']} ({s['share']:.0%})" for s in b["historic_maps"]["drapes"]["usgs"]["image"]["sheets"]) + " |")
+    out.append("")
     text = "\n".join(out)
     if "--check" in sys.argv:
         ok = OUT.exists() and OUT.read_text() == text

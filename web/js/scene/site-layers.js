@@ -12,13 +12,13 @@ import { nearestEdges, siteLabels, sitePinLayers } from './site-layers-math.js';
 
 export const SITE_STYLE = { line: 3.4, dash: [9, 6], hatch: 17, hatchWidth: 1.8, hatchAlpha: 0.7, arrow: 22, drapeOpacity: 0.7 };   // px on a 1024 px drape
 
-export function createSiteLayers({ rows, grid, heights, terrain, ink = '#221d18' }) {
+export function createSiteLayers({ rows, grid, heights, terrain, ink = '#221d18', onReady = () => {} }) {
   const mmPerM = grid.mmPerM, zAt = heightSampler(grid, heights);
   const group = new THREE.Group(); group.name = 'site-layers';
   const shown = new Set(), byId = Object.fromEntries(rows.map(r => [r.id, r])), opacity = {};
-  const outlines = {}, drapes = {};
+  const outlines = {}, drapes = {}, pictures = {};
   for (const row of rows) {
-    if (row.kind === 'drape') {
+    if (row.data?.image) { drapes[row.id] = []; pictures[row.id] = { rec: row.data.image, img: null }; opacity[row.id] = row.opacity ?? SITE_STYLE.drapeOpacity; } else if (row.kind === 'drape') {
       const colour = Object.fromEntries((row.classes || row.data.legend).map(c => [c.c, c.colour]));
       drapes[row.id] = row.data.classes.map(c => ({ colour: colour[c.c], parts: ringsMm(c, mmPerM) }));
       opacity[row.id] = SITE_STYLE.drapeOpacity;
@@ -35,6 +35,18 @@ export function createSiteLayers({ rows, grid, heights, terrain, ink = '#221d18'
   const pins = pinLayers.length ? createRecordPins({ layers: pinLayers, bundle: null, grid, heights, ink }) : null;
   if (pins) group.add(pins.group);
 
+  // A drape that is a picture (a historic map): loaded when first switched on.
+  let gone = false;
+  function loadPicture(id) {
+    const p = pictures[id];
+    if (!p || p.img || p.asked) return;
+    p.asked = true;
+    const img = new Image();
+    img.onload = () => { if (!gone) { p.img = img; onReady(); } };
+    img.onerror = () => { p.asked = false; console.warn(`The picture for ${id} could not be loaded.`); };
+    img.src = p.rec.data || `data/sites/${p.rec.file}`;
+  }
+
   const frame = (g, { Wmm, Hmm }) => ({ px: g.canvas.width / 1024, X: x => x / Wmm * g.canvas.width, Y: y => (1 - y / Hmm) * g.canvas.height });
   const trace = (g, part, X, Y) => { g.beginPath(); for (const r of part) { g.moveTo(X(r[0]), Y(r[1])); for (let i = 2; i < r.length; i += 2) g.lineTo(X(r[i]), Y(r[i + 1])); g.closePath(); } };
 
@@ -43,6 +55,8 @@ export function createSiteLayers({ rows, grid, heights, terrain, ink = '#221d18'
       if (!drapes[id]) continue;
       const { X, Y } = frame(g, size);
       g.save(); g.globalAlpha = opacity[id];
+      const p = pictures[id];
+      if (p?.img) { const [x0, y0, x1, y1] = p.rec.app.map(v => v * mmPerM); g.drawImage(p.img, X(x0), Y(y1), X(x1) - X(x0), Y(y0) - Y(y1)); }
       for (const { colour, parts } of drapes[id]) for (const part of parts) { trace(g, part, X, Y); g.fillStyle = colour; g.fill('evenodd'); }
       g.restore();
     }
@@ -92,7 +106,7 @@ export function createSiteLayers({ rows, grid, heights, terrain, ink = '#221d18'
   }
   function setRow(id, on) {
     if (!byId[id]) return;
-    if (on && drapes[id]) clearDrape();
+    if (on && drapes[id]) { clearDrape(); loadPicture(id); }
     if (on) shown.add(id); else shown.delete(id);
     labels.filter(i => shown.has(items[i].row)); pins?.setLayer(id, on);
   }
@@ -100,7 +114,7 @@ export function createSiteLayers({ rows, grid, heights, terrain, ink = '#221d18'
   return { group, paintUnder, paintOver, setRow, clearDrape, layout: labels.layout,
     isDrape: id => !!drapes[id], get drapeOn() { return Object.keys(drapes).some(id => shown.has(id)); },
     setOpacity(id, v) { if (id in opacity) opacity[id] = Math.min(1, Math.max(0.1, +v)); }, opacity,
-    shown: () => new Set(shown), key: () => [...shown].sort().map(id => [id, opacity[id]]),
+    shown: () => new Set(shown), key: () => [...shown].sort().map(id => [id, opacity[id], !!pictures[id]?.img]),
     pinsShown: () => !!pins && pins.shown().size > 0, pick: r => pins?.pick(r) || null,
-    dispose() { labels.dispose(); pins?.dispose(); group.removeFromParent(); } };
+    dispose() { gone = true; labels.dispose(); pins?.dispose(); group.removeFromParent(); } };
 }

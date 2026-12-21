@@ -12,12 +12,12 @@ export function mountSiteLayers(ul, scene, rows, { grid, heights, shown = [], op
   for (const row of rows) {
     const li = document.createElement('li'), on = scene.siteShown.has(row.id), drape = row.kind === 'drape';
     li.dataset.group = row.group;
-    const first = drape ? (row.classes || row.data.legend) : null;
+    const image = row.data?.image, first = !drape ? null : image ? [{ colour: '#cbb994' }] : row.classes || row.data.legend;
     const swatch = drape ? `background:linear-gradient(90deg,${first.map((c, i) => `${c.colour} ${i / first.length * 100}% ${(i + 1) / first.length * 100}%`).join(',')})` : swatchCSS({ colour: row.types[0].colour, hatch: row.types[0].pins ? null : row.types[0].hatch });
     const op = scene.siteOpacity?.[row.id];
     li.innerHTML = `<label class="check"><input type="checkbox"${on ? ' checked' : ''} data-site-layer="${row.id}"${drape ? ' data-drape' : ''}><span class="swatch" style="${swatch}"></span>${row.name}${rowCount(row)}${whyButton(text('preview.why'))}</label>
       <div class="site-detail"${on ? '' : ' hidden'}>${siteLegendHTML(row)}
-        ${drape && row.data.classes.length ? `<label class="range">Opacity<input type="range" min="0.2" max="1" step="0.05" value="${op}" data-site-opacity><output>${Math.round(op * 100)}%</output></label>` : ''}
+        ${drape && (image || row.data.classes.length) ? `<label class="range">Opacity<input type="range" min="0.2" max="1" step="0.05" value="${op}" data-site-opacity><output>${Math.round(op * 100)}%</output></label>` : ''}
         ${panelHTML(row)}${drape ? '' : nearestHTML(row)}</div>
       ${whyBox(`<p>${row.why}</p><p class="hint">${row.label}. Retrieved ${row.sec.fetched}.${row.sec.caveat && !drape ? ` ${row.sec.caveat}` : ''}</p>`)}`;
     li.dataset.siteLabel = row.label;

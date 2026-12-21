@@ -24,6 +24,19 @@ export function usRecords(b) {
 export { siteSections } from '../scene/site-layers-math.js';
 import { siteSections as sitesOf } from '../scene/site-layers-math.js';
 
+// The same sections with each drape's picture file put inside, for the offline viewer.
+export async function embedImages(sections, load) {
+  const out = structuredClone(sections);
+  for (const s of Object.values(out || {})) for (const d of Object.values(s.drapes || {})) if (d?.image) d.image.data = await load(`data/sites/${d.image.file}`);
+  return out;
+}
+export const fetchDataURL = async url => {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  const blob = await r.blob();
+  return new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(blob); });
+};
+
 // The sections packed for the offline viewer, in order.
 export function screenSections(b) {
   if (!b) return [];

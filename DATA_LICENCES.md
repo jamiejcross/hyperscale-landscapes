@@ -239,6 +239,12 @@ until each licence has been confirmed.
 - Canmore records (the National Record of the Historic Environment). HES's designations are used under the OGL: see "Site layers" below
 - Local development plan allocations (Spatial Hub)
 - OS Terrain 50 (OGL v3.0, believed; not yet needed)
+- PeeringDB: its Acceptable Use Policy forbids reproducing the data without permission. A request is drafted, not sent (`docs/sources-stage0/peeringdb-permission-request.md`)
+- TeleGeography submarine cables: the map pictures are CC BY-SA 4.0, but the data is sold under an annual licence
+- FCC Broadband Data Collection: refused scripted requests; the location fabric is licensed to CostQuest
+- National Library of Scotland maps through MapTiler: MapTiler's terms do not allow a baked copy. Needs written permission from the library
+- VIIRS night lights: NASA's Black Marble (CC0) needs an Earthdata login; the World Bank's open copy has conflicting licence statements
+- SSEN and New York utilities' hosting capacity maps: no licence to reuse is stated
 
 ## Site layers (seven-layers brief, Dec 2026)
 
@@ -263,6 +269,13 @@ Screen and artefact only; the print never reads them. Each request's URL, layer,
 | Improvement Service: Community Council Boundaries - Scotland | council areas, if JC supplies the file (`COMMUNITY_COUNCILS_GEOJSON`) | Open Government Licence v3.0; needs a free Spatial Hub account | "Data provided by Improvement Service" | **not in any bundle yet**: waits for JC's download |
 | NYSERDA: Disadvantaged Communities 2023, Version 1.0 | designation drape, New York | OPEN-NY Terms of Use | "NYSERDA and the Climate Justice Working Group, via data.ny.gov" | checked 21 Dec 2026. Superseded in February 2025, and labelled so |
 | U.S. Census Bureau: ACS 2020–2024 table B01003, block groups, municipal boundaries | population and towns, New York | US Government work | "U.S. Census Bureau" | checked 21 Dec 2026 |
+| OpenStreetMap, through Overpass | substations, data centres, telephone exchanges | Open Database Licence 1.0 | "© OpenStreetMap contributors, ODbL." | checked 21 Dec 2026. The date of the map data is in each bundle: June 2026 for Scottish data centres and exchanges |
+| NESO: TEC register; Embedded Register | connection queue, Scotland (REPORTED) | NESO Open Data Licence | in `providers/grid_uk.py` | checked 21 Dec 2026; customer names never kept |
+| SP Energy Networks: grid supply point areas; LTDS Appendix 6 | supply area and past-year connection offers | CC BY 4.0 | in `providers/grid_uk.py` | checked 21 Dec 2026. Its "Shared Data Licence" datasets are not used |
+| NYISO Interconnection Queue workbook | connection queue, New York (REPORTED) | © NYISO: facts only (JC, 3 Dec 2026) | "facts from the NYISO Interconnection Queue workbook, 11 December 2026" | checked 21 Dec 2026; the workbook is not redistributed |
+| Ofcom: Connected Nations 2026, output areas and local authorities | gigabit-capable drape (REPORTED) | Open Government Licence, version not stated | "Contains Ofcom data (Connected Nations 2026), Open Government Licence" | **to verify** (version and wording) |
+| National Records of Scotland: 2022 output area boundaries | the areas of that drape | Open Government Licence v3.0 | "Copyright National Records of Scotland, contains Ordnance Survey data © Crown copyright and database right 2026" | wording **to verify** |
+| USGS Historical Topographic Map Collection | earliest map, New York | US Government work; no use constraints stated | "U.S. Geological Survey, Historical Topographic Map Collection" | checked 21 Dec 2026 |
 
 Never requested: NatureScot sensitive species, New York Natural Heritage Program rare species, New York SHPO archaeological
 sensitivity, and Canmore. Not used: DEC's Potential Environmental Justice Areas (its conditions do not allow

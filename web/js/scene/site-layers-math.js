@@ -7,7 +7,7 @@
 import { compass } from './water-supply-math.js';
 
 // The bundle sections drawn as site layers (data/sections.js packs the same list).
-export const SITE_SECTIONS = ['nature', 'heritage', 'community', 'grid', 'connectivity', 'night_lights'];
+export const SITE_SECTIONS = ['nature', 'heritage', 'community', 'grid', 'connectivity', 'night_lights', 'historic_maps'];
 export const siteSections = b => { const out = Object.fromEntries(SITE_SECTIONS.filter(k => b?.[k]).map(k => [k, b[k]])); return Object.keys(out).length ? out : null; };
 
 export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -30,7 +30,7 @@ export function siteRows(sections, registry) {
 }
 const typeOf = (row, id) => row.types.find(t => t.id === id);
 export const onModel = row => row.types.reduce((n, t) => n + (row.sec.counts?.[t.id]?.on_model || 0), 0);
-export const rowCount = row => (row.kind === 'drape' ? (row.data.classes.length ? '' : ' (none here)') : ` (${onModel(row) || 'none'} on the model)`);
+export const rowCount = row => (row.kind === 'drape' ? (row.data.classes.length || row.data.image ? '' : ' (none here)') : ` (${onModel(row) || 'none'} on the model)`);
 export const colourOf = (row, r) => { const t = typeOf(row, r.type); return (r.category && t.category_colours?.[r.category]) || t.colour; };
 
 // Pins for createRecordPins (record-pins.js), one layer per row with points on the model.
@@ -85,6 +85,7 @@ export function nearestHTML(row) {
 
 // Legend rows: { colour, hatch, letter, text }, only what is drawn on the model.
 export function siteLegend(row) {
+  if (row.data?.image) return row.data.image.sheets.map(s => ({ colour: '#cbb994', text: `${s.name} quadrangle, 1:${s.scale.toLocaleString('en-GB')}, ${s.edition}${s.surveyed ? `, surveyed ${s.surveyed}` : ''}` }));
   if (row.kind === 'drape') return row.data.classes.map(c => { const k = (row.classes || row.data.legend).find(x => x.c === c.c); return { colour: k.colour, text: k.name }; });
   const out = [];
   for (const t of row.types) {
@@ -116,6 +117,7 @@ export const withinText = p => (p?.within ? ` People living nearby (MODELLED, ar
 export function rowCaption(row) {
   const s = row.sec, head = `${row.name} (${row.label})`;
   const said = s.statement ? ` ${s.statement}` : '';
+  if (row.data?.image) return `${head}: ${row.data.note}`;
   if (row.kind === 'drape') return `${head}: ${row.data.classes.length ? `${row.data.classes.map(c => `${(row.classes || row.data.legend).find(x => x.c === c.c).name.split(':')[0]}, ${(c.share * 100).toFixed(c.share < 0.01 ? 1 : 0)}% of the model`).join('; ')}` : 'none on this model'}.${row.data.note ? ` ${row.data.note}` : ''}${said}${withinText(s.population)}`;
   const on = [...new Set([...row.areas.filter(a => a.clip?.length), ...row.points.filter(p => p.in_bbox)].map(a => a.name))];
   const many = on.length > 6;

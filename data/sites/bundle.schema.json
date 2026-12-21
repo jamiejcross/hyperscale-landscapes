@@ -41,6 +41,11 @@
     },
     "nature": {"$ref": "#/$defs/site_layer"},
     "heritage": {"$ref": "#/$defs/site_layer"},
+    "community": {"$ref": "#/$defs/site_layer"},
+    "grid": {"$ref": "#/$defs/site_layer"},
+    "connectivity": {"$ref": "#/$defs/site_layer"},
+    "night_lights": {"$ref": "#/$defs/site_layer"},
+    "historic_maps": {"$ref": "#/$defs/site_layer"},
     "query": {
       "type": "string"
     },

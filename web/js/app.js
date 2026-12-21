@@ -5,7 +5,7 @@ import { setGeologyText, GEOLOGY_TEXT_KEYS } from './export/walls.js';
 import { CELL_MM, LIMITS, MAX_COLS } from './config.js';
 import { allCoords, bboxOfCoords, bboxSizeKm, polygonsOf } from './geo.js';
 import { createPicker } from './picker.js';
-import { scotWater as bundleWater, scotPollution as bundlePollution, siteSections, usRecords } from './data/sections.js';
+import { scotWater as bundleWater, scotPollution as bundlePollution, siteSections, usRecords, embedImages, fetchDataURL } from './data/sections.js';
 import { REGIONS, DEFAULT_REGION, region as regionInfo, regionOf, formatDate, formatArea } from './region.js';
 import { listSites, loadEyelevel, loadSite } from './data/sites.js';
 import { fetchOSM, parseOSM } from './data/overpass.js';
@@ -711,7 +711,7 @@ $('dl-viewer').onclick = async () => {
       props: state.bundle?.props || null, subsurface: state.bundle?.subsurface || null,
       water: scotWater() ? { section: state.bundle.water, layers: state.layers.water?.sublayers || null } : null,
       pollution: scotPollution() ? { section: state.bundle.pollution, layers: state.layers.pollution?.sublayers || null, breaks: state.naeiBreaks } : null,
-      records: usRecords(state.bundle), sites: siteSections(state.bundle) ? { sections: siteSections(state.bundle), registry: state.siteRegistry.map(r => ({ ...r, name: spell(r.name), why: spell(r.why) })) } : null,
+      records: usRecords(state.bundle), sites: siteSections(state.bundle) ? { sections: await embedImages(siteSections(state.bundle), fetchDataURL), registry: state.siteRegistry.map(r => ({ ...r, name: spell(r.name), why: spell(r.why) })) } : null,
       context: state.bundle?.context ? { ...state.bundle.context, model_bbox: state.bundle.bbox } : null,
       datacentre: state.dcPlan || model.vectors?.boundary ? { plan: state.dcPlan, on: !!state.dcOn, boundaryOn: state.boundaryOn !== false,
         caption: state.dcPlan ? dcCaptionLine(state.massing, state.dcPlan, { zExag: opts.zExag, region: state.region }) : '',

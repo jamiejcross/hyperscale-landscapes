@@ -1,6 +1,6 @@
 // Extra tables for the site layers that carry more than places and distances.
 // One function per registry `panel`; each reads the row's bundle section.
-import { esc, km, people } from './site-layers-math.js';
+import { esc, km, people, where } from './site-layers-math.js';
 
 const table = (caption, head, rows) => `<table class="site-table"><caption>${caption}</caption><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 const n = v => Number(v).toLocaleString('en-GB');
@@ -17,5 +17,25 @@ function community({ sec }) {
   return out;
 }
 
-export const PANELS = { community };
+// The connection queue. Demand and generation stay apart: they are never added.
+const mw = v => (v ? `${n(v)} MW` : 'no MW given');
+function grid({ sec }) {
+  const T = sec.totals, side = (k, word) => { const s = T[k]; if (k === 'demand' && sec.demand_listed === false) return `<tr><td>${word}</td><td colspan="3">not listed in these registers</td></tr>`; return `<tr><td>${word}</td><td>${n(s.entries)}</td><td>${n(s.mw)} MW</td><td>${s.largest ? `${esc(s.largest.name)}, ${mw(s.largest.mw)}` : 'none'}</td></tr>`; };
+  const sup = sec.supply;
+  let out = sup ? `<p>The site is in the ${esc(sup.name)} supply area (${esc(sup.operator)})${sup.m != null ? `, whose substation is ${where(sup)}` : ''}.${sup.offers?.demand ? ` Connection offers asked for there in the past year, for demand: ${n(sup.offers.demand.number)}, for ${n(sup.offers.demand.mw)} MW in all.` : ''}</p>` : '';
+  if (sec.site_match?.length) out += `<p>In the queue for this site itself: ${sec.site_match.map(e => `${esc(e.name)}, ${mw(e.mw)} (position ${esc(e.q)}, ${esc(e.status || 'no status')})`).join('; ')}.</p>`;
+  out += `<table class="site-table"><caption>Waiting for a connection within ${km(sec.search_m)} (REPORTED), from ${esc(sec.register)}</caption><thead><tr><th scope="col">Type</th><th scope="col">Projects</th><th scope="col">Asked for</th><th scope="col">Largest</th></tr></thead><tbody>${side('demand', 'Demand')}${side('generation', 'Generation and storage')}</tbody></table>`;
+  for (const g of sec.queue) out += `<details><summary>${esc(g.name)}, ${g.kv} kV, ${where(g)}: ${g.entries.length} project${g.entries.length === 1 ? '' : 's'}</summary>${table('Largest first', ['Project', 'Type', 'Asked for', 'Status'],
+    g.entries.map(e => [e.name, e.side === 'demand' ? `Demand: ${e.kind || 'load'}` : e.kind || 'Generation', mw(e.mw), e.status || 'not given']))}</details>`;
+  return `${out}<p class="hint">${esc(sec.caption)} ${esc(sec.statement)}</p>`;
+}
+
+// Existing data centres nearby, nearest first.
+function facilities({ sec }) {
+  const f = sec.facilities, few = f.slice(0, 10);
+  return (f.length ? table(`Data centres mapped within ${km(sec.search_m)}`, ['Name', 'Operator', 'Distance'], few.map(d => [d.name, d.operator || 'not given', where(d)])) + (f.length > few.length ? `<p class="hint">And ${f.length - few.length} more, further away.</p>` : '')
+    : `<p>No data centre is mapped within ${km(sec.search_m)}.</p>`) + `<p>Telephone exchanges mapped within ${km(sec.search_m)}: ${sec.exchanges || 'none'}.</p>`;
+}
+
+export const PANELS = { community, grid, facilities };
 export const panelHTML = row => (row.panel && PANELS[row.panel] ? PANELS[row.panel](row) : '');
