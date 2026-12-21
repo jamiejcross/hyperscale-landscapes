@@ -133,6 +133,11 @@ def site_release_check(site_props: dict) -> tuple[bool, str]:
     return release_check(site_props.get("indigenous_context"))
 
 
+def is_tier_a(site_props: dict) -> bool:
+    """Whether nothing may be baked or drawn for a site record (Tier A)."""
+    return effective_tier(site_props.get("indigenous_context") or {}) == "A"
+
+
 def public_view(ic: dict | None) -> dict | None:
     """The only part of indigenous_context that may enter a bundle, export or
     manifest: tier, each Nation's own name, quoted statements with sources, and

@@ -1,0 +1,36 @@
+{
+  "note": "Shared by pipeline/tests/test_eyelevel.py and tests/web/eyelevel.test.mjs. Expected values worked out by hand or from published tables, not copied from either implementation.",
+  "hfov": [
+    {"focal_mm": 50, "sensor_mm": 36, "hfov": 39.6, "tol": 0.05},
+    {"focal_mm": 24, "sensor_mm": 36, "hfov": 73.74, "tol": 0.01},
+    {"focal_mm": 18, "sensor_mm": 36, "hfov": 90.0, "tol": 1e-9}
+  ],
+  "vfov": {"hfov": 39.6, "aspect": 1.5, "vfov": 26.99, "tol": 0.02},
+  "drop": [
+    {"d": 1000, "drop": 0.07259, "tol": 0.0001},
+    {"d": 5000, "drop": 1.81486, "tol": 0.0005},
+    {"d": 10000, "drop": 7.25946, "tol": 0.001}
+  ],
+  "slope": {"note": "ground z = 100 + 0.05 x - 0.02 y", "a": 100, "bx": 0.05, "by": -0.02,
+    "cases": [{"x": 0, "y": 0, "h": 1.6, "ground": 100, "z": 101.6}, {"x": 400, "y": 250, "h": 1.5, "ground": 115, "z": 116.5}]},
+  "lens_errors": [{"h": 3.0}, {"h": 1.2}, {"h": -1, "reason": "x"}],
+  "lens_ok": [{"h": 1.6}, {"h": 1.5}, {"h": 1.65}, {"h": 3.0, "reason": "over a wall"}],
+  "red_line": {
+    "polys": [[[[0, 0], [100, 0], [100, 50], [0, 50]]]],
+    "cases": [
+      {"x": -30, "y": -40, "distance": 50, "at": [0, 0], "inside": false},
+      {"x": 50, "y": 80, "distance": 30, "at": [50, 50], "inside": false},
+      {"x": 60, "y": 10, "distance": 10, "at": [60, 0], "inside": true}
+    ]
+  },
+  "ridge": {
+    "note": "Flat ground at 0 with a wall-like ridge at 480-520 m north; eye at the origin, 1.6 m up; targets 1000 m north at heights 0, 5, 10, 15, 20. The sight line to height h crosses the ridge near half way, at about (1.6 + h) / 2.",
+    "eye": [0, 0, 1.6], "y0": 480, "y1": 520, "target_y": 1000, "heights": [0, 5, 10, 15, 20],
+    "cases": [{"ridge": 0, "fraction": 1.0, "highest": 20}, {"ridge": 6.5, "fraction": 0.4, "highest": 20}, {"ridge": 30, "fraction": 0.0, "highest": null}]
+  },
+  "sun": [
+    {"note": "Greenwich, equinox, near local noon: altitude about 90 - 51.48", "date": [2026, 3, 20], "utc_hours": 12.13, "lat": 51.48, "lon": 0.0, "azimuth": 180, "altitude": 38.5, "tol": 0.4},
+    {"note": "Winter solstice at 56.03 N, 3.84 W, local solar noon (12:13 UTC): altitude 90 - 56.03 - 23.44", "date": [2026, 12, 21], "utc_hours": 12.226, "lat": 56.03, "lon": -3.84, "azimuth": 180, "altitude": 10.53, "tol": 0.3},
+    {"note": "Equator, equinox, 6 h before solar noon: sunrise due east", "date": [2026, 3, 20], "utc_hours": 6.12, "lat": 0.0, "lon": 0.0, "azimuth": 90, "altitude": 0, "tol": 0.5}
+  ]
+}

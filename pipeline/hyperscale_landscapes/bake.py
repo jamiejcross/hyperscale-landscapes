@@ -41,6 +41,10 @@ GB-SCT) and, for New York sites, ``landcover``, ``imagery``, ``indigenous``,
 (``water.hydrography``; ``pollution.tri``, ``nei``, ``eia860``). Scottish
 bundles are not rebaked for it.
 
+Schema @8 (21 Dec 2026, eye-level brief) adds ``eyelevel``: the name and size
+of the site's eye-level companion file (LiDAR surface model and 10 km horizon
+terrain, eyelevel.py), which the app loads only for an eye-level view.
+
     python -m hyperscale_landscapes.bake auchtertool-cato
     python -m hyperscale_landscapes.bake --reuse auchtertool-cato     # keep the bundle's OSM and elevation
     python -m hyperscale_landscapes.bake --context auchtertool-cato   # add or refresh only the context section
@@ -49,6 +53,7 @@ bundles are not rebaked for it.
     python -m hyperscale_landscapes.bake --pollution auchtertool-cato # add or refresh only the pollution section
     python -m hyperscale_landscapes.bake --regulatory lysander       # New York: add or refresh only the DEC records
     python -m hyperscale_landscapes.bake --environment lysander      # New York: add or refresh only DEC's environmental quality layers
+    python -m hyperscale_landscapes.eyelevel auchtertool-cato         # the eye-level companion file
 """
 from __future__ import annotations
 
@@ -72,7 +77,7 @@ TERRARIUM = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}
 ZOOM = 14
 MAX_BUNDLE_BYTES = 5_000_000
 LIDAR_RES_M = 4.0
-SCHEMA = "hyperscale-landscapes/site-bundle@7"
+SCHEMA = "hyperscale-landscapes/site-bundle@8"
 M_PER_DEG_LAT = 111_320.0          # as web/js/geo.js
 # One tree: x, y (uint16, from the bbox SW corner, in TREE_XY_UNIT), h (uint16 dm),
 # archetype (uint8), source (uint8), crown radius (uint8 dm, capped at 25.5 m).

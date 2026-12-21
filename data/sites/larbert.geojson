@@ -101,6 +101,60 @@
         }
       ],
       "zones": []
-    }
+    },
+    "viewpoints": [
+      {
+        "id": "stirling-road",
+        "name": "Stirling Road, north Larbert",
+        "kind": "road",
+        "coords": [
+          285280,
+          683154
+        ],
+        "direction": null,
+        "why": "The A9 as it leaves the town, about 290 m south of the application boundary.",
+        "why_status": "draft, for JC review",
+        "source": "project team"
+      },
+      {
+        "id": "a9-west",
+        "name": "A9 west of the site",
+        "kind": "road",
+        "coords": [
+          284720,
+          683836
+        ],
+        "direction": null,
+        "why": "The main road from Stirling, about 220 m from the boundary, where the site is seen across open ground.",
+        "why_status": "draft, for JC review",
+        "source": "project team"
+      },
+      {
+        "id": "kinnaird-primary-school",
+        "name": "Kinnaird Primary School (road outside)",
+        "kind": "school",
+        "coords": [
+          286451,
+          684115
+        ],
+        "direction": null,
+        "why": "The nearest primary school east of the site. The view is from the public road, not from the school grounds.",
+        "why_status": "draft, for JC review",
+        "source": "project team"
+      },
+      {
+        "id": "forth-valley-hospital",
+        "name": "Forth Valley Royal Hospital (road outside)",
+        "kind": "public_building",
+        "coords": [
+          285200,
+          683013
+        ],
+        "direction": null,
+        "why": "The regional hospital, about 430 m south of the site.",
+        "why_status": "draft, for JC review",
+        "source": "project team"
+      }
+    ]
   }
 }

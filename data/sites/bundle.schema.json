@@ -19,11 +19,24 @@
         "hyperscale-landscapes/site-bundle@4",
         "hyperscale-landscapes/site-bundle@5",
         "hyperscale-landscapes/site-bundle@6",
-        "hyperscale-landscapes/site-bundle@7"
+        "hyperscale-landscapes/site-bundle@7",
+        "hyperscale-landscapes/site-bundle@8"
       ]
     },
     "site": {
       "type": "string"
+    },
+    "eyelevel": {
+      "type": "object",
+      "description": "@8: the site's eye-level companion file (eyelevel.py), loaded only when an eye-level view is opened. Screen only.",
+      "required": ["file", "bytes", "horizon_km", "dsm"],
+      "properties": {
+        "file": {"type": "string", "pattern": "^[a-z0-9-]+\\.eyelevel\\.json\\.gz$"},
+        "bytes": {"type": "integer"},
+        "horizon_km": {"type": "number"},
+        "dsm": {"type": "boolean"},
+        "dsm_years": {"type": ["string", "null"]}
+      }
     },
     "query": {
       "type": "string"

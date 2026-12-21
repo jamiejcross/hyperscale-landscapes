@@ -248,6 +248,60 @@
           }
         }
       ]
-    }
+    },
+    "viewpoints": [
+      {
+        "id": "b722-north",
+        "name": "B722 beside the site",
+        "kind": "road",
+        "coords": [
+          321982,
+          571085
+        ],
+        "direction": null,
+        "why": "The road along the northern edge of the site, about 70 m from the application boundary.",
+        "why_status": "draft, for JC review",
+        "source": "project team"
+      },
+      {
+        "id": "c43a-south",
+        "name": "C43a south of the site",
+        "kind": "road",
+        "coords": [
+          322116,
+          569532
+        ],
+        "direction": null,
+        "why": "The minor road south of the site, about 340 m from the boundary, where the site is seen across fields.",
+        "why_status": "draft, for JC review",
+        "source": "project team"
+      },
+      {
+        "id": "creca-village-hall",
+        "name": "Creca Village Hall (road outside)",
+        "kind": "public_building",
+        "coords": [
+          322836,
+          570270
+        ],
+        "direction": null,
+        "why": "The nearest public hall to the site.",
+        "why_status": "draft, for JC review",
+        "source": "project team"
+      },
+      {
+        "id": "b722-southwest",
+        "name": "B722 towards Annan",
+        "kind": "road",
+        "coords": [
+          320392,
+          569557
+        ],
+        "direction": null,
+        "why": "The approach from Annan, about 1.1 km from the site.",
+        "why_status": "draft, for JC review",
+        "source": "project team"
+      }
+    ]
   }
 }
