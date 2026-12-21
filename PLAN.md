@@ -301,6 +301,26 @@ their own keys (hydrography; TRI, NEI, EIA-860; NLCD; NAIP; the Indigenous publi
 pollution, not yet drawn. Not generalised yet: drawing the US water and pollution layers, NLCD leaf type in US tree typing,
 FEMA flood zones (unreachable here), surficial geology (ScienceBase 403).
 
+**Eye-level views (decision record, 20 Dec 2026).** From `docs/claude-code-prompt-eye-level.md`.
+
+- **Reference.** Landscape Institute TGN 06/19, *Visual Representation of Development Proposals*. The Institute has had it under
+  review; check for a replacement before relying on it in evidence. We cite it and don't redistribute it.
+- **What we claim.** Visualisation Type 2 (3D model or wireline), AVR level 0 or 1. Not Type 3 or 4: we take no photograph and
+  survey neither the camera nor the proposal, so the picture can't be verified.
+- **Scale.** Heights are ×1 in this mode and can't be changed; leaving it brings back the previous view. Schematic props are off.
+- **Land.** Scottish LiDAR surface model (2 m) on the 4 m ground inside the model, then Copernicus to about 10 km. Where there is no
+  surface model (New York, killean-cowal) nothing is invented: bare land, OSM buildings in New York, and a caption saying so.
+- **Hidden lines.** Parts of the proposal behind land, trees or buildings are dotted, not left out, so an image never implies that
+  something out of sight does not exist.
+- **Viewpoints.** Curated ones are public places only. A point at a possible home brings a warning before saving, with the option
+  of a grid reference rounded to 100 m.
+- **Curvature and refraction.** Radius 6,371 km, coefficient 0.075: **to confirm against TIN 09/19**, which was not found.
+- **Where it differs from the brief.** The surface model and horizon sit in a companion file, `<site>.eyelevel.json.gz` (0.3 to
+  1.35 MB), loaded when the mode is opened, so the main bundle stays small. Bundles are @8. Surface cells within 4 m of the lens are
+  drawn as bare ground, trees and buildings inside a proposed footprint are left out while it is shown, and stepped traced outlines
+  are smoothed by up to 2 m; each is stated in the caption or method note.
+- **Python tier.** `tools/eyelevel_sheets.py` drives the web app, so there is one drawing of a sheet, not two.
+
 **Commits.** One logical step per commit, with British English messages. The GitHub repo is created and pushed **only after you approve this plan** (D10). Phase 1 work happens locally first. I'll ask before the first push.
 
 **Acceptance (brief §11).** The "Auchtertool GIF in under 3 min" target depends on the curated site loading from bundled data, so the default path makes **no** Overpass call. That means the Auchtertool feature data (OSM-derived, ODbL, small) is pre-baked into `data/sites/auchtertool-cato.features.json.gz` by the Python tier and refreshed by a scheduled workflow. It also makes the phone target realistic.

@@ -55,6 +55,17 @@ sides and geology walls. Labels are a separate layer, off by default.
 
 ![Auchtertool in the Terrain view](docs/img/auchtertool-context.png)
 
+**Eye-level views.** Press **Eye level** to stand at a public place and look at
+the site at true scale, with the proposed data centre drawn from its planning
+record. Lines are solid where the record documents an outline, dashed where it
+is only indicative, and dotted where land, trees or buildings hide it. Each view
+can be saved as an image or an A3 sheet with its grid reference, field of view,
+sources and a method note. These are illustrations (Type 2 in the Landscape
+Institute's TGN 06/19), not photomontages or verified views: see
+[the method page](web/method.html).
+
+![An A3 eye-level sheet for the Larbert site](docs/img/eyelevel-sheet.jpg)
+
 The preview offers a land-cover map or open satellite imagery (Sentinel-2,
 10 m) as the surface. It all runs in
 your browser. The browser's print files are lower resolution than the
