@@ -24,7 +24,7 @@
   // newsletters tag (?fbclid=…, ?utm_source=…) still open this page.
   (function () {
     var p = new URLSearchParams(location.search);
-    var tool = ['site', 'style', 'az', 'el', 'ctx', 'labels', 'dc', 'water', 'spri', 'naei', 'dev'];
+    var tool = ['site', 'style', 'az', 'el', 'ctx', 'labels', 'dc', 'water', 'spri', 'naei', 'eye', 'dev'];
     if (tool.some(function (k) { return p.has(k); })) location.replace('scotland/' + location.search + location.hash);
   })();
 </script>

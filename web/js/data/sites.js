@@ -37,3 +37,12 @@ export async function loadSite(entry) {
   }
   return { site, bundle };
 }
+
+// The eye-level companion file (LiDAR surface model, 10 km horizon, grid fit),
+// fetched only when the eye-level view is opened. Null where a bundle has none.
+export async function loadEyelevel(bundle) {
+  if (!bundle?.eyelevel?.file) return null;
+  const get = () => fetch(`data/sites/${bundle.eyelevel.file}`), r = await get().catch(get);   // one more try if the connection drops
+  if (!r.ok) throw new Error(`terrain file ${r.status}`);
+  return JSON.parse(strFromU8(gunzipSync(new Uint8Array(await r.arrayBuffer()))));
+}

@@ -34,6 +34,12 @@ export const MARKS = {
     { path: 'M13 6 L13 -1 M13 6 L7 10 M13 6 L19 10', stroke: INK, w: 1.4 }, { circle: [13, 6, 1.6], fill: INK }],
   tree: [{ circle: [9, 9, 5.5], fill: '#5f6141', stroke: INK, w: 0.8 }, { circle: [17, 8, 5], fill: '#666842', stroke: INK, w: 0.8 }],
   ...Object.fromEntries(MEDIA.map(m => [`pin:${m}`, pinMark(MEDIUM_COLOURS[m])])),
+  // eye-level views (eyelevel.js)
+  eyeDoc: [{ path: 'M1 8 L25 8', stroke: INK, w: 2 }],
+  eyeInd: [{ path: 'M1 8 L25 8', stroke: INK, w: 2, dash: [6, 4.5] }],
+  eyeHid: [{ path: 'M2 8 L25 8', stroke: INK, w: 1.6, dash: [0.1, 4] }],
+  eyeEdge: [{ path: 'M0 10 L26 6', stroke: INK, w: 1.1, dash: [7, 5] }],
+  eyeRed: [{ path: 'M1 8 L25 8', stroke: LINE, w: 2.5 }],
   pinNone: pinMark(NONE_COLOUR),
   pinPale: pinMark('rgba(255,250,236,0.92)', { stroke: '#7d756a', dot: true }),
   pinDashed: pinMark(PAPER, { dash: [2, 1.6] }),

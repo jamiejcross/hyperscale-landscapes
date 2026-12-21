@@ -53,6 +53,12 @@ export const MODULES = {
   'hl/pointcloud-math': 'js/scene/pointcloud-math.js',
   'hl/geo': 'js/geo.js',
   'hl/region': 'js/region.js',
+  'hl/eyelevel': 'js/scene/eyelevel.js',
+  'hl/eyelevel-ui': 'js/scene/eyelevel-ui.js',
+  'hl/eyelevel-land': 'js/scene/eyelevel-land.js',
+  'hl/eyelevel-math': 'js/scene/eyelevel-math.js',
+  'hl/eyelevel-caption': 'js/scene/eyelevel-caption.js',
+  'hl/export/eyelevel-sheet': 'js/export/eyelevel-sheet.js',
   gifenc: 'vendor/gifenc.js',
 };
 const KEY_OF = Object.fromEntries(Object.entries(MODULES).map(([k, p]) => [p, k]));
@@ -79,7 +85,7 @@ export function rewrite(text, from) {
 }
 
 export async function buildViewer({ model, legend, colours, printColours, caption, sub, drape, drapeKind = null, zExag, slug, alt, seed = null, view = null,
-  props = null, subsurface = null, water = null, pollution = null, records = null, context = null, text = {}, relief = null, datacentre = null }) {
+  props = null, subsurface = null, water = null, pollution = null, records = null, context = null, text = {}, relief = null, datacentre = null, eyelevel = null }) {
   // Pack every non-empty layer into one gzipped buffer.
   const parts = [], layout = {}, ids = [];
   let offset = 0;
@@ -122,6 +128,8 @@ export async function buildViewer({ model, legend, colours, printColours, captio
   if (context) add('context', new TextEncoder().encode(JSON.stringify(context)), 'json');
   // the proposed data centre (screen only): the plan as the web app made it
   if (datacentre) add('datacentre', new TextEncoder().encode(JSON.stringify(datacentre)), 'json');
+  // the eye-level view (screen only): eyelevel-land.js eyelevelPack, with the site's curated viewpoints
+  if (eyelevel) add('eyelevel', new TextEncoder().encode(JSON.stringify(eyelevel)), 'json');
   const raw = new Uint8Array(offset);
   let o = 0; for (const p of parts) { raw.set(p, o); o += p.byteLength; }
   const geom = b64(gzipSync(raw, { level: 9 }));
@@ -131,7 +139,7 @@ export async function buildViewer({ model, legend, colours, printColours, captio
     layers: ids, screen: screenIds, layout, geom,
     grid: Object.fromEntries(['Wmm', 'Hmm', 'mmPerM', 'nx', 'ny', 'dx', 'dy'].map(k => [k, model.grid[k]])), text,
     colours, printColours, legend, caption, sub, zExag, slug, alt, seed, view, relief,
-    drape: drape ? drape.toDataURL('image/jpeg', 0.85) : null, drapeKind,
+    drape: drape ? (drapeKind === 'landcover' ? drape.toDataURL('image/png') : drape.toDataURL('image/jpeg', 0.85)) : null, drapeKind,
   };
 
   const [template, ...sources] = await Promise.all([

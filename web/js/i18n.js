@@ -17,6 +17,9 @@ export async function loadStrings(lang = 'en-GB') {
   });
 }
 
+// Every string whose key starts with `prefix` (packed into the offline viewer).
+export const stringsWith = prefix => Object.fromEntries(Object.entries(STRINGS).filter(([k]) => k.startsWith(prefix)));
+
 export function t(key, vars = {}) {
   let s = STRINGS[key] ?? key;
   for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, v);

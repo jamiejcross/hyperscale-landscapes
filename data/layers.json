@@ -1,6 +1,15 @@
 {
   "schema": "hyperscale-landscapes/layers@1",
   "note": "Single registry shared by the Python pipeline and the web app. 'why' texts reviewed by JC (23 Nov 2026); keep them neutral and descriptive, and gloss Scots terms on first use, e.g. 'bings (spoil heaps)'. Screen colours start from the Okabe–Ito colour-blind-safe set; see tests/test_palette.py.",
+  "modes": [
+    {
+      "id": "eyelevel",
+      "name": "Eye level",
+      "print": false,
+      "why": "Shows the land at true scale from a person's eye height at a stated place, with a proposed data centre as published in the planning record.",
+      "why_status": "draft, for JC review"
+    }
+  ],
   "layers": [
     {
       "id": "terrain",

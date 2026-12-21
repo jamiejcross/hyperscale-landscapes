@@ -1,13 +1,13 @@
 // App controller: pick -> size and style -> preview -> download.
-import { loadStrings, t } from './i18n.js';
-import { americanise } from './spelling.js';
+import { loadStrings, stringsWith, t } from './i18n.js';
+import { americanise, spell } from './spelling.js';
 import { setGeologyText, GEOLOGY_TEXT_KEYS } from './export/walls.js';
 import { CELL_MM, LIMITS, MAX_COLS } from './config.js';
 import { allCoords, bboxOfCoords, bboxSizeKm, polygonsOf } from './geo.js';
 import { createPicker } from './picker.js';
 import { scotWater as bundleWater, scotPollution as bundlePollution, usRecords } from './data/sections.js';
 import { REGIONS, DEFAULT_REGION, region as regionInfo, regionOf, formatDate, formatArea } from './region.js';
-import { listSites, loadSite } from './data/sites.js';
+import { listSites, loadEyelevel, loadSite } from './data/sites.js';
 import { fetchOSM, parseOSM } from './data/overpass.js';
 import { loadElevation, ATTRIBUTION as ELEV_ATTRIBUTION } from './data/elevation.js';
 import { readBoundary } from './data/upload.js';
@@ -15,7 +15,7 @@ import { buildModel, printObjects, pauseHeights, concat, nudgeDuplicates } from 
 import { planDatacentre, datacentrePrintMesh } from './geom/datacentre-plan.js';
 import { captionLine as dcCaptionLine, datacentreAvailable, redLineSource } from './scene/datacentre-math.js';
 import { heightSampler } from './scene/props-math.js';
-import { createScene, landcoverCanvas, layerSwatch, DEFAULT_LOOK } from './scene/scene.js';
+import { createScene, landcoverCanvas, landcoverIn, layerSwatch, DEFAULT_LOOK } from './scene/scene.js';
 import { mountExtras, mountScaleRow, groupLayers, EXTRAS_KEYS, whyButton, whyBox, wireWhy, contextViewValue } from './scene/extras.js';
 import { legendModel, subsurfaceCounts } from './scene/subsurface-info.js';
 import { supplyCaption } from './scene/water-supply-math.js';
@@ -52,7 +52,7 @@ import { parseView, urlWriter } from './urlstate.js';
 const $ = id => document.getElementById(id);
 const OSM_ATTR = '© OpenStreetMap contributors';
 const state = { bbox: null, name: '', site: null, bundle: null, model: null, layers: {}, presets: {}, surface: 'landcover' };
-let scene = null, studio = null;
+let scene = null, studio = null, eyeMode = null;
 
 // Shareable view URL (?site=&style=&az=&el=). A view in the address bar on
 // load is applied once the first model is built.
@@ -62,11 +62,13 @@ let pendingView = parseView(location.search);
 // (dcPrint, off by default).
 state.dcOn = pendingView.dc ?? true; state.dcPrint = false; state.dcPlan = null; state.massing = null;
 state.boundaryOn = true;     // the red line: the "Data Centre Application Boundary" layer row
+let eyeOpening = false;      // while the eye-level view loads the address keeps the link's own view
 const writeUrl = urlWriter(() => {
+  if (eyeOpening) return null;
   const v = { site: state.site ? $('site-select').value || null : null };
   if (scene) {
     const a = scene.cameraAngles();
-    Object.assign(v, { style: scene.view.look, az: a.az, el: a.el, ctx: state.ctxView, labels: scene.labelsOn, dc: state.dcPlan ? !!state.dcOn : undefined, water: waterView(), spri: spriView(), naei: naeiView() });
+    Object.assign(v, { style: scene.view.look, az: a.az, el: a.el, ctx: state.ctxView, labels: scene.labelsOn, dc: state.dcPlan ? !!state.dcOn : undefined, water: waterView(), spri: spriView(), naei: naeiView(), eye: eyeMode?.on ? eyeMode.state : null });
   }
   return v;
 });
@@ -91,6 +93,7 @@ const picker = createPicker($('map'), {
 });
 
 function setBBox(b, { name = '', site = null, bundle = null } = {}) {
+  eyeMode?.leave();
   state.bbox = b; state.name = name; state.site = site; state.bundle = bundle;
   state.region = regionOf({ site, bundle, bbox: b });   // units, dates and credits follow the area
   scene?.setUnits(regionInfo(state.region).units);
@@ -337,6 +340,7 @@ const paintSwatches = () => document.querySelectorAll('#layer-list .swatch[data-
   .forEach(s => { s.style.background = layerSwatch(s.dataset.swatch, scene.view.look, s.dataset.screen); });
 function showPreview() {
   const { model, osm, opts, form } = state.model;
+  eyeMode?.leave(); state.eyePack = null;
   $('preview').hidden = false; $('export').hidden = false;
   if (!scene) {
     scene = createScene($('view'));
@@ -346,7 +350,8 @@ function showPreview() {
       filename: () => `${slug()}-${new Date().toISOString().slice(0, 10)}`,
       printColours: printColourMap, fontCSS: fontFaceCSS, layerList: () => $('layer-list'),
       alt: () => draftAlt({ name: state.name, report: state.model.model.report, exaggeration: exaggerationText(), surface: SURFACES[state.surface].label.toLowerCase() }),
-      onChange: () => { refreshCaption(); writeUrl(); paintSwatches(); },
+      onChange: () => { refreshCaption(); writeUrl(); paintSwatches(); if (eyeMode?.on && eyeMode.eye.look !== scene.view.look) eyeMode.setLook(scene.view.look); },
+      onEyeLevel: () => (eyeMode?.on ? eyeMode.leave() : enterEyeLevel()),
       onGeology: on => { $('geology-legend').hidden = $('export-geology').hidden = $('geology-downloads').hidden = !on; showLegends(); showDataDownloads(); },
     });
     scene.controls.addEventListener('change', writeUrl);
@@ -411,17 +416,52 @@ function showPreview() {
   studio.refreshGeology();
   const counts = model.report.counts;
   studio.update();
+  studio.setEyeLevel({ available: !!state.bundle?.eyelevel });
+  let eye = null;
   if (pendingView) {           // a view from a shared link, applied once
-    const { style, az, el } = pendingView; pendingView = null;
+    const { style, az, el } = pendingView; eye = pendingView.eye || null; pendingView = null;
     if (style) studio.setLook(style);
     if (az != null || el != null) { const a = scene.cameraAngles(); scene.setCameraAngles(az ?? a.az, el ?? a.el); }
   }
-  writeUrl();
+  if (eye && state.bundle?.eyelevel) enterEyeLevel(eye); else writeUrl();
   scene.renderer.domElement.setAttribute('aria-label', altText(model, osm));
   refreshCaption();
   $('pauses').textContent = 'Single-colour printers: pause to change filament at ' +
     pauseHeights(model, opts.base).map(p => `${p.zMm} mm (${p.changeTo})`).join(', ') + '.';
   $('preview').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+// ---------------- Eye-level view (docs/claude-code-prompt-eye-level.md) ----------------
+// Its code and terrain load the first time it is opened. The pack is plain
+// JSON, so the offline viewer carries the same one.
+const PLACES = /^(city|town|village|hamlet|suburb|neighbourhood|locality|isolated_dwelling|farm)$/;
+async function eyePack() {
+  if (state.eyePack || !state.bundle?.eyelevel) return state.eyePack || null;
+  const m = state.model, [{ eyelevelPack }, { contextFeatures }, doc] = await Promise.all([import('./scene/eyelevel-land.js'), import('./scene/apron-math.js'), loadEyelevel(state.bundle)]);
+  const P = m.model.grid.proj, C = contextFeatures(state.bundle.context?.osm?.elements || [], (lon, lat) => P.toXY(lon, lat), P.widthM, P.heightM);
+  if (state.model !== m) return null;          // another model was built while this loaded
+  state.eyePack = eyelevelPack({ model: m.model, osm: m.osm, bundle: state.bundle, doc, plan: state.dcPlan, site: state.site, siteId: siteSeed(), name: state.name, region: state.region,
+    ctxVectors: C.vectors, places: C.names.filter(n => PLACES.test(n.kind)), redLabel: state.boundary?.label || null, massing: state.massing,
+    credits: { elevation: elevAttr(), osm: `Map data ${OSM_ATTR}` } });
+  return state.eyePack;
+}
+async function enterEyeLevel(start = null) {
+  eyeOpening = true;
+  try { await openEyeLevel(start); } finally { eyeOpening = false; writeUrl(); }
+}
+async function openEyeLevel(start) {
+  await new Promise(r => setTimeout(r, 60));   // let the model's first drawing finish: Chrome can drop a request made during a long task
+  if (!eyeMode) {
+    // a browser remembers a module that failed to load, so a second try needs another address
+    const mod = await import('./scene/eyelevel-ui.js').catch(() => import('./scene/eyelevel-ui.js?retry')).catch(err => {
+      const p = $('eye-panel'), m = document.createElement('p'); console.error(err); m.className = 'status error'; m.setAttribute('role', 'alert'); m.textContent = t('eye.error', { message: t('eye.reload') }); p.hidden = false; p.replaceChildren(m); });
+    if (!mod) return;
+    const { mountEyeLevel } = mod;
+    eyeMode ||= mountEyeLevel({ container: $('view'), panel: $('eye-panel'), scene, t, getPack: eyePack, base: () => state.drape, recolour: landcoverIn, look: () => scene.view.look,
+      showProposal: () => state.dcOn, filename: () => slug(), footer: () => captionLines({ name: state.name, exaggeration: '', sources: '' }).footer, methodUrl: 'method.html',
+      onChange: () => writeUrl(), onToggle: on => { studio.setEyeLevel({ available: true, on }); $('preview').classList.toggle('eye-level', on); writeUrl(); } });
+  }
+  await eyeMode.enter(start);
 }
 
 // Proposed data centre (brief v2): two rows in the Model fieldset. The first
@@ -454,7 +494,7 @@ function mountDatacentre(model, opts) {
     const on = row(t('dc.toggle'), reason || t('dc.toggle.why'), 'background:#d9d1bd;border:1.5px solid #2b2115;box-sizing:border-box',
       { checked: state.dcOn && drawn, disabled: !drawn, title: reason });
     on.name = 'dc';
-    on.onchange = () => { state.dcOn = on.checked; scene.showDatacentre(on.checked); refreshCaption(); studio.renderLegend(); writeUrl(); };
+    on.onchange = () => { state.dcOn = on.checked; scene.showDatacentre(on.checked); eyeMode?.setProposal(on.checked); refreshCaption(); studio.renderLegend(); writeUrl(); };
     note.textContent = t('dc.why'); note.hidden = false;
   } else scene.setDatacentre(null);
   // the application boundary (the red line), on by default
@@ -666,7 +706,7 @@ $('dl-viewer').onclick = async () => {
       datacentre: state.dcPlan || model.vectors?.boundary ? { plan: state.dcPlan, on: !!state.dcOn, boundaryOn: state.boundaryOn !== false,
         caption: state.dcPlan ? dcCaptionLine(state.massing, state.dcPlan, { zExag: opts.zExag, region: state.region }) : '',
         text: { toggle: t('dc.toggle'), toggleWhy: t('dc.toggle.why'), why: t('dc.why'), boundary: t('dc.boundary'), boundaryWhy: t('dc.boundary.why') } } : null,
-      text: Object.fromEntries([...EXTRAS_KEYS, ...GEOLOGY_TEXT_KEYS].map(k => [k, t(k)])),
+      eyelevel: await eyePack(), text: { ...Object.fromEntries([...EXTRAS_KEYS, ...GEOLOGY_TEXT_KEYS].map(k => [k, t(k)])), ...(state.bundle?.eyelevel ? Object.fromEntries(Object.entries(stringsWith('eye.')).map(([k, v]) => [k, spell(v)])) : {}) },
       sub: `${state.bbox.minLat.toFixed(3)}–${state.bbox.maxLat.toFixed(3)}°N, ${Math.abs(state.bbox.maxLon).toFixed(3)}–${Math.abs(state.bbox.minLon).toFixed(3)}°W · ${regionInfo(state.region).units === 'us' ? `${(w / 1.609344).toFixed(1)} × ${(h / 1.609344).toFixed(1)} mi (${w.toFixed(1)} × ${h.toFixed(1)} km)` : `${w.toFixed(1)} × ${h.toFixed(1)} km`} · from the ${opts.printSize} mm print model`,
       drape: state.drape, drapeKind: state.surface === 'landcover' ? 'landcover' : state.surface,
       alt: draftAlt({ name: state.name, report: model.report, exaggeration: t('caption.exag', { x: opts.zExag }), surface: SURFACES[state.surface].label.toLowerCase() }),
@@ -760,6 +800,7 @@ if (pendingView.site) {
 
 window.__app = state;   // for debugging and automated checks
 Object.defineProperty(window, "__studio", { get: () => studio });
+Object.defineProperty(window, "__eye", { get: () => eyeMode });
 Object.defineProperty(window, "__scene", { get: () => scene });
 window.__picker = picker;
 

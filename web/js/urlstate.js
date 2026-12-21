@@ -4,6 +4,8 @@
 // (naei: the NAEI drape shown, off by default: naei=<pollutant>[~site][~<opacity %>])
 // (spri: the SPRI pins shown, off by default: spri=1, or spri=<year>~<medium>~<pollutant>[~nolabels] for another selection)
 // (ctx: the context view; labels=1: labels shown, off by default; dc=0: the proposed data centre hidden; it is shown by default where the planning record has it)
+// (eye: the eye-level view, only while it is on: eye=E,N in the region's grid, h lens height (hr its reason outside
+//  1.5–1.65 m), dir degrees from grid north, tilt, proj planar|cyl, hfov, surf dtm|dsm, avr 0|1, wire, t local time)
 // (style=mossmorran, from links made before that look was retired, opens as guthrie)
 // az and el are the CAMERA's angles as seen from the model's centre: az is
 // the compass bearing the camera stands at (clockwise from north, so 135 is
@@ -42,6 +44,7 @@ export function parseView(search) {
   if (p.get('dc') === '1') out.dc = true;
   else if (p.get('dc') === '0') out.dc = false;
   if (p.has('water')) out.water = WATER_LAYERS.filter(w => p.get('water').split(',').includes(w)).join(',');
+  if (p.has('eye')) { const v = parseEye(p); if (v) out.eye = v; }
   if (p.has('spri')) { const v = parseSpri(p.get('spri')); if (v) out.spri = v; }
   if (p.has('naei')) { const v = parseNaei(p.get('naei')); if (v) out.naei = v; }
   return out;
@@ -51,9 +54,10 @@ export function parseView(search) {
 // A key set to null or undefined is removed.
 export function viewSearch(search, view) {
   const p = new URLSearchParams(search);
-  for (const k of ['site', 'style', 'az', 'el', 'ctx', 'labels', 'dc', 'water', 'spri', 'naei']) {
+  for (const k of ['site', 'style', 'az', 'el', 'ctx', 'labels', 'dc', 'water', 'spri', 'naei', 'eye']) {
     if (!(k in view)) continue;
     const v = view[k];
+    if (k === 'eye') { for (const q of EYE_KEYS) p.delete(q); for (const [q, w] of Object.entries(eyeParams(v))) p.set(q, w); continue; }
     if (k === 'labels') { if (v === true) p.set(k, '1'); else p.delete(k); continue; }
     if (k === 'water') { const w = WATER_LAYERS.filter(x => String(v || '').split(',').includes(x)).join(','); if (w) p.set(k, w); else p.delete(k); continue; }
     if (k === 'naei') { const w = naeiParam(v); if (w) p.set(k, w); else p.delete(k); continue; }
@@ -69,13 +73,14 @@ export function viewSearch(search, view) {
 }
 
 // Write the view to the address bar at most every `ms` milliseconds (the
-// last call always lands). `get` returns the current view object.
+// last call always lands). `get` returns the current view object, or null to leave the address alone.
 export function urlWriter(get, ms = 300) {
   let timer = null, last = 0;
   const write = () => {
     timer = null; last = Date.now();
     try {
-      const s = viewSearch(location.search, get());
+      const v = get(); if (!v) return;      // nothing to write just now
+      const s = viewSearch(location.search, v);
       if (s !== location.search) history.replaceState(history.state, '', `${location.pathname}${s}${location.hash}`);
     } catch { /* some file:// pages refuse; the view still works */ }
   };
@@ -83,6 +88,28 @@ export function urlWriter(get, ms = 300) {
     if (timer) return;
     timer = setTimeout(write, Math.max(0, ms - (Date.now() - last)));
   };
+}
+
+// The eye-level view in the URL. Everything is written, so a link always
+// gives the same picture; anything out of range is dropped on reading.
+const EYE_KEYS = ['eye', 'h', 'hr', 'dir', 'tilt', 'proj', 'hfov', 'surf', 'avr', 'wire', 't'];
+export function eyeParams(v) {
+  if (!v || !Number.isFinite(v.E) || !Number.isFinite(v.N)) return {};
+  const n = (x, d) => String(+Number(x).toFixed(d));
+  return { eye: `${n(v.E, 1)},${n(v.N, 1)}`, h: n(v.h, 2), ...(v.reason ? { hr: v.reason.slice(0, 80) } : {}), dir: n(((v.dir % 360) + 360) % 360, 1), tilt: n(v.tilt || 0, 1),
+    proj: v.proj === 'cyl' ? 'cyl' : 'planar', hfov: n(v.hfov, 1), surf: v.surf === 'dtm' ? 'dtm' : 'dsm', avr: v.avr === 0 ? '0' : '1', ...(v.wire ? { wire: '1' } : {}), t: v.t };
+}
+export function parseEye(p) {
+  const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(p.get('eye') || ''); if (!m) return null;
+  const out = { E: +m[1], N: +m[2] }, set = (k, q, lo, hi) => { const v = num(p.get(q)); if (Number.isFinite(v) && v >= lo && v <= hi) out[k] = v; };
+  set('h', 'h', 0.1, 200); set('dir', 'dir', 0, 360); set('tilt', 'tilt', -10, 10); set('hfov', 'hfov', 10, 180);
+  if (p.get('hr')) out.reason = p.get('hr').slice(0, 80);
+  if (['planar', 'cyl'].includes(p.get('proj'))) out.proj = p.get('proj');
+  if (['dtm', 'dsm'].includes(p.get('surf'))) out.surf = p.get('surf');
+  if (['0', '1'].includes(p.get('avr'))) out.avr = +p.get('avr');
+  if (p.get('wire') === '1') out.wire = true;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(p.get('t') || '')) out.t = p.get('t');
+  return out;
 }
 
 // The SPRI pins in the URL. { on, year, medium, pollutant, labels } <-> '1' or

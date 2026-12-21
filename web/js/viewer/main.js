@@ -2,7 +2,8 @@
 // after JC's Mossmorran viewer). It reads the model from the
 // #terrain-data script tag, decodes the gzipped geometry, and uses the same
 // scene, studio and caption code as the web app.
-import { createScene, layerSwatch } from 'hl/scene';
+import { createScene, landcoverIn, layerSwatch } from 'hl/scene';
+import { mountEyeLevel } from 'hl/eyelevel-ui';
 import { mountStudio, geologyNote, lookNote } from 'hl/studio';
 import { mountExtras, mountScaleRow, groupLayers, whyButton, whyBox, wireWhy, contextViewValue } from 'hl/extras';
 import { parseView, urlWriter } from 'hl/urlstate';
@@ -31,12 +32,14 @@ const vectors = json('vectors');
 const heights = D.layout.heights ? arr('heights') : null, waterFill = D.layout.waterFill ? arr('waterFill') : null, propsData = json('props'), subsurface = json('subsurface'), contextData = json('context');
 const waterPack = json('water'), waterData = waterPack?.section || null;
 const polPack = json('pollution'), polData = polPack?.section || null;
+const eyePack = json('eyelevel');
 const recPack = json('records'), recLayers = recordLayers(recPack);   // New York record pins
 
 // ---- scene
 const scene = createScene($('view'));
 const drape = D.drape ? await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = D.drape; }) : null;
-scene.setModel({ layers, colours: D.colours, grid: D.grid, landcover: drape && toCanvas(drape), drapeKind: D.drapeKind, vectors, screen, seed: D.seed ?? D.slug,
+const landcover = drape && toCanvas(drape);
+scene.setModel({ layers, colours: D.colours, grid: D.grid, landcover, drapeKind: D.drapeKind, vectors, screen, seed: D.seed ?? D.slug,
   heights, relief: D.relief || null, waterFill });
 function toCanvas(img) { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); return c; }
 
@@ -75,8 +78,8 @@ const naeiView = () => (scene.emisOn && scene.emissions ? { on: true, pollutant:
 const waterView = () => [scene.supplyOn && 'supply', scene.runoffOn && 'runoff'].filter(Boolean).join(',');
 // Shareable view: ?style=&az=&el= (camera angles), read on load and kept up
 // to date as the view changes.
-let ctxView = null;
-const writeUrl = urlWriter(() => { const a = scene.cameraAngles(); return { style: scene.view.look, az: a.az, el: a.el, ctx: ctxView, labels: scene.labelsOn, water: waterView(), spri: spriView(), naei: naeiView(), dc: scene.datacentreInfo?.() ? !!scene.datacentreOn : undefined }; });
+let ctxView = null, eye = null;
+const writeUrl = urlWriter(() => { const a = scene.cameraAngles(); return { style: scene.view.look, az: a.az, el: a.el, ctx: ctxView, labels: scene.labelsOn, water: waterView(), spri: spriView(), naei: naeiView(), eye: eye?.on ? eye.state : null, dc: scene.datacentreInfo?.() ? !!scene.datacentreOn : undefined }; });
 const v0 = parseView(location.search);
 // The pollution layers' starting state: the link's, else as the web app had them when the viewer was made.
 function pollutionStart() {
@@ -89,7 +92,9 @@ const studio = mountStudio($('studio'), scene, {
   caption, filename: () => `${D.slug}-${new Date().toISOString().slice(0, 10)}`,
   printColours: () => D.printColours, alt: () => D.alt, layerList: () => $('layers'),
   fontCSS: () => [...document.querySelectorAll('style')].map(s => s.textContent).filter(t => t.includes('@font-face')).join(''),
+  onEyeLevel: () => (eye.on ? eye.leave() : eye.enter()),
   onChange: () => {
+    if (eye?.on && eye.eye.look !== scene.view.look) eye.setLook(scene.view.look);
     const notes = [lookNote(scene), geologyNote(scene)].filter(Boolean).join(' · ');
     const w = [waterLine(), polLine()].filter(Boolean).join(' ');
     $('attr').textContent = sources();
@@ -133,7 +138,7 @@ if (dcData) {
     scene.setDatacentre(dcData.plan, { on: !!(v0.dc ?? dcData.on) });
     const on = row(dcData.text.toggle, dcData.text.toggleWhy || dcData.text.why, 'background:#d9d1bd;border:1.5px solid #2b2115;box-sizing:border-box', scene.datacentreOn);
     on.name = 'dc';
-    on.onchange = () => { scene.showDatacentre(on.checked); refreshDcCaption(); writeUrl(); };
+    on.onchange = () => { scene.showDatacentre(on.checked); eye?.setProposal(on.checked); refreshDcCaption(); writeUrl(); };
   }
   if (vectors?.boundary && dcData.text.boundary) {
     scene.showBoundary(dcData.boundaryOn !== false);
@@ -162,6 +167,16 @@ refreshDcCaption();
 }
 $('attr').textContent = sources();
 
+// ---- the eye-level view, where the web app packed its terrain ----
+if (eyePack) {
+  $('studio').insertAdjacentHTML('beforebegin', '<div id="eye-panel" hidden></div>');
+  eye = mountEyeLevel({ container: $('view'), panel: $('eye-panel'), scene, t: text, getPack: async () => eyePack, base: () => (D.drapeKind === 'landcover' ? landcover : null), recolour: landcoverIn, look: () => scene.view.look,
+    showProposal: () => !dcData?.plan || scene.datacentreOn, filename: () => D.slug, footer: () => D.caption.footer, methodUrl: null,
+    onChange: writeUrl, onToggle: on => { studio.setEyeLevel({ available: true, on }); document.body.classList.toggle('eye-level', on); writeUrl(); } });
+  studio.setEyeLevel({ available: true });
+  if (v0.eye) await eye.enter(v0.eye);
+}
+
 // ---- keys (as in the Mossmorran viewer): H hide panel, C clean view, P save PNG
 addEventListener('keydown', e => {
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
@@ -185,5 +200,5 @@ new MutationObserver(offsetView).observe(document.body, { attributes: true, attr
 addEventListener('resize', offsetView);
 offsetView();
 $('loading').remove();
-window.__scene = scene;   // for automated checks
+window.__scene = scene; window.__eye = eye;   // for automated checks
 window.__ready = true;

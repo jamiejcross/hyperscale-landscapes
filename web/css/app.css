@@ -65,6 +65,7 @@ header.site p { font-size: clamp(1.05rem, 1.8vw, 1.35rem); line-height: 1.3; mar
   align-items: baseline; margin: 0 0 1.5rem; font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
 .step > h2 .num { font-size: clamp(3.5rem, 8vw, 6.5rem); line-height: .8; color: var(--spot); letter-spacing: -0.05em; }
 .step > :not(h2) { grid-column: 2; }
+.step > h2:not(:has(.num)) { display: block; grid-column: 2; }      /* a plain heading sits over the text */
 .step h3 { font-size: .9rem; font-weight: 700; letter-spacing: 0; margin: 1.5rem 0 .5rem; }
 .hint { color: var(--grey); font-size: .875rem; line-height: 1.4; margin: .35rem 0; max-width: var(--measure); }
 .note { border-left: 4px solid var(--spot); padding-left: .75rem; max-width: var(--measure); }
@@ -186,6 +187,7 @@ footer.site .logos a.ai-label img { display: block; width: 100%; }   /* links to
   .step { grid-template-columns: var(--col); }
   .step > h2 { grid-template-columns: 4.5rem var(--col); }
   .step > :not(h2) { grid-column: 1; }
+  .step > h2:not(:has(.num)) { grid-column: 1; }
   .pick-grid, .layers-panel { grid-template-columns: var(--col); }
   .map { min-height: 340px; }
   .downloads button { width: 100%; }
@@ -317,3 +319,16 @@ footer.site .credits-wrap[open] > summary { margin-bottom: .5rem; }
 .site-facts .land-note { border-top: 1px solid var(--rule); padding-top: .6rem; margin-top: .9rem;
   font-family: "Inter", Geneva, "Noto Sans", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; }   /* Geneva / Noto: the ꞉ in Gayogo̱hó꞉nǫʔ */
 .site-facts .land-note summary { cursor: pointer; font-weight: 700; }
+
+/* Eye-level view (js/scene/eyelevel-ui.js): its picture lies over the paused model view, letterboxed to its own shape. */
+.eyelevel { position: absolute; inset: 0; z-index: 3; background: #fff; touch-action: none; cursor: grab; }
+.view .eyelevel canvas { position: absolute; inset: 0; margin: auto; width: var(--ew, 100%); height: var(--eh, 100%); }
+.eyelevel canvas:first-child { visibility: hidden; }
+.eyelevel:active { cursor: grabbing; }
+.eyelevel:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.view.eye-picking { cursor: crosshair; }
+.eye-panel { margin: .9rem 0 1.5rem; }
+.eye-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 1.5rem; }
+.eye-grid select, .eye-grid input:not([type=checkbox]):not([type=range]) { max-width: 100%; }
+.eye-private { border: 2px solid var(--ink); padding: .6rem .9rem; margin: 0 0 1rem; }
+#preview.eye-level .view-keys { display: none; }

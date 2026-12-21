@@ -50,6 +50,7 @@ export function mountStudio(el, scene, host) {
         <button type="button" data-view="low">Low angle</button>
         <button type="button" data-view="top">From above</button>
         <button type="button" data-view="iso">Isometric</button>
+        <button type="button" name="eyeLevel" aria-pressed="false" hidden>Eye level</button>
       </div>
       <label class="range">Lens <input type="range" name="fov" min="10" max="60" value="${Math.round(scene.view.fov)}"><output name="fovV"></output></label>
       <label class="check"><input type="checkbox" name="spin"> Turn slowly</label>
@@ -178,6 +179,10 @@ export function mountStudio(el, scene, host) {
     update();
   });
   el.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) scene.setView(b.dataset.view); });
+
+  // Eye level: the host (app, offline viewer) supplies the mode when the site has the terrain for it.
+  q('eyeLevel').addEventListener('click', () => host.onEyeLevel?.());
+  function setEyeLevel({ available, on = false }) { q('eyeLevel').hidden = !available; q('eyeLevel').setAttribute('aria-pressed', String(!!on)); }
 
   // The caption for saved images and animations, with the look's note (Guthrie) in the small print.
   function caption() {
@@ -344,5 +349,5 @@ export function mountStudio(el, scene, host) {
   q('wallsPng').addEventListener('click', () => walls('png'));
   q('wallsSvg').addEventListener('click', () => walls('svg'));
   q('geoManifest').addEventListener('click', manifest);
-  return { part: q, refreshGeology, renderLegend, keyItems, exportKey, walls, wallsCaption, manifest, update, grab, compose, caption, runAnim, animOpts, setLook, setBrushwork, reset: update };
+  return { setEyeLevel, part: q, refreshGeology, renderLegend, keyItems, exportKey, walls, wallsCaption, manifest, update, grab, compose, caption, runAnim, animOpts, setLook, setBrushwork, reset: update };
 }

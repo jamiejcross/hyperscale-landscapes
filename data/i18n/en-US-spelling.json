@@ -1,6 +1,7 @@
 {
   "_note": "British to American spelling for pages in US English (<html lang=\"en-US\">), read by web/js/spelling.js and tools/make_region_pages.py. Lower-case pairs; capitalised and upper-case forms follow. Protected phrases are names and stay as written.",
   "protect": [
+    "Airbus Defence and Space",
     "Open Government Licence",
     "Centre for Ecology",
     "National Centre",

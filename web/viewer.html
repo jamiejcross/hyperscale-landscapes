@@ -68,6 +68,15 @@
   .geo-row small { display: block; font-size: 10.5px; color: #5a5248; }
   .geo-row img, .geo-row svg { flex: none; margin-top: 2px; }
   .geo-legend .hint { margin: 4px 0; }
+  .eyelevel { position: absolute; inset: 0; z-index: 3; background: #fff; touch-action: none; cursor: grab; }
+  body:not(.hidden):not(.clean) .eyelevel { left: 320px; }
+  #view .eyelevel canvas { position: absolute; inset: 0; margin: auto; width: var(--ew, 100%); height: var(--eh, 100%); }
+  .eyelevel canvas:first-child { visibility: hidden; }
+  .eye-picking { cursor: crosshair; }
+  .eye-private { border: 2px solid #000; padding: 6px 9px; }
+  #panel input:not([type=checkbox]):not([type=range]) { font: inherit; max-width: 100%; }
+  body.eye-level #attr, body.eye-level #caption { display: none; }
+  @media (max-width: 700px) { body .eyelevel { left: 0 !important; bottom: 45%; } }
   @media (max-width: 700px) { #view .scalebar { bottom: auto !important; top: 10px; } }   /* the panel takes the bottom on phones */
   @media (max-width: 700px) { #panel { width: auto; right: 0; top: auto; max-height: 45%; border-right: 0; border-top: 1px solid var(--rule); } }
 </style>
