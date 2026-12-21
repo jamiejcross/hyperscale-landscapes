@@ -76,6 +76,16 @@ To run the web app locally: `python3 tools/serve.py`, then open
 <http://localhost:8765>. It tells the browser not to reuse stored copies of the
 code, so edits show on the next reload.
 
+**Context layers.** The layer list can also show what is on and around a site:
+protected nature and heritage, who lives nearby and how deprived the area is,
+substations and the queue for grid connections, data centres and telephone
+exchanges, and broadband. For New York sites it includes the earliest
+government survey map. Each layer gives its source, its date and the nearest
+place of each kind, or says there is none. They are for the screen only and
+are never printed. [What was found at each site](docs/site-layers.md).
+
+![The 1893 US Geological Survey map laid over the Kenwood site in Albany](docs/img/site-layers.jpg)
+
 ## For technical users
 
 ```bash

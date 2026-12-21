@@ -321,6 +321,26 @@ FEMA flood zones (unreachable here), surficial geology (ScienceBase 403).
   are smoothed by up to 2 m; each is stated in the caption or method note.
 - **Python tier.** `tools/eyelevel_sheets.py` drives the web app, so there is one drawing of a sheet, not two.
 
+**Site layers (decision record, 21 Dec 2026).** From `docs/claude-code-prompt-seven-layers.md`. Each source's checks are in
+`docs/sources-stage0/`, and what was found at each site is in `docs/site-layers.md`.
+
+- **One form for all.** Every layer is a bundle section of one shape (`providers/site_layers.py`, bundles @9), listed in
+  `data/layers.json` under `site_layers` and drawn by one web module. Screen only; print files are byte-identical. All off by default.
+- **Built.** Nature and heritage; people, deprivation and councils; substations and connection queues; data centres, exchanges and
+  broadband; the earliest US Geological Survey map (New York).
+- **Not built.** Night lights: NASA's Black Marble needs a free Earthdata login, and the open alternative has conflicting licence
+  statements. Scottish historic maps: MapTiler's terms do not allow a baked copy, so the National Library of Scotland must agree first.
+- **Grid.** Queue entries are placed by the name of their connection point, so counts are minimums. In New York the entry's county
+  must match too. Withdrawn projects are dropped. Demand and generation are never added. No spare capacity (headroom) is shown,
+  because no figure is openly licensed. The Scottish registers list no large demand, and the panel says so.
+- **Broadband.** The drape is gigabit-capable, not full fibre: Ofcom gives no full-fibre figure for small areas.
+- **Defaults JC may change.** SIMD 2020v2 until the next edition (28 January 2027); New York's Version 1.0 designation, labelled
+  superseded; council areas at the North Ayrshire sites only; PAD-US GAP status 1 to 3; HES conservation areas shown with HES's
+  warning; historic Marine Protected Areas left out; coverage and queue figures labelled REPORTED. CLAIMED would suit applicants' own
+  job or heat-reuse figures, if that label is confirmed.
+- **ASSUMED.** Search radii of 5 km (nature, heritage), 15 km (grid) and 25 km (connectivity); class breaks; 300 m to join the
+  buildings of one data centre.
+
 **Commits.** One logical step per commit, with British English messages. The GitHub repo is created and pushed **only after you approve this plan** (D10). Phase 1 work happens locally first. I'll ask before the first push.
 
 **Acceptance (brief §11).** The "Auchtertool GIF in under 3 min" target depends on the curated site loading from bundled data, so the default path makes **no** Overpass call. That means the Auchtertool feature data (OSM-derived, ODbL, small) is pre-baked into `data/sites/auchtertool-cato.features.json.gz` by the Python tier and refreshed by a scheduled workflow. It also makes the phone target realistic.

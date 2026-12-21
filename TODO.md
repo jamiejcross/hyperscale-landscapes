@@ -54,3 +54,18 @@ Work noted for later, not yet planned or approved. Site-record checks are in
 - **AVR 2 and 3, night lighting, animation.** Out of scope.
 - **AR on phones.** TGN 06/19 (4.6) notes that its scale varies; it needs its own design work.
 - **Draft note.** The "why" text under `modes` in `data/layers.json` is marked `why_status: "draft, for JC review"`.
+
+## Site layers (from docs/claude-code-prompt-seven-layers.md, Dec 2026)
+
+- Night lights (VIIRS): needs an `EARTHDATA_TOKEN` from a free NASA account
+- Scottish historic maps: needs the National Library of Scotland's written permission, and the British Library's for Roy
+- Community council areas beyond North Ayrshire: needs the Improvement Service's file from Spatial Hub
+- SIMD: replace 2020v2 when the next edition is published (due 28 January 2027)
+- New York: Version 2.0 of the disadvantaged communities designation, once NYSERDA publishes it as data
+- Spare grid capacity (headroom): needs an SP Energy Networks account, or a stated licence from SSEN or a New York utility
+- Zone of theoretical visibility
+- Scotland's updated peatland map for muirburn licensing
+- Land Capability for Agriculture
+- Air Quality Management Areas and round 4 noise maps
+- PeeringDB, if it gives permission (request drafted, not sent)
+- Heat reuse against Local Heat and Energy Efficiency Strategies, with the CLAIMED label if confirmed
