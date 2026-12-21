@@ -61,7 +61,7 @@ export function siteLabels(row) {
     if (named.has(a.name) || out.length >= MAX_LABELS) continue;
     named.add(a.name);
     const t = typeOf(row, a.type), more = a.continues ? ` · continues ${compass(a.continues.bearing)}` : '';
-    out.push({ area: a, title: a.name, note: `${t.short} · ${a.type === 'council' ? '' : `${a.area_ha.toLocaleString('en-GB')} ha`}${more}`.replace(/ · $/, ''), colour: t.colour });
+    out.push({ area: a, title: a.name, note: `${t.short}${['council', 'town', 'village'].includes(a.type) ? '' : ` · ${a.area_ha.toLocaleString('en-GB')} ha`}${more}`, colour: t.colour });
   }
   for (const e of nearestEdges(row)) {
     const t = typeOf(row, e.type);
@@ -108,21 +108,31 @@ export function siteLegendHTML(row) {
   return siteLegend(row).map(k => `<div class="site-leg"><span class="swatch" aria-hidden="true" style="${swatchCSS(k)}${k.letter ? ';color:#fff;font:700 10px/14px Inter,sans-serif;text-align:center' : ''}">${k.arrow ? '' : k.letter || ''}</span><span>${esc(k.text)}</span></div>`).join('');
 }
 
+// People within 1, 2 and 5 km (community): modelled, so rounded and given with its range.
+export const people = n => (n < 100 ? Math.round(n / 5) * 5 : n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100).toLocaleString('en-GB');
+export const withinText = p => (p?.within ? ` People living nearby (MODELLED, area weighted, ${p.year}): ${p.within.map(w => `about ${people(w.people)} within ${km(w.m)}`).join('; ')}.` : '');
+
 // The Data notes line for one shown row, made from the bundle.
 export function rowCaption(row) {
   const s = row.sec, head = `${row.name} (${row.label})`;
-  if (row.kind === 'drape') return `${head}: ${row.data.classes.length ? `${row.data.classes.map(c => `${(row.classes || row.data.legend).find(x => x.c === c.c).name.split(':')[0]}, ${(c.share * 100).toFixed(c.share < 0.01 ? 1 : 0)}% of the model`).join('; ')}` : 'none on this model'}.${row.data.note ? ` ${row.data.note}` : ''}`;
+  const said = s.statement ? ` ${s.statement}` : '';
+  if (row.kind === 'drape') return `${head}: ${row.data.classes.length ? `${row.data.classes.map(c => `${(row.classes || row.data.legend).find(x => x.c === c.c).name.split(':')[0]}, ${(c.share * 100).toFixed(c.share < 0.01 ? 1 : 0)}% of the model`).join('; ')}` : 'none on this model'}.${row.data.note ? ` ${row.data.note}` : ''}${said}${withinText(s.population)}`;
   const on = [...new Set([...row.areas.filter(a => a.clip?.length), ...row.points.filter(p => p.in_bbox)].map(a => a.name))];
   const many = on.length > 6;
   const near = row.types.filter(t => !(s.counts?.[t.id]?.on_model)).map(t => { const n = s.nearest[t.id]; return n ? `${t.short} ${where(n)}` : null; }).filter(Boolean);
   const none = row.types.filter(t => !s.nearest[t.id]).map(t => t.short);
   return `${head}: ${on.length ? `on the model, ${many || row.labels === false ? `${onModel(row)} (${row.types.map(t => [t.short, s.counts?.[t.id]?.on_model || 0]).filter(([, n]) => n).map(([a, n]) => `${a} ${n}`).join(', ')})` : on.join('; ')}` : 'none on the model'}.`
-    + (near.length ? ` Nearest: ${near.join('; ')}.` : '') + (none.length ? ` None within ${km(s.search_m)}: ${none.join(', ')}.` : '');
+    + (near.length ? ` Nearest: ${near.join('; ')}.` : '') + (none.length ? ` None within ${km(s.search_m)}: ${none.join(', ')}.` : '') + said;
 }
 export function siteCaption(rows, shown) {
   const on = rows.filter(r => shown.has(r.id));
   const notes = [...new Set(on.filter(r => r.kind !== 'drape' && r.sec.caveat).map(r => r.sec.caveat))];
-  return on.length ? [...on.map(rowCaption), ...notes].join(' ') : null;
+  const said = new Set(), once = on.map(r => {            // a section's own sentence is said once, though two rows share it
+    const st = r.sec.statement, t = rowCaption(r);
+    if (st && said.has(st)) return t.replace(` ${st}`, '');
+    said.add(st); return t;
+  });
+  return on.length ? [...once, ...notes].join(' ') : null;
 }
 export function siteAttribution(rows, shown) {
   const out = new Set();

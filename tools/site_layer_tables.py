@@ -50,8 +50,20 @@ def main():
             for i, b in rows:
                 s = b[row["section"]]
                 lim = s.get("searched_m") or {}
+                if not any(t["id"] in s["nearest"] for t in ts):
+                    out.append(f"| {i} | " + " | ".join("not included: no open data" for _ in ts) + " |")
+                    continue
                 out.append(f"| {i} | " + " | ".join(cell(dist(s["nearest"].get(t["id"]), lim.get(t["id"], s["search_m"]))
                                                          + (f" ({n})" if (n := s["counts"][t["id"]]["on_model"]) else "")) for t in ts) + " |")
+        out.append("")
+    com = [(i, b["community"]) for i, b in bundles.items() if "community" in b]
+    if com:
+        out += ["## People living near each site (MODELLED, area weighted)", "", "In brackets: the areas wholly inside, and every area touched.", "",
+                "| Site | Within 1 km | Within 2 km | Within 5 km | The site's own area |", "|---|---|---|---|---|"]
+        for i, c in com:
+            z = c["deprivation"]["site"]
+            own = "none" if not z else f"{z['name']}: decile {z['decile']}, rank {z['rank']:,} of {c['deprivation']['of']:,}" if "decile" in z else f"{z['name']}: {'designated' if z['designated'] else 'not designated'} (Version 1.0, superseded)"
+            out.append(f"| {i} | " + " | ".join(f"{w['people']:,} ({w['low']:,} to {w['high']:,})" for w in c["population"]["within"]) + f" | {own} |")
         out.append("")
     text = "\n".join(out)
     if "--check" in sys.argv:

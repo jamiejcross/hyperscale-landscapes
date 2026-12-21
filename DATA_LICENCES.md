@@ -257,9 +257,16 @@ Screen and artefact only; the print never reads them. Each request's URL, layer,
 | NYS DEC informational and previously mapped wetlands | wetlands, New York | none stated | "New York State Department of Environmental Conservation" | **to verify**: does JC's 11 Dec 2026 decision on DECinfo Locator layers cover this service? |
 | USFWS National Wetlands Inventory | wetlands, New York | US Government work; wording not found | "U.S. Fish and Wildlife Service, National Wetlands Inventory" | **to verify** (wording) |
 | NPS National Register of Historic Places | heritage, New York | none stated by the service | "National Park Service" | **to verify**. Restricted, archaeological, burial and Native American listings are never kept |
+| Scottish Government: SIMD 2020v2 | deprivation drape and ranks | Open Government Licence v3.0 | "Copyright Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2021" | checked 21 Dec 2026. The next SIMD is due 28 January 2027 |
+| National Records of Scotland: mid-2024 small area population; 2022 data zone boundaries | population within 1, 2 and 5 km (MODELLED) | Open Government Licence v3.0 | "Copyright National Records of Scotland, contains Ordnance Survey data © Crown copyright and database right 2026" | checked 21 Dec 2026; the boundary service's own wording **to verify** |
+| North Ayrshire Council: community councils | council areas, North Ayrshire sites only | Open Government Licence v3.0 | "Contains OS data © Crown copyright and database right 2017" | checked 21 Dec 2026 |
+| Improvement Service: Community Council Boundaries - Scotland | council areas, if JC supplies the file (`COMMUNITY_COUNCILS_GEOJSON`) | Open Government Licence v3.0; needs a free Spatial Hub account | "Data provided by Improvement Service" | **not in any bundle yet**: waits for JC's download |
+| NYSERDA: Disadvantaged Communities 2023, Version 1.0 | designation drape, New York | OPEN-NY Terms of Use | "NYSERDA and the Climate Justice Working Group, via data.ny.gov" | checked 21 Dec 2026. Superseded in February 2025, and labelled so |
+| U.S. Census Bureau: ACS 2020–2024 table B01003, block groups, municipal boundaries | population and towns, New York | US Government work | "U.S. Census Bureau" | checked 21 Dec 2026 |
 
 Never requested: NatureScot sensitive species, New York Natural Heritage Program rare species, New York SHPO archaeological
-sensitivity, and Canmore.
+sensitivity, and Canmore. Not used: DEC's Potential Environmental Justice Areas (its conditions do not allow
+secondary distribution).
 
 ## Subsurface geology and coal (added 25 Nov 2026; geology brief, Stage 1)
 

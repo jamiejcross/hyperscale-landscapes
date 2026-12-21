@@ -477,6 +477,147 @@
       ],
       "why": "Buildings, districts and structures listed by the National Park Service for their historic interest. Positions are approximate. Listings whose location is restricted, and those that are or may be archaeological, burial or Native American places, are not shown. Screen only.",
       "why_status": "draft, for JC review"
+    },
+    {
+      "id": "simd",
+      "section": "community",
+      "group": "community",
+      "name": "Deprivation and population",
+      "label": "DATA",
+      "kind": "drape",
+      "print": false,
+      "region": "GB-SCT",
+      "drape": "simd",
+      "panel": "community",
+      "classes": [
+        {
+          "c": 1,
+          "colour": "#440154",
+          "name": "Decile 1: most deprived tenth of Scotland's data zones"
+        },
+        {
+          "c": 2,
+          "colour": "#482878",
+          "name": "Decile 2"
+        },
+        {
+          "c": 3,
+          "colour": "#3E4A89",
+          "name": "Decile 3"
+        },
+        {
+          "c": 4,
+          "colour": "#31688E",
+          "name": "Decile 4"
+        },
+        {
+          "c": 5,
+          "colour": "#26828E",
+          "name": "Decile 5"
+        },
+        {
+          "c": 6,
+          "colour": "#1F9E89",
+          "name": "Decile 6"
+        },
+        {
+          "c": 7,
+          "colour": "#35B779",
+          "name": "Decile 7"
+        },
+        {
+          "c": 8,
+          "colour": "#6DCD59",
+          "name": "Decile 8"
+        },
+        {
+          "c": 9,
+          "colour": "#B4DE2C",
+          "name": "Decile 9"
+        },
+        {
+          "c": 10,
+          "colour": "#FFF6A8",
+          "name": "Decile 10: least deprived tenth"
+        }
+      ],
+      "why": "The Scottish Government's official measure of deprivation by small area, and how many people live within 1, 2 and 5 km of the site. A decile ranks an area against the rest of Scotland; it does not describe each person in it. Population within a distance is modelled by area weighting. Screen only.",
+      "why_status": "draft, for JC review"
+    },
+    {
+      "id": "councils",
+      "section": "community",
+      "group": "community",
+      "name": "Community councils",
+      "label": "DATA",
+      "kind": "areas",
+      "print": false,
+      "region": "GB-SCT",
+      "types": [
+        {
+          "id": "council",
+          "name": "Community council area",
+          "short": "Community council",
+          "colour": "#221D18",
+          "hatch": "none"
+        }
+      ],
+      "why": "Community councils are consulted on planning applications in their area. The map shows each council's area and name, with no contact details of any person. Screen only.",
+      "why_status": "draft, for JC review"
+    },
+    {
+      "id": "dac",
+      "section": "community",
+      "group": "community",
+      "name": "Disadvantaged communities (2023) and population",
+      "label": "DATA",
+      "kind": "drape",
+      "print": false,
+      "region": "US-NY",
+      "drape": "dac",
+      "panel": "community",
+      "classes": [
+        {
+          "c": 1,
+          "colour": "#B5367A",
+          "name": "Designated in Version 1.0 (2023)"
+        },
+        {
+          "c": 2,
+          "colour": "#D9D4C7",
+          "name": "Not designated in Version 1.0 (2023)"
+        }
+      ],
+      "why": "Census tracts New York State designated as disadvantaged communities in 2023, under its climate law, and how many people live within 1, 2 and 5 km of the site. The State adopted a second version in February 2025, which is not shown. Population within a distance is modelled by area weighting. Screen only.",
+      "why_status": "draft, for JC review"
+    },
+    {
+      "id": "towns-ny",
+      "section": "community",
+      "group": "community",
+      "name": "Towns, cities and villages",
+      "label": "DATA",
+      "kind": "areas",
+      "print": false,
+      "region": "US-NY",
+      "types": [
+        {
+          "id": "town",
+          "name": "Town or city",
+          "short": "Town or city",
+          "colour": "#221D18",
+          "hatch": "none"
+        },
+        {
+          "id": "village",
+          "name": "Village",
+          "short": "Village",
+          "colour": "#8C2D04",
+          "hatch": "none"
+        }
+      ],
+      "why": "In New York, towns, cities and villages decide most local planning and zoning matters. There is no equivalent of a community council. Screen only.",
+      "why_status": "draft, for JC review"
     }
   ]
 }

@@ -160,13 +160,16 @@ def test_registry_rows_are_complete():
         assert (r["kind"] == "drape") == ("drape" in r) and r["why"].endswith("Screen only."), r["id"]
 
 
-def test_every_bundle_has_nature_and_heritage(baked):
+def test_every_bundle_has_its_site_layers(baked):
     reg = load_site_layers()
     for sid, b in baked.items():
         region = b.get("region") or "GB-SCT"
-        for sec in ("nature", "heritage"):
+        for sec in ("nature", "heritage", "community"):
             s = b[sec]
             types = [t["id"] for r in reg if r["section"] == sec and r["region"] == region and r["kind"] != "drape" for t in r["types"]]
+            if sec == "community" and not s["nearest"]:      # no open council boundaries here: it says so
+                assert "not included" in s["statement"], sid
+                types = []
             assert set(types) == set(s["nearest"]) == set(s["counts"]), (sid, sec)
             assert all(t in s["attribution"] for t in types), (sid, sec)
             assert all(x["licence"] and x["retrieved"] and x["service"].startswith("https://") for x in s["sources"]), sid

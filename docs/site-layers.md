@@ -160,3 +160,126 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | tonawanda-coke | Riverside Park: 3.0 km SSE |
 | ilion-remington | Remington Stables: 0.2 km SW (6) |
 | kenwood-albany | Nut Grove: 0.7 km NNE (2) |
+
+## Deprivation and population (DATA), Scotland
+
+| Site | Classes on the model (share of its area) |
+|---|---|
+| blackdog | 7: 1.2%, 9: 78.7% |
+| killean-cowal | 6: 73.2% |
+| south-gyle | 2: 0.4%, 4: 9.2%, 5: 33.7%, 6: 0.5%, 7: 42.7%, 8: 4.6%, 9: 2.9%, 10: 6.0% |
+| wester-hermiston | 2: 0.2%, 5: 2.6%, 6: 0.2%, 7: 48.9%, 9: 2.5%, 10: 45.6% |
+| chapelcross | 5: 5.2%, 6: 94.8% |
+| hurlford | 2: 1.5%, 3: 0.1%, 5: 98.4% |
+| ochiltree | 7: 100.0% |
+| westerhill | 7: 78.6%, 8: 3.4%, 9: 17.9%, 10: 0.1% |
+| cockenzie | 1: 1.4%, 3: 1.1%, 4: 2.6%, 5: 7.8%, 6: 0.5%, 7: 1.8%, 8: 15.6%, 9: 16.8% |
+| dunbar | 4: 7.3%, 6: 42.9%, 7: 2.8%, 8: 44.1%, 10: 2.9% |
+| larbert | 3: 7.1%, 5: 6.9%, 6: 65.2%, 7: 0.3%, 8: 6.0%, 9: 0.8%, 10: 13.7% |
+| auchtertool-cato | 3: 1.3%, 7: 95.9%, 8: 2.8% |
+| greenock | 1: 0.3%, 3: 0.9%, 4: 2.0%, 6: 56.2%, 7: 40.6% |
+| hunterston | 7: 97.6% |
+| irvine-i3 | 3: 0.2%, 4: 63.7%, 5: 1.6%, 8: 22.3%, 9: 12.2% |
+| data-vita-fortis | 2: 4.0%, 3: 0.0%, 4: 63.3%, 5: 23.7%, 8: 9.0% |
+| data-vita-lancaster-road | 2: 3.6%, 3: 0.9%, 4: 76.9%, 5: 8.3%, 8: 10.3% |
+| data-vita-south-lanridge | 4: 59.2%, 5: 16.1%, 6: 24.7% |
+| drumshangie | 1: 0.0%, 2: 19.3%, 3: 2.6%, 4: 65.3%, 7: 12.8% |
+| newhouse | 4: 77.3%, 5: 14.3%, 6: 5.7%, 8: 2.6% |
+| ravenscraig | 1: 19.5%, 2: 1.7%, 3: 0.9%, 4: 2.6%, 5: 9.2%, 7: 56.5%, 9: 7.8%, 10: 1.7% |
+| duns | 4: 98.7%, 7: 1.3% |
+| coldstream | 6: 100.0% |
+| clydebridge | 1: 24.4%, 2: 24.8%, 3: 0.1%, 4: 39.9%, 5: 1.5%, 6: 1.5%, 7: 2.4%, 8: 3.8%, 10: 0.1% |
+| haspielaw | 6: 0.7%, 7: 24.8%, 8: 49.2%, 9: 25.4% |
+| plean | 3: 2.1%, 6: 59.8%, 7: 38.0% |
+| freeport-west-calder | 4: 73.5%, 5: 11.4%, 6: 3.2%, 7: 11.6%, 8: 0.3% |
+
+## Community councils (DATA), Scotland
+
+| Site | Community council |
+|---|---|
+| blackdog | not included: no open data |
+| killean-cowal | not included: no open data |
+| south-gyle | not included: no open data |
+| wester-hermiston | not included: no open data |
+| chapelcross | not included: no open data |
+| hurlford | not included: no open data |
+| ochiltree | not included: no open data |
+| westerhill | not included: no open data |
+| cockenzie | not included: no open data |
+| dunbar | not included: no open data |
+| larbert | not included: no open data |
+| auchtertool-cato | not included: no open data |
+| greenock | not included: no open data |
+| hunterston | Fairlie Community Council: on the site (2) |
+| irvine-i3 | Dreghorn Community Council: on the site (3) |
+| data-vita-fortis | not included: no open data |
+| data-vita-lancaster-road | not included: no open data |
+| data-vita-south-lanridge | not included: no open data |
+| drumshangie | not included: no open data |
+| newhouse | not included: no open data |
+| ravenscraig | not included: no open data |
+| duns | not included: no open data |
+| coldstream | not included: no open data |
+| clydebridge | not included: no open data |
+| haspielaw | not included: no open data |
+| plean | not included: no open data |
+| freeport-west-calder | not included: no open data |
+
+## Disadvantaged communities (2023) and population (DATA), New York
+
+| Site | Classes on the model (share of its area) |
+|---|---|
+| cayuga-lansing | 2: 100.0% |
+| lysander | 2: 100.0% |
+| tonawanda-coke | 1: 95.0%, 2: 5.0% |
+| ilion-remington | 1: 59.2%, 2: 40.8% |
+| kenwood-albany | 1: 83.5%, 2: 16.4% |
+
+## Towns, cities and villages (DATA), New York
+
+| Site | Town or city | Village |
+|---|---|---|
+| cayuga-lansing | Town of Lansing: on the site (2) | none within 5 km |
+| lysander | Town of Lysander: on the site (1) | Village of Baldwinsville: 0.4 km SSE (1) |
+| tonawanda-coke | Town of Tonawanda: on the site (2) | Village of Kenmore: 3.5 km ESE |
+| ilion-remington | Town of German Flatts: on the site (3) | Village of Ilion: on the site (2) |
+| kenwood-albany | City of Albany: on the site (3) | none within 5 km |
+
+## People living near each site (MODELLED, area weighted)
+
+In brackets: the areas wholly inside, and every area touched.
+
+| Site | Within 1 km | Within 2 km | Within 5 km | The site's own area |
+|---|---|---|---|---|
+| blackdog | 248 (0 to 1,234) | 1,406 (0 to 5,367) | 14,405 (9,599 to 21,687) | Balmedie and Potterton - 03: decile 9, rank 5,583 of 6,976 |
+| killean-cowal | 15 (0 to 451) | 44 (0 to 451) | 3,445 (1,191 to 6,304) | Cowal South - 03: decile 6, rank 3,912 of 6,976 |
+| south-gyle | 5,272 (2,580 to 12,138) | 29,435 (18,131 to 45,065) | 146,820 (128,520 to 168,793) | South Gyle - 06: decile 5, rank 3,090 of 6,976 |
+| wester-hermiston | 697 (0 to 3,985) | 4,028 (0 to 12,826) | 93,082 (80,878 to 111,362) | Ratho, Ingliston and Gogar - 01: decile 7, rank 4,580 of 6,976 |
+| chapelcross | 111 (0 to 1,651) | 360 (0 to 2,394) | 12,704 (8,703 to 16,602) | Annan East - 08: decile 6, rank 3,582 of 6,976 |
+| hurlford | 760 (0 to 2,667) | 3,392 (2,440 to 5,221) | 36,372 (31,530 to 43,676) | Earlston and Hurlford Rural - 07: decile 5, rank 3,257 of 6,976 |
+| ochiltree | 40 (0 to 698) | 160 (0 to 698) | 5,115 (4,006 to 9,432) | Mauchline Rural - 02: decile 7, rank 4,344 of 6,976 |
+| westerhill | 4,885 (917 to 10,355) | 22,542 (11,889 to 36,875) | 121,244 (101,595 to 145,417) | Lenzie North - 03: decile 7, rank 4,251 of 6,976 |
+| cockenzie | 4,313 (1,285 to 8,137) | 13,147 (11,324 to 18,714) | 41,010 (33,167 to 49,138) | Tranent North - 01: decile 8, rank 5,249 of 6,976 |
+| dunbar | 3,045 (1,498 to 5,139) | 9,650 (7,128 to 13,127) | 12,071 (11,042 to 13,943) | East Linton and Rural - 07: decile 8, rank 5,403 of 6,976 |
+| larbert | 6,642 (2,350 to 12,275) | 19,044 (14,019 to 25,182) | 76,271 (67,567 to 87,554) | Larbert - North Broomage and Inches - 01: decile 6, rank 3,562 of 6,976 |
+| auchtertool-cato | 226 (0 to 2,985) | 704 (0 to 3,714) | 37,818 (26,202 to 47,960) | Auchtertool: decile 7, rank 4,414 of 6,976 |
+| greenock | 3,688 (1,249 to 8,516) | 11,478 (7,378 to 18,436) | 48,524 (44,672 to 54,619) | West Braeside, East Inverkip and West Gourock - 01: decile 6, rank 3,625 of 6,976 |
+| hunterston | 42 (0 to 514) | 149 (0 to 514) | 6,843 (4,363 to 9,237) | Fairlie and Rural - 02: decile 7, rank 4,813 of 6,976 |
+| irvine-i3 | 882 (0 to 4,812) | 8,178 (3,385 to 14,165) | 47,321 (42,141 to 57,474) | Springside and Rural - 04: decile 8, rank 5,061 of 6,976 |
+| data-vita-fortis | 4,991 (2,851 to 10,816) | 12,680 (7,756 to 18,621) | 102,323 (86,058 to 119,391) | Harthill and Salsburgh - 08: decile 4, rank 2,523 of 6,976 |
+| data-vita-lancaster-road | 3,688 (1,011 to 8,438) | 8,877 (6,153 to 13,772) | 79,590 (67,142 to 95,573) | Harthill and Salsburgh - 08: decile 4, rank 2,523 of 6,976 |
+| data-vita-south-lanridge | 279 (0 to 4,085) | 1,935 (0 to 6,906) | 55,384 (43,460 to 70,475) | Harthill and Salsburgh - 08: decile 4, rank 2,523 of 6,976 |
+| drumshangie | 1,114 (0 to 2,843) | 4,685 (2,832 to 8,044) | 46,753 (41,786 to 53,989) | Glenmavis and Greengairs - 01: decile 4, rank 2,589 of 6,976 |
+| newhouse | 552 (0 to 5,068) | 5,355 (1,578 to 10,510) | 61,763 (51,756 to 76,985) | Harthill and Salsburgh - 08: decile 4, rank 2,523 of 6,976 |
+| ravenscraig | 15,080 (5,012 to 28,361) | 58,726 (44,115 to 73,697) | 142,499 (129,498 to 161,100) | Cleland - 05: decile 7, rank 4,461 of 6,976 |
+| duns | 153 (0 to 1,492) | 328 (0 to 1,492) | 974 (0 to 3,185) | Cranshaws - Abbey St Bathans Area: decile 4, rank 2,561 of 6,976 |
+| coldstream | 90 (0 to 865) | 249 (0 to 2,197) | 1,240 (0 to 5,743) | Swinton Leithholm and Fogo Area: decile 6, rank 3,965 of 6,976 |
+| clydebridge | 2,681 (0 to 8,949) | 33,268 (22,934 to 46,943) | 258,251 (230,168 to 287,087) | Farme Cross and Gallowflat North - 01: decile 2, rank 1,232 of 6,976 |
+| haspielaw | 442 (0 to 3,406) | 5,557 (3,582 to 11,327) | 58,367 (49,537 to 70,970) | Little Earnock - 01: decile 8, rank 5,519 of 6,976 |
+| plean | 266 (0 to 4,974) | 2,762 (2,053 to 6,542) | 37,827 (26,465 to 49,665) | Plean and Rural SE - 01: decile 7, rank 4,662 of 6,976 |
+| freeport-west-calder | 639 (0 to 3,529) | 3,864 (774 to 10,120) | 37,594 (24,505 to 53,204) | Breich Valley - 06: decile 4, rank 2,586 of 6,976 |
+| cayuga-lansing | 78 (0 to 1,510) | 295 (0 to 2,080) | 1,489 (0 to 4,030) | Census tract 23, Tompkins County: not designated (Version 1.0, superseded) |
+| lysander | 731 (0 to 7,224) | 2,743 (0 to 8,081) | 16,430 (7,680 to 25,128) | Census tract 114.02, Onondaga County: not designated (Version 1.0, superseded) |
+| tonawanda-coke | 380 (0 to 2,821) | 2,022 (0 to 6,760) | 59,020 (42,130 to 78,039) | Census tract 84, Erie County: designated (Version 1.0, superseded) |
+| ilion-remington | 3,520 (0 to 8,360) | 8,054 (5,576 to 12,752) | 22,496 (16,990 to 30,362) | Census tract 104, Herkimer County: designated (Version 1.0, superseded) |
+| kenwood-albany | 1,827 (0 to 8,412) | 14,028 (7,847 to 27,404) | 95,219 (77,717 to 118,821) | Census tract 26, Albany County: designated (Version 1.0, superseded) |
