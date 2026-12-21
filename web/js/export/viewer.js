@@ -30,6 +30,11 @@ export const MODULES = {
   'hl/pollution-pins': 'js/scene/pollution-pins.js',
   'hl/pollution-pins-math': 'js/scene/pollution-pins-math.js',
   'hl/emissions-drape': 'js/scene/emissions-drape.js',
+  'hl/floating-labels': 'js/scene/floating-labels.js',
+  'hl/site-layers': 'js/scene/site-layers.js',
+  'hl/site-layers-math': 'js/scene/site-layers-math.js',
+  'hl/site-layers-ui': 'js/scene/site-layers-ui.js',
+  'hl/site-layers-panels': 'js/scene/site-layers-panels.js',
   'hl/record-pins': 'js/scene/record-pins.js',
   'hl/record-pins-math': 'js/scene/record-pins-math.js',
   'hl/env-quality-math': 'js/scene/env-quality-math.js',
@@ -85,7 +90,7 @@ export function rewrite(text, from) {
 }
 
 export async function buildViewer({ model, legend, colours, printColours, caption, sub, drape, drapeKind = null, zExag, slug, alt, seed = null, view = null,
-  props = null, subsurface = null, water = null, pollution = null, records = null, context = null, text = {}, relief = null, datacentre = null, eyelevel = null }) {
+  props = null, subsurface = null, water = null, pollution = null, records = null, sites = null, context = null, text = {}, relief = null, datacentre = null, eyelevel = null }) {
   // Pack every non-empty layer into one gzipped buffer.
   const parts = [], layout = {}, ids = [];
   let offset = 0;
@@ -124,6 +129,8 @@ export async function buildViewer({ model, legend, colours, printColours, captio
   if (pollution) add('pollution', new TextEncoder().encode(JSON.stringify(pollution)), 'json');
   // New York record pins (screen only): data/sections.js usRecords
   if (records) add('records', new TextEncoder().encode(JSON.stringify(records)), 'json');
+  // the site layers (screen only): their bundle sections and the registry of rows
+  if (sites) add('sites', new TextEncoder().encode(JSON.stringify(sites)), 'json');
   // the context apron (screen only): the bundle's context section, with the model bbox it is framed on
   if (context) add('context', new TextEncoder().encode(JSON.stringify(context)), 'json');
   // the proposed data centre (screen only): the plan as the web app made it

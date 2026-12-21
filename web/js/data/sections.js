@@ -20,9 +20,13 @@ export function usRecords(b) {
     ...(b.environment ? { environment: b.environment } : {}) };
 }
 
+// The site layers' sections (scene/site-layers-math.js), or null.
+export { siteSections } from '../scene/site-layers-math.js';
+import { siteSections as sitesOf } from '../scene/site-layers-math.js';
+
 // The sections packed for the offline viewer, in order.
 export function screenSections(b) {
   if (!b) return [];
   return [b.props && 'props', b.subsurface && 'subsurface', scotWater(b) && 'water', scotPollution(b) && 'pollution',
-    usRecords(b) && 'records', b.context && 'context'].filter(Boolean);
+    usRecords(b) && 'records', sitesOf(b) && 'sites', b.context && 'context'].filter(Boolean);
 }

@@ -1,6 +1,7 @@
 // Shareable view state in the page URL:
 //   ?site=<id>&style=guthrie|field|anthropogenic&az=<deg>&el=<deg>&ctx=landscape|energy|landscape,energy|geology&labels=1&dc=0&water=supply
 // (water: the water layers shown, off by default: supply = Scottish Water supply catchments, runoff = SEPA surface-water extents)
+// (layers: the site layers shown, off by default: layers=nature,heritage; ids as in data/layers.json site_layers)
 // (naei: the NAEI drape shown, off by default: naei=<pollutant>[~site][~<opacity %>])
 // (spri: the SPRI pins shown, off by default: spri=1, or spri=<year>~<medium>~<pollutant>[~nolabels] for another selection)
 // (ctx: the context view; labels=1: labels shown, off by default; dc=0: the proposed data centre hidden; it is shown by default where the planning record has it)
@@ -44,6 +45,7 @@ export function parseView(search) {
   if (p.get('dc') === '1') out.dc = true;
   else if (p.get('dc') === '0') out.dc = false;
   if (p.has('water')) out.water = WATER_LAYERS.filter(w => p.get('water').split(',').includes(w)).join(',');
+  if (p.has('layers')) out.layers = p.get('layers').split(',').filter(k => SITE_ID.test(k)).slice(0, 20).join(',');
   if (p.has('eye')) { const v = parseEye(p); if (v) out.eye = v; }
   if (p.has('spri')) { const v = parseSpri(p.get('spri')); if (v) out.spri = v; }
   if (p.has('naei')) { const v = parseNaei(p.get('naei')); if (v) out.naei = v; }
@@ -54,10 +56,11 @@ export function parseView(search) {
 // A key set to null or undefined is removed.
 export function viewSearch(search, view) {
   const p = new URLSearchParams(search);
-  for (const k of ['site', 'style', 'az', 'el', 'ctx', 'labels', 'dc', 'water', 'spri', 'naei', 'eye']) {
+  for (const k of ['site', 'style', 'az', 'el', 'ctx', 'labels', 'dc', 'water', 'spri', 'naei', 'layers', 'eye']) {
     if (!(k in view)) continue;
     const v = view[k];
     if (k === 'eye') { for (const q of EYE_KEYS) p.delete(q); for (const [q, w] of Object.entries(eyeParams(v))) p.set(q, w); continue; }
+    if (k === 'layers') { if (v) p.set('layers', v); else p.delete('layers'); continue; }
     if (k === 'labels') { if (v === true) p.set(k, '1'); else p.delete(k); continue; }
     if (k === 'water') { const w = WATER_LAYERS.filter(x => String(v || '').split(',').includes(x)).join(','); if (w) p.set(k, w); else p.delete(k); continue; }
     if (k === 'naei') { const w = naeiParam(v); if (w) p.set(k, w); else p.delete(k); continue; }

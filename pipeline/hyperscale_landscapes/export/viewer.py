@@ -147,13 +147,21 @@ def us_records(bundle: dict) -> dict | None:
             **({"environment": env} if _on(env) else {})}
 
 
+SITE_SECTIONS = ("nature", "heritage", "community", "grid", "connectivity", "night_lights")
+
+
+def site_sections(bundle: dict) -> dict | None:
+    """The site layers' sections, as web/js/scene/site-layers-math.js siteSections."""
+    return {k: bundle[k] for k in SITE_SECTIONS if _on(bundle.get(k))} or None
+
+
 def screen_sections(bundle: dict | None) -> list[str]:
     """The bundle sections packed for the viewer, as web/js/data/sections.js screenSections."""
     if not bundle:
         return []
     return [k for k, on in (("props", _on(bundle.get("props"))), ("subsurface", _on(bundle.get("subsurface"))),
                             ("water", scot_water(bundle)), ("pollution", scot_pollution(bundle)),
-                            ("records", us_records(bundle) is not None),
+                            ("records", us_records(bundle) is not None), ("sites", site_sections(bundle) is not None),
                             ("context", _on(bundle.get("context")))) if on]
 
 
@@ -169,7 +177,7 @@ def write_viewer(path, *, layer_meshes: dict, opts, preset: dict, features,
     line work (geometry/vectors.py); `water_fill`: the water's fill level on
     the height grid (NaN off the water), which the painted looks need to draw
     water. All as web/js/geom/model.js makes them."""
-    from ..paths import load_layers
+    from ..paths import load_layers, load_site_layers
     layers_meta = load_layers()
     parts, layout, ids, offset = [], {}, [], 0
 
@@ -230,6 +238,8 @@ def write_viewer(path, *, layer_meshes: dict, opts, preset: dict, features,
                                    "breaks": json.loads(breaks.read_text()) if breaks.exists() else None})
         if "records" in S:
             add_json("records", us_records(bundle))
+        if "sites" in S:
+            add_json("sites", {"sections": site_sections(bundle), "registry": load_site_layers()})
         if "context" in S:
             add_json("context", {**bundle["context"], "model_bbox": bb})
     geom = base64.b64encode(gzip.compress(b"".join(parts), 9)).decode()

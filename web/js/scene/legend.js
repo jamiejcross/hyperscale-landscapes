@@ -91,6 +91,7 @@ export function mapKeyItems(list, { elec = {}, redLine = null, geology = false, 
   const items = [{ head: 'On the map' }];
   const water = { DATA: [], MODELLED: [], ASSUMED: [], SCHEMATIC: [] };
   const pol = { REPORTED: [], MODELLED: [], ASSUMED: [], SCHEMATIC: [] };
+  const site = {};                         // the site layers, by evidence label
   const env = [];                          // DEC environmental quality (New York)
   if (redLine) items.push({ mark: 'redLine', text: redLine.replace(/^Red line:\s*/, 'Red line: ').replace(/\.$/, '') });
   for (const li of list?.querySelectorAll(':scope > li') || []) {
@@ -126,6 +127,12 @@ export function mapKeyItems(list, { elec = {}, redLine = null, geology = false, 
       pol.SCHEMATIC.push({ mark: `pin:Air`, text: 'Pin shape, stem and head size are symbols, not data' });
       if (d.edge) pol.SCHEMATIC.push({ mark: 'pinEdge', text: 'Site beyond the model: pin on the slab edge on the bearing to it; the label gives the distance' });
     }
+    else if (input.dataset.siteLayer) {
+      const rows = JSON.parse(li.dataset.legend || '[]'), L = site[li.dataset.siteLabel] ||= [];
+      L.push({ note: `${label.replace(/\s*\([^)]*on the model\)$/, '')}:` }, ...rows.map(r => ({ swatch: r.colour, text: `${r.letter ? `${r.letter}: ` : ''}${r.text}` })));
+      if (rows.some(r => r.arrow)) (site.SCHEMATIC ||= []).push({ mark: 'edgeArrow', text: `${label.split(' (')[0]}: arrow at the model edge towards a place beyond it` });
+      if (li.dataset.assumed) (site.ASSUMED ||= []).push({ note: li.dataset.assumed });
+    }
     else if (input.dataset.pollution === 'us-env') {
       for (const r of JSON.parse(li.dataset.legend || '[]')) env.push({ swatch: r.colour, text: r.text });
     }
@@ -151,6 +158,7 @@ export function mapKeyItems(list, { elec = {}, redLine = null, geology = false, 
   // (water brief, Stage 4), so no other rows fall under a water heading.
   for (const [k, head] of WATER_GROUPS) if (water[k].length) items.push({ head }, ...water[k]);
   for (const [k, head] of POLLUTION_GROUPS) if (pol[k].length) items.push({ head }, ...pol[k]);
+  for (const k of ['DATA', 'REPORTED', 'MODELLED', 'ASSUMED', 'SCHEMATIC']) if (site[k]?.length) items.push({ head: `Site layers: ${k}` }, ...site[k]);
   if (env.length) items.push({ head: 'Environmental quality (NYS DEC): REGULATORY' }, ...env);
   return items.length > 1 ? items : [];
 }

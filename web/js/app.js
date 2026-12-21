@@ -5,7 +5,7 @@ import { setGeologyText, GEOLOGY_TEXT_KEYS } from './export/walls.js';
 import { CELL_MM, LIMITS, MAX_COLS } from './config.js';
 import { allCoords, bboxOfCoords, bboxSizeKm, polygonsOf } from './geo.js';
 import { createPicker } from './picker.js';
-import { scotWater as bundleWater, scotPollution as bundlePollution, usRecords } from './data/sections.js';
+import { scotWater as bundleWater, scotPollution as bundlePollution, siteSections, usRecords } from './data/sections.js';
 import { REGIONS, DEFAULT_REGION, region as regionInfo, regionOf, formatDate, formatArea } from './region.js';
 import { listSites, loadEyelevel, loadSite } from './data/sites.js';
 import { fetchOSM, parseOSM } from './data/overpass.js';
@@ -23,6 +23,7 @@ import { surfaceCaption } from './scene/surface-water-math.js';
 import { spriCaption, ALL as SPRI_ALL } from './scene/pollution-pins-math.js';
 import { emissionsCaption } from './scene/emissions-drape-math.js';
 import { hasNlcd } from './scene/nlcd-drape.js';
+import { siteAttribution, siteCaption, siteRows } from './scene/site-layers-math.js';
 import { recordLayers, recordsAttribution, recordsCaption } from './scene/record-pins-math.js';
 // The water layers shown, for the URL ('supply', 'runoff', 'supply,runoff' or '').
 const waterView = () => [scene.supplyOn && 'supply', scene.runoffOn && 'runoff'].filter(Boolean).join(',');
@@ -68,7 +69,7 @@ const writeUrl = urlWriter(() => {
   const v = { site: state.site ? $('site-select').value || null : null };
   if (scene) {
     const a = scene.cameraAngles();
-    Object.assign(v, { style: scene.view.look, az: a.az, el: a.el, ctx: state.ctxView, labels: scene.labelsOn, dc: state.dcPlan ? !!state.dcOn : undefined, water: waterView(), spri: spriView(), naei: naeiView(), eye: eyeMode?.on ? eyeMode.state : null });
+    Object.assign(v, { style: scene.view.look, az: a.az, el: a.el, ctx: state.ctxView, labels: scene.labelsOn, dc: state.dcPlan ? !!state.dcOn : undefined, water: waterView(), spri: spriView(), naei: naeiView(), layers: siteView(), eye: eyeMode?.on ? eyeMode.state : null });
   }
   return v;
 });
@@ -76,7 +77,11 @@ const writeUrl = urlWriter(() => {
 await loadStrings();
 await americanise();   // US English pages (New York): American spelling
 setGeologyText(Object.fromEntries(GEOLOGY_TEXT_KEYS.map(k => [k, t(k)])));   // the geology legend's closing note
-state.layers = Object.fromEntries((await (await fetch('data/layers.json')).json()).layers.map(l => [l.id, l]));
+{
+  const reg = await (await fetch('data/layers.json')).json();
+  state.layers = Object.fromEntries(reg.layers.map(l => [l.id, l]));
+  state.siteRegistry = reg.site_layers;
+}
 // Class breaks for the NAEI drape across all curated sites (ASSUMED); the drape falls back to this site's own cells without them.
 state.naeiBreaks = await fetch('data/naei_breaks.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
 for (const id of ['power-and-place', 'residues', 'full', 'classic']) {
@@ -155,6 +160,9 @@ function naeiStart() {
 const pollutionLegend = () => [spriCaption(state.bundle?.pollution?.spri, scene?.spriSelection, !!scene?.spriOn),
   state.records?.length && scene ? recordsCaption(state.records, scene.recordsShown) : null,
   emissionsCaption(state.bundle?.pollution?.naei, scene?.emissions?.code, !!scene?.emisOn, { mode: scene?.emissions?.mode, classes: (scene?.emissions?.breaks.length ?? 4) + 1 })].filter(Boolean).join(' ') || null;
+// The site layers' caption line, while shown.
+const siteLegendLine = () => (scene ? siteCaption(state.siteRows || [], scene.siteShown) : null);
+const siteView = () => [...(scene?.siteShown || [])].join(',');
 // The proposed data centre's caption line, while it is shown.
 const dcCaption = ({ inPrint = state.dcPrint } = {}) => (state.dcOn && state.dcPlan && state.massing
   ? dcCaptionLine(state.massing, state.dcPlan, { zExag: state.model?.opts.zExag, inPrint: inPrint && state.dcPlan.items.length > 0, region: state.region }) : null);
@@ -346,7 +354,7 @@ function showPreview() {
     scene = createScene($('view'));
     scene.setUnits(regionInfo(state.region).units);
     studio = mountStudio($('studio'), scene, {
-      caption: () => captionLines({ name: state.name, exaggeration: exaggerationText(), sources: sourcesText(), legend: boundaryLegend(), water: waterLegend(), pollution: pollutionLegend(), land: siteNote()?.short }),
+      caption: () => captionLines({ name: state.name, exaggeration: exaggerationText(), sources: sourcesText(), legend: boundaryLegend(), water: waterLegend(), pollution: pollutionLegend(), site: siteLegendLine(), land: siteNote()?.short }),
       filename: () => `${slug()}-${new Date().toISOString().slice(0, 10)}`,
       printColours: printColourMap, fontCSS: fontFaceCSS, layerList: () => $('layer-list'),
       alt: () => draftAlt({ name: state.name, report: state.model.model.report, exaggeration: exaggerationText(), surface: SURFACES[state.surface].label.toLowerCase() }),
@@ -407,6 +415,7 @@ function showPreview() {
     ...spriStart(), ...naeiStart(), naeiBreaks: state.naeiBreaks, onPollution: () => writeUrl(),
     legendSlot: $('pollution-legend-slot'), onLegend: on => { $('pollution-legend').hidden = !on; showLegends(); },
     records: state.records = recordLayers(state.bundle), bundle: state.bundle, recordsOn: [...(scene.recordsShown || [])], onRecords: () => refreshCaption(),
+    siteLayers: state.siteRows = siteRows(siteSections(state.bundle), state.siteRegistry), siteOn: (pendingView ? pendingView.layers ?? '' : siteView()).split(','), siteOpacity: { ...(scene.siteOpacity || {}) }, onSiteLayers: () => { refreshCaption(); writeUrl(); },
     envLegendSlot: $('environment-legend-slot'), onEnvLegend: on => { if (on && $('environment-legend').hidden) $('legends-panel').open = true; $('environment-legend').hidden = !on; showLegends(); } });
   state.ctxView = contextViewValue();
   mountScaleRow(ul, scene, { text: t, after: $('style-slot').querySelector('[name=mist]')?.closest('label') });
@@ -548,7 +557,7 @@ function sourcesText(withWater = true) {
   // screen only (print files use their own fixed sources): the water layers, while shown
   // (the offline viewer adds these itself, as its layers are switched)
   const water = withWater ? [scene?.supplyOn && w?.supply_catchments?.attribution, scene?.runoffOn && w?.surface_water?.attribution, scene?.spriOn && state.bundle?.pollution?.spri?.attribution, scene?.emisOn && state.bundle?.pollution?.naei?.attribution,
-    ...(state.records?.length && scene ? recordsAttribution(state.records, scene.recordsShown) : [])] : [];
+    ...(state.records?.length && scene ? recordsAttribution(state.records, scene.recordsShown) : []), ...(scene ? siteAttribution(state.siteRows || [], scene.siteShown) : [])] : [];
   return [elevAttr(), `Map data ${OSM_ATTR}`, sat, ...water].filter(Boolean).join('; ');
 }
 function printColourMap() {
@@ -566,6 +575,7 @@ function refreshCaption() {
     + (dcCaption() ? ` ${dcCaption()}` : '')
     + (scene && waterLegend() ? ` ${waterLegend()}` : '')
     + (scene && pollutionLegend() ? ` ${pollutionLegend()}` : '')
+    + (siteLegendLine() ? ` ${siteLegendLine()}` : '')
     + (state.dcPrint && state.dcPlan?.items.length ? ` ${t('dc.print.note')}` : '');
 }
 
@@ -696,12 +706,12 @@ $('dl-viewer').onclick = async () => {
     const blob = await buildViewer({
       model, legend, colours, printColours: printColourMap(), caption, zExag: opts.zExag, slug: slug(),
       seed: siteSeed(), view: { look: scene.view.look, brushwork: scene.view.brushwork, relief: scene.view.relief, crowns: scene.view.crowns, mist: { ...scene.view.mist }, contours: scene.view.contours, ctx: state.ctxView, labels: scene.labelsOn,
-        water: waterView(), runoffOpacity: scene.runoffOpacity, spri: spriView(), naei: naeiView(), records: [...scene.recordsShown] },
+        water: waterView(), runoffOpacity: scene.runoffOpacity, spri: spriView(), naei: naeiView(), records: [...scene.recordsShown], layers: siteView(), siteOpacity: { ...(scene.siteOpacity || {}) } },
       relief: reliefOf(model, opts),
       props: state.bundle?.props || null, subsurface: state.bundle?.subsurface || null,
       water: scotWater() ? { section: state.bundle.water, layers: state.layers.water?.sublayers || null } : null,
       pollution: scotPollution() ? { section: state.bundle.pollution, layers: state.layers.pollution?.sublayers || null, breaks: state.naeiBreaks } : null,
-      records: usRecords(state.bundle),
+      records: usRecords(state.bundle), sites: siteSections(state.bundle) ? { sections: siteSections(state.bundle), registry: state.siteRegistry.map(r => ({ ...r, name: spell(r.name), why: spell(r.why) })) } : null,
       context: state.bundle?.context ? { ...state.bundle.context, model_bbox: state.bundle.bbox } : null,
       datacentre: state.dcPlan || model.vectors?.boundary ? { plan: state.dcPlan, on: !!state.dcOn, boundaryOn: state.boundaryOn !== false,
         caption: state.dcPlan ? dcCaptionLine(state.massing, state.dcPlan, { zExag: opts.zExag, region: state.region }) : '',

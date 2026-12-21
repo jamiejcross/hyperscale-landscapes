@@ -14,6 +14,7 @@ import { surfaceCaption } from 'hl/surface-water-math';
 import { spriCaption } from 'hl/pollution-pins-math';
 import { recordLayers, recordsAttribution, recordsCaption } from 'hl/record-pins-math';
 import { emissionsCaption } from 'hl/emissions-drape-math';
+import { siteAttribution, siteCaption, siteRows } from 'hl/site-layers-math';
 
 const D = JSON.parse(document.getElementById('terrain-data').textContent);
 const $ = id => document.getElementById(id);
@@ -34,6 +35,7 @@ const waterPack = json('water'), waterData = waterPack?.section || null;
 const polPack = json('pollution'), polData = polPack?.section || null;
 const eyePack = json('eyelevel');
 const recPack = json('records'), recLayers = recordLayers(recPack);   // New York record pins
+const sitePack = json('sites'), siteLayerRows = siteRows(sitePack?.sections, sitePack?.registry);
 
 // ---- scene
 const scene = createScene($('view'));
@@ -71,15 +73,16 @@ const polLine = () => [spriCaption(polData?.spri, scene.spriSelection, !!scene.s
   emissionsCaption(polData?.naei, scene.emissions?.code, !!scene.emisOn, { mode: scene.emissions?.mode, classes: (scene.emissions?.breaks.length ?? 4) + 1 })].filter(Boolean).join(' ') || null;
 const sources = () => [D.caption.sources, scene.supplyOn && waterData?.supply_catchments?.attribution, scene.runoffOn && waterData?.surface_water?.attribution,
   scene.spriOn && polData?.spri?.attribution, scene.emisOn && polData?.naei?.attribution,
-  ...(recLayers.length ? recordsAttribution(recLayers, scene.recordsShown) : [])].filter(Boolean).join('; ');
-const caption = () => { const w = waterLine(), p = polLine(); return { ...D.caption, sources: sources(), ...(w ? { water: w } : {}), ...(p ? { pollution: p } : {}), disclosure: exag(), top: D.caption.top.replace(D.caption.disclosure, exag()) }; };
+  ...(recLayers.length ? recordsAttribution(recLayers, scene.recordsShown) : []), ...siteAttribution(siteLayerRows, scene.siteShown)].filter(Boolean).join('; ');
+const siteLine = () => siteCaption(siteLayerRows, scene.siteShown);
+const caption = () => { const w = waterLine(), p = polLine(), s = siteLine(); return { ...D.caption, sources: sources(), ...(w ? { water: w } : {}), ...(p ? { pollution: p } : {}), ...(s ? { site: s } : {}), disclosure: exag(), top: D.caption.top.replace(D.caption.disclosure, exag()) }; };
 const spriView = () => { const s = scene.spriSelection; if (!scene.spriOn) return null; return s ? { on: true, year: s.year === polData?.spri?.latest_year ? undefined : s.year, medium: s.medium, pollutant: s.pollutant, labels: scene.spriLabelsOn } : { on: true }; };
 const naeiView = () => (scene.emisOn && scene.emissions ? { on: true, pollutant: scene.emissions.code, mode: scene.emissions.mode, opacity: scene.emissions.opacity } : null);
 const waterView = () => [scene.supplyOn && 'supply', scene.runoffOn && 'runoff'].filter(Boolean).join(',');
 // Shareable view: ?style=&az=&el= (camera angles), read on load and kept up
 // to date as the view changes.
 let ctxView = null, eye = null;
-const writeUrl = urlWriter(() => { const a = scene.cameraAngles(); return { style: scene.view.look, az: a.az, el: a.el, ctx: ctxView, labels: scene.labelsOn, water: waterView(), spri: spriView(), naei: naeiView(), eye: eye?.on ? eye.state : null, dc: scene.datacentreInfo?.() ? !!scene.datacentreOn : undefined }; });
+const writeUrl = urlWriter(() => { const a = scene.cameraAngles(); return { style: scene.view.look, az: a.az, el: a.el, ctx: ctxView, labels: scene.labelsOn, water: waterView(), spri: spriView(), naei: naeiView(), layers: [...scene.siteShown].join(','), eye: eye?.on ? eye.state : null, dc: scene.datacentreInfo?.() ? !!scene.datacentreOn : undefined }; });
 const v0 = parseView(location.search);
 // The pollution layers' starting state: the link's, else as the web app had them when the viewer was made.
 function pollutionStart() {
@@ -96,14 +99,14 @@ const studio = mountStudio($('studio'), scene, {
   onChange: () => {
     if (eye?.on && eye.eye.look !== scene.view.look) eye.setLook(scene.view.look);
     const notes = [lookNote(scene), geologyNote(scene)].filter(Boolean).join(' · ');
-    const w = [waterLine(), polLine()].filter(Boolean).join(' ');
+    const w = [waterLine(), polLine(), siteLine()].filter(Boolean).join(' ');
     $('attr').textContent = sources();
     $('caption').textContent = `${exag()}. ${sources()}. ${D.caption.footer}${notes ? ` · ${notes}` : ''}.${w ? ` ${w}` : ''}`; writeUrl();
     document.querySelectorAll('.swatch[data-swatch]').forEach(s => { s.style.background = layerSwatch(s.dataset.swatch, scene.view.look, s.dataset.screen); });
   },
 });
 $('style-slot').append(studio.part('styleSet'));      // Style under the layers, as in the web app
-if (heights && (propsData || subsurface || contextData || waterData || polData)) {
+if (heights && (propsData || subsurface || contextData || waterData || polData || siteLayerRows.length)) {
   const water0 = (v0.water ?? D.view?.water ?? '').split(',');
   mountExtras(ul, scene, { props: propsData, subsurface, grid: D.grid, heights, zExag: D.zExag, seed: D.seed ?? D.slug, text, treeSlot: studio.part('modelSet'),
     context: contextData, bbox: contextData?.model_bbox || null, relief: D.relief || null,
@@ -114,6 +117,7 @@ if (heights && (propsData || subsurface || contextData || waterData || polData))
     pollution: polData, pollutionLayers: polPack?.layers || null, naeiBreaks: polPack?.breaks || null, onPollution: () => { writeUrl(); studio.renderLegend(); studio.update(); },
     ...pollutionStart(),
     records: recLayers, bundle: recPack, recordsOn: D.view?.records || [], onRecords: () => { studio.renderLegend(); studio.update(); },
+    siteLayers: siteLayerRows, siteOn: (v0.layers ?? D.view?.layers ?? '').split(','), siteOpacity: D.view?.siteOpacity || {}, onSiteLayers: () => writeUrl(),
     onChange: () => { studio.renderLegend(); studio.update(); } });
   ctxView = contextViewValue();
   studio.refreshGeology();

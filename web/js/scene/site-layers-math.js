@@ -1,0 +1,138 @@
+// The site layers (docs/claude-code-prompt-seven-layers.md): which rows a
+// site's bundle gives, and their captions, legends, tables and cards. Pure
+// functions, so Node can test them. The rows are listed in data/layers.json
+// (`site_layers`); the data is in the bundle's own sections, all of one form
+// (pipeline providers/site_layers.py): areas, points, edge, nearest, drapes.
+// Screen and artefact only: the print never reads them.
+import { compass } from './water-supply-math.js';
+
+// The bundle sections drawn as site layers (data/sections.js packs the same list).
+export const SITE_SECTIONS = ['nature', 'heritage', 'community', 'grid', 'connectivity', 'night_lights'];
+export const siteSections = b => { const out = Object.fromEntries(SITE_SECTIONS.filter(k => b?.[k]).map(k => [k, b[k]])); return Object.keys(out).length ? out : null; };
+
+export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const km = m => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${+(m / 1000).toFixed(m < 9950 ? 1 : 0)} km`);
+export const where = n => (n.m === 0 ? 'on the site' : `${km(n.m)} ${compass(n.bearing)}`);
+
+// The rows a bundle gives: { ...registry entry, sec, types, areas, points, edge, classes }.
+export function siteRows(sections, registry) {
+  const out = [];
+  for (const def of registry || []) {
+    const sec = sections?.[def.section];
+    if (!sec) continue;
+    if (def.kind === 'drape') { const d = sec.drapes?.[def.drape]; if (d) out.push({ ...def, sec, data: d }); continue; }
+    const types = (def.types || []).filter(t => t.id in (sec.nearest || {}));
+    if (!types.length) continue;
+    const ids = new Set(types.map(t => t.id)), mine = xs => (xs || []).filter(x => ids.has(x.type));
+    out.push({ ...def, sec, types, areas: mine(sec.areas), points: mine(sec.points), edge: mine(sec.edge) });
+  }
+  return out;
+}
+const typeOf = (row, id) => row.types.find(t => t.id === id);
+export const onModel = row => row.types.reduce((n, t) => n + (row.sec.counts?.[t.id]?.on_model || 0), 0);
+export const rowCount = row => (row.kind === 'drape' ? (row.data.classes.length ? '' : ' (none here)') : ` (${onModel(row) || 'none'} on the model)`);
+export const colourOf = (row, r) => { const t = typeOf(row, r.type); return (r.category && t.category_colours?.[r.category]) || t.colour; };
+
+// Pins for createRecordPins (record-pins.js), one layer per row with points on the model.
+export function sitePinLayers(rows) {
+  return rows.filter(r => r.kind !== 'drape' && r.points.length).map(row => {
+    const kinds = {};
+    for (const t of row.types) {
+      if (t.categories) for (const [c, name] of Object.entries(t.categories)) kinds[`${t.id}:${c}`] = { letter: c, name };
+      kinds[t.id] = { letter: t.letter || '', name: t.name };
+    }
+    return { id: row.id, name: row.name, short: row.name, evidence: row.label, colour: row.types[0].colour, env: true, heightMm: row.pin_mm || 4, kinds, card: r => siteCard(row, r.src),
+      records: row.points.map(p => ({ kind: p.category && kinds[`${p.type}:${p.category}`] ? `${p.type}:${p.category}` : p.type, app: p.app, in_bbox: p.in_bbox, bearing_deg: p.edge_bearing, outside_m: p.outside_m,
+        colour: colourOf(row, p), src: p })) };
+  });
+}
+
+// Beyond the model: the nearest place of each type that has none on the model.
+export const nearestEdges = row => row.types.filter(t => !(row.sec.counts?.[t.id]?.on_model)).map(t => row.edge.find(e => e.type === t.id)).filter(Boolean);
+
+// The floating labels: the largest areas of each type on the model, then the
+// nearest of each type beyond it (on the slab edge, on its bearing).
+export const MAX_LABELS = 5;            // per row, so the labels stay in view
+export function siteLabels(row) {
+  if (row.kind === 'drape' || row.labels === false) return [];
+  const out = [], named = new Set();
+  const on = row.areas.filter(a => a.clip?.length).sort((a, b) => b.area_ha - a.area_ha);
+  for (const a of on) {
+    if (named.has(a.name) || out.length >= MAX_LABELS) continue;
+    named.add(a.name);
+    const t = typeOf(row, a.type), more = a.continues ? ` · continues ${compass(a.continues.bearing)}` : '';
+    out.push({ area: a, title: a.name, note: `${t.short} · ${a.type === 'council' ? '' : `${a.area_ha.toLocaleString('en-GB')} ha`}${more}`.replace(/ · $/, ''), colour: t.colour });
+  }
+  for (const e of nearestEdges(row)) {
+    const t = typeOf(row, e.type);
+    if (out.length < MAX_LABELS) out.push({ app: e.app, title: e.name, note: `${t.short} · ${km(e.m)} ${compass(e.bearing)}, beyond the model`, colour: t.colour });
+  }
+  return out;
+}
+
+// Table: the nearest of each type to the site, with "none within 5 km" where there is none.
+export function nearestRows(row) {
+  const s = row.sec;
+  return row.types.map(t => {
+    const n = s.nearest[t.id], within = km(s.searched_m?.[t.id] || s.search_m);
+    return { type: t.name, name: n ? n.name : `none within ${within}`, where: n ? where(n) : '', on: s.counts?.[t.id]?.on_model || 0 };
+  });
+}
+export function nearestHTML(row) {
+  return `<table class="site-table"><caption>Nearest to the site, measured from ${esc(row.sec.measured_from)}</caption><thead><tr><th scope="col">Type</th><th scope="col">Nearest</th><th scope="col">Distance</th></tr></thead><tbody>`
+    + nearestRows(row).map(r => `<tr><td>${esc(r.type)}</td><td>${esc(r.name)}</td><td>${esc(r.where)}</td></tr>`).join('') + '</tbody></table>';
+}
+
+// Legend rows: { colour, hatch, letter, text }, only what is drawn on the model.
+export function siteLegend(row) {
+  if (row.kind === 'drape') return row.data.classes.map(c => { const k = (row.classes || row.data.legend).find(x => x.c === c.c); return { colour: k.colour, text: k.name }; });
+  const out = [];
+  for (const t of row.types) {
+    const n = row.sec.counts?.[t.id]?.on_model || 0;
+    const pts = row.points.filter(p => p.type === t.id), areas = row.areas.filter(a => a.type === t.id && a.clip?.length);
+    if (areas.length) out.push({ colour: t.colour, hatch: t.hatch, text: `${t.name} (${areas.length})` });
+    if (pts.length && t.categories) for (const [c, name] of Object.entries(t.categories)) { const k = pts.filter(p => p.category === c).length; if (k) out.push({ colour: t.category_colours[c], letter: c, text: `${t.name}, ${name} (${k})` }); }
+    else if (pts.length) out.push({ colour: t.colour, letter: t.letter || '', text: `${t.name} (${pts.length})` });
+    if (!n && row.edge.some(e => e.type === t.id)) out.push({ colour: t.colour, arrow: true, text: `${t.name}: none on the model; arrow to the nearest` });
+  }
+  return out;
+}
+const HATCH_CSS = { diag: 45, back: 135, horizontal: 0, vertical: 90 };
+export function swatchCSS(k) {
+  const line = d => `repeating-linear-gradient(${d}deg,${k.colour} 0 1px,transparent 1px 4px)`;
+  const bg = !k.hatch ? k.colour : k.hatch in HATCH_CSS ? line(HATCH_CSS[k.hatch]) : k.hatch === 'cross' ? `${line(45)},${line(135)}` : k.hatch === 'grid' ? `${line(0)},${line(90)}`
+    : k.hatch === 'dots' ? `radial-gradient(circle,${k.colour} 1px,transparent 1.4px) 0 0/4px 4px` : 'transparent';
+  return `background:${bg};${k.hatch ? `border:1.5px solid ${k.colour};box-sizing:border-box` : ''}`;
+}
+export function siteLegendHTML(row) {
+  return siteLegend(row).map(k => `<div class="site-leg"><span class="swatch" aria-hidden="true" style="${swatchCSS(k)}${k.letter ? ';color:#fff;font:700 10px/14px Inter,sans-serif;text-align:center' : ''}">${k.arrow ? '' : k.letter || ''}</span><span>${esc(k.text)}</span></div>`).join('');
+}
+
+// The Data notes line for one shown row, made from the bundle.
+export function rowCaption(row) {
+  const s = row.sec, head = `${row.name} (${row.label})`;
+  if (row.kind === 'drape') return `${head}: ${row.data.classes.length ? `${row.data.classes.map(c => `${(row.classes || row.data.legend).find(x => x.c === c.c).name.split(':')[0]}, ${(c.share * 100).toFixed(c.share < 0.01 ? 1 : 0)}% of the model`).join('; ')}` : 'none on this model'}.${row.data.note ? ` ${row.data.note}` : ''}`;
+  const on = [...new Set([...row.areas.filter(a => a.clip?.length), ...row.points.filter(p => p.in_bbox)].map(a => a.name))];
+  const many = on.length > 6;
+  const near = row.types.filter(t => !(s.counts?.[t.id]?.on_model)).map(t => { const n = s.nearest[t.id]; return n ? `${t.short} ${where(n)}` : null; }).filter(Boolean);
+  const none = row.types.filter(t => !s.nearest[t.id]).map(t => t.short);
+  return `${head}: ${on.length ? `on the model, ${many || row.labels === false ? `${onModel(row)} (${row.types.map(t => [t.short, s.counts?.[t.id]?.on_model || 0]).filter(([, n]) => n).map(([a, n]) => `${a} ${n}`).join(', ')})` : on.join('; ')}` : 'none on the model'}.`
+    + (near.length ? ` Nearest: ${near.join('; ')}.` : '') + (none.length ? ` None within ${km(s.search_m)}: ${none.join(', ')}.` : '');
+}
+export function siteCaption(rows, shown) {
+  const on = rows.filter(r => shown.has(r.id));
+  const notes = [...new Set(on.filter(r => r.kind !== 'drape' && r.sec.caveat).map(r => r.sec.caveat))];
+  return on.length ? [...on.map(rowCaption), ...notes].join(' ') : null;
+}
+export function siteAttribution(rows, shown) {
+  const out = new Set();
+  for (const r of rows) if (shown.has(r.id)) for (const k of r.kind === 'drape' ? [r.drape] : r.types.map(t => t.id)) if (r.sec.attribution?.[k]) out.add(r.sec.attribution[k].replace(/\.$/, ''));
+  return [...out];
+}
+
+// The card for one pin.
+export function siteCard(row, r) {
+  const t = typeOf(row, r.type), dd = (k, v) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`;
+  return `<div class="pin-card-label">${esc(row.label)} · ${esc(t.name)}</div><h4>${esc(r.name)}</h4><dl>${(r.fields || []).map(([k, v]) => dd(k, v)).join('')}${dd('From the site', where({ m: r.m, bearing: r.bearing ?? 0 }))}</dl>`
+    + (/^https:\/\//.test(r.link || '') ? `<p><a href="${esc(r.link)}" rel="noopener" target="_blank">The publisher's record</a></p>` : '');
+}

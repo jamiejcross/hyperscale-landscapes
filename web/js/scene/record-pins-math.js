@@ -114,6 +114,7 @@ function eiaTable(r) {
 
 // The card for a pin (HTML). `layer` is one of recordLayers(); `r` its record.
 export function recordCard(layer, r) {
+  if (layer.card) return layer.card(r);            // a site layer's own card (site-layers-math.js)
   if (isEnv(layer)) return envCard(layer, r);
   const id = layer.id, head = `<div class="pin-card-label">${esc(layer.evidence)} · ${esc(layer.name)}</div><h4>${esc(recordName(id, r))}</h4>`;
   const where = row('Position', `${esc(r.location?.accuracy ? `approximate (${r.location.accuracy})` : 'as recorded')}, ${esc(when(r))}`);

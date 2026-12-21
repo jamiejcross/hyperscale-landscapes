@@ -236,9 +236,30 @@ until each licence has been confirmed.
 - DESNZ Renewable Energy Planning Database (REPD): believed OGL v3.0, to confirm
 - Scottish Vacant and Derelict Land Survey (via the Spatial Hub)
 - Coal Authority / Mining Remediation Authority mining data
-- Historic Environment Scotland / Canmore records
+- Canmore records (the National Record of the Historic Environment). HES's designations are used under the OGL: see "Site layers" below
 - Local development plan allocations (Spatial Hub)
 - OS Terrain 50 (OGL v3.0, believed; not yet needed)
+
+## Site layers (seven-layers brief, Dec 2026)
+
+Screen and artefact only; the print never reads them. Each request's URL, layer, licence and date are in the bundle's own
+`sources`. Reports with every endpoint, field and check: `docs/sources-stage0/`.
+
+| Source | Used for | Licence, as stated | Attribution shown | Status |
+|---|---|---|---|---|
+| NatureScot WFS: SSSI, SAC, SPA, Ramsar, NNR, NCO | nature designations | Open Government Licence v3.0 | "Contains NatureScot information licensed under the Open Government Licence v3.0." | checked 21 Dec 2026; wording to verify |
+| NatureScot WFS: Local Nature Reserves | nature designations | OS OpenData licence | as above | **to verify** (wording) |
+| NatureScot: Ancient Woodland Inventory (provisional) | ancient woodland | OS OpenData licence | "Copyright NatureScot. Contains Ordnance Survey data © Crown copyright and database right 2026." | checked 21 Dec 2026 |
+| NatureScot and James Hutton Institute: Carbon and Peatland Map 2016 | peat class drape (MODELLED) | Non-Commercial Government Licence: marked `nonCommercial` | "© SNH and JHI" | checked 21 Dec 2026; non-commercial use only |
+| Scottish Government: National Scenic Areas | nature designations | Open Government Licence v3.0 | "© Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2026" | checked 21 Dec 2026 |
+| Historic Environment Scotland designations: listed buildings, scheduled monuments, gardens, battlefields, World Heritage Sites, conservation areas | heritage designations | Open Government Licence v3.0 | HES's own sentence, in `providers/heritage.py` | checked 21 Dec 2026. Conservation areas may be out of date (HES's warning, shown) |
+| USGS PAD-US 4.1 | protected areas, New York (GAP status 1 to 3) | US Government work | "U.S. Geological Survey, PAD-US 4.1" | checked 21 Dec 2026. Easement names and holders are never kept |
+| NYS DEC informational and previously mapped wetlands | wetlands, New York | none stated | "New York State Department of Environmental Conservation" | **to verify**: does JC's 11 Dec 2026 decision on DECinfo Locator layers cover this service? |
+| USFWS National Wetlands Inventory | wetlands, New York | US Government work; wording not found | "U.S. Fish and Wildlife Service, National Wetlands Inventory" | **to verify** (wording) |
+| NPS National Register of Historic Places | heritage, New York | none stated by the service | "National Park Service" | **to verify**. Restricted, archaeological, burial and Native American listings are never kept |
+
+Never requested: NatureScot sensitive species, New York Natural Heritage Program rare species, New York SHPO archaeological
+sensitivity, and Canmore.
 
 ## Subsurface geology and coal (added 25 Nov 2026; geology brief, Stage 1)
 

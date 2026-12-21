@@ -45,6 +45,11 @@ Schema @8 (21 Dec 2026, eye-level brief) adds ``eyelevel``: the name and size
 of the site's eye-level companion file (LiDAR surface model and 10 km horizon
 terrain, eyelevel.py), which the app loads only for an eye-level view.
 
+Schema @9 (21 Dec 2026, seven-layers brief) adds the site layers, each an
+optional section of its own and all of one form (providers/site_layers.py),
+screen and artefact only: ``nature`` and ``heritage`` (designations round the
+site, with the nearest of each type).
+
     python -m hyperscale_landscapes.bake auchtertool-cato
     python -m hyperscale_landscapes.bake --reuse auchtertool-cato     # keep the bundle's OSM and elevation
     python -m hyperscale_landscapes.bake --context auchtertool-cato   # add or refresh only the context section
@@ -54,6 +59,8 @@ terrain, eyelevel.py), which the app loads only for an eye-level view.
     python -m hyperscale_landscapes.bake --regulatory lysander       # New York: add or refresh only the DEC records
     python -m hyperscale_landscapes.bake --environment lysander      # New York: add or refresh only DEC's environmental quality layers
     python -m hyperscale_landscapes.eyelevel auchtertool-cato         # the eye-level companion file
+    python -m hyperscale_landscapes.bake --layers auchtertool-cato    # add or refresh only the site layers
+    python -m hyperscale_landscapes.bake --layers=nature,heritage auchtertool-cato   # only those named
 """
 from __future__ import annotations
 
@@ -77,7 +84,7 @@ TERRARIUM = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}
 ZOOM = 14
 MAX_BUNDLE_BYTES = 5_000_000
 LIDAR_RES_M = 4.0
-SCHEMA = "hyperscale-landscapes/site-bundle@8"
+SCHEMA = "hyperscale-landscapes/site-bundle@9"
 M_PER_DEG_LAT = 111_320.0          # as web/js/geo.js
 # One tree: x, y (uint16, from the bbox SW corner, in TREE_XY_UNIT), h (uint16 dm),
 # archetype (uint8), source (uint8), crown radius (uint8 dm, capped at 25.5 m).
@@ -125,6 +132,7 @@ def bake(site_id: str, reuse: bool = False) -> dict:
         lidar = bundle["elevation"].get("lidar")
     base_bytes = len(gzip.compress(json.dumps(bundle, separators=(",", ":")).encode(), 9))
     add_sections(bundle, site, site_id)
+    add_site_layers(bundle, site)
     data = _write(out, bundle)
     _index(sites, site_id, out, bundle)
     return {"file": str(out), "bytes": len(data), "added_bytes": len(data) - base_bytes,
@@ -250,6 +258,42 @@ def add_us_sections(bundle: dict, site: dict, site_id: str | None) -> dict:
     bundle["not_baked"] = {"flood": "FEMA NFHL unreachable from this network (held)",
                            "not_yet_wired": list(UNVERIFIED_US)}
     return bundle
+
+
+def site_layer_providers(region: str) -> dict:
+    """section name -> provider module, for a region."""
+    from .providers import heritage, heritage_ny, nature, nature_ny
+    return {"nature": nature_ny, "heritage": heritage_ny} if region == "US-NY" else {"nature": nature, "heritage": heritage}
+
+
+def add_site_layers(bundle: dict, site: dict, names=None) -> dict:
+    """Fetch the site layers into the bundle (all of them, or those named).
+    The US providers refuse a Tier A site and one the release gate holds."""
+    mods = site_layer_providers(site["properties"].get("region") or "GB-SCT")
+    unknown = set(names or ()) - set(mods)
+    if unknown:
+        raise SystemExit(f"no such site layer here: {', '.join(sorted(unknown))}")
+    for name in names or mods:
+        bundle[name] = mods[name].fetch(site)
+    bundle["schema"] = SCHEMA
+    return bundle
+
+
+def bake_layers(site_id: str, names=None) -> dict:
+    """Add or refresh only the site layers. Every other section is kept
+    exactly as it is (so the print model cannot change)."""
+    sites = data_dir() / "sites"
+    site = json.loads((sites / f"{site_id}.geojson").read_text())
+    out = sites / f"{site_id}.bundle.json.gz"
+    before = out.read_bytes()
+    bundle = json.loads(gzip.decompress(before))
+    if bundle.get("bbox") != site["properties"]["model_bbox"]:
+        raise SystemExit(f"{site_id}: the bundle's area differs from the site's; rebake in full")
+    add_site_layers(bundle, site, names)
+    data = _write(out, bundle)
+    done = names or site_layer_providers(site["properties"].get("region") or "GB-SCT")
+    return {"site": site_id, "bytes_before": len(before), "bytes_after": len(data),
+            "layers": {n: {t: (v and [v["name"], v["m"], v["bearing"]]) for t, v in bundle[n]["nearest"].items()} for n in done}}
 
 
 def regulatory_section(bb: dict) -> dict:
@@ -591,7 +635,10 @@ if __name__ == "__main__":
         raise SystemExit(0)
     reuse, context_only, power_only = "--reuse" in args, "--context" in args, "--context-power" in args
     for sid in [a for a in args if not a.startswith("--")] or ["auchtertool-cato"]:
-        if "--water" in args:
+        layers = next((a for a in args if a.split("=")[0] == "--layers"), None)
+        if layers:
+            print(json.dumps(bake_layers(sid, [n for n in layers.partition("=")[2].split(",") if n] or None)), flush=True)
+        elif "--water" in args:
             print(json.dumps(bake_water(sid)), flush=True)
         elif "--environment" in args:
             print(json.dumps(bake_environment(sid)), flush=True)

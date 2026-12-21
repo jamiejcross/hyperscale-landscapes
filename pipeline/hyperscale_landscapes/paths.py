@@ -25,5 +25,10 @@ def load_preset(preset_id: str) -> dict:
     return json.loads(path.read_text())
 
 
+def load_site_layers() -> list:
+    """The registry of the site layers (data/layers.json `site_layers`)."""
+    return json.loads((data_dir() / "layers.json").read_text())["site_layers"]
+
+
 def load_layers() -> dict:
     return {l["id"]: l for l in json.loads((data_dir() / "layers.json").read_text())["layers"]}

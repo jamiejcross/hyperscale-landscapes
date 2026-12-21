@@ -120,3 +120,48 @@ def test_pollution_medium_colours_are_colour_blind_safe():
                 if d < MIN_DE:
                     failures.append(f"{vision}: {ks[i]} vs {ks[j]} ΔE00={d:.1f}")
     assert not failures, "\n".join(failures)
+
+
+HATCHES = {"diag", "back", "horizontal", "vertical", "cross", "grid", "dots", "none"}
+
+
+def _all_visions():
+    return [("normal", None)] + list(MACHADO.items())
+
+
+def test_site_layer_types_are_told_apart():
+    """Within a row, two types differ in colour under every kind of vision, or
+    else in hatch: the hatch is the second cue the brief asks for."""
+    from hyperscale_landscapes.paths import load_site_layers
+    failures = []
+    for row in load_site_layers():
+        ts = row.get("types") or []
+        assert all(t["hatch"] in HATCHES for t in ts), row["id"]
+        for vision, mat in _all_visions():
+            for i, a in enumerate(ts):
+                for b in ts[i + 1:]:
+                    d = ciede2000(_sim(a["colour"], mat), _sim(b["colour"], mat))
+                    if d < MIN_DE and (a["hatch"] == b["hatch"] or a.get("pins") or b.get("pins")):
+                        failures.append(f"{row['id']} {vision}: {a['id']} vs {b['id']} ΔE00={d:.1f}, same mark")
+            for t in ts:      # pins: the category letter is on the pin, the colour must help too
+                cs = list((t.get("category_colours") or {}).items())
+                for i, (ka, a) in enumerate(cs):
+                    for kb, b in cs[i + 1:]:
+                        d = ciede2000(_sim(a, mat), _sim(b, mat))
+                        if d < MIN_DE:
+                            failures.append(f"{row['id']} {vision}: {t['id']} {ka} vs {kb} ΔE00={d:.1f}")
+    assert not failures, "\n".join(failures)
+
+
+def test_site_layer_drape_classes_step_apart():
+    """Neighbouring classes of a drape stay apart under every kind of vision."""
+    from hyperscale_landscapes.paths import load_site_layers
+    failures = []
+    for row in load_site_layers():
+        cs = row.get("classes") or []
+        for vision, mat in _all_visions():
+            for a, b in zip(cs, cs[1:]):
+                d = ciede2000(_sim(a["colour"], mat), _sim(b["colour"], mat))
+                if d < (4.0 if len(cs) > 6 else 8.0):
+                    failures.append(f"{row['id']} {vision}: {a['c']} vs {b['c']} ΔE00={d:.1f}")
+    assert not failures, "\n".join(failures)

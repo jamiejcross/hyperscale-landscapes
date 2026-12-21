@@ -2,6 +2,7 @@
 // viewer so both show and behave the same: 3D props (trees, turbines,
 // pylons and lines), the geology walls and the pits on the surface, all
 // from the site bundle and all screen only.
+import { mountSiteLayers } from './site-layers-ui.js';
 import { EVIDENCE } from './palettes.js';
 import { SW_COLOURS, legendRows } from './surface-water-math.js';
 import { SHAPES } from './record-pins-math.js';
@@ -42,7 +43,8 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
   water = null, waterLayers = null, supplyOn = false, runoffOn = false, runoffOpacity = null, onWater = () => {},
   pollution = null, pollutionLayers = null, spriOn = false, spriSelection = null, spriLabels = true, onPollution = () => {},
   naeiOn = false, naeiView = null, naeiBreaks = null, legendSlot = null, onLegend = () => {},
-  records = [], bundle = null, recordsOn = [], onRecords = () => {}, envLegendSlot = null, onEnvLegend = () => {} }) {
+  records = [], bundle = null, recordsOn = [], onRecords = () => {}, envLegendSlot = null, onEnvLegend = () => {},
+  siteLayers = [], siteOn = [], siteOpacity = {}, onSiteLayers = () => {} }) {
   treeSlot?.querySelector('[data-tree-factor]')?.parentElement.remove();   // a rebuild: drop the last model's slider
   const pc = scene.setProps(props, { grid, heights, zExag, seed });
   // Turbines, pylons and lines have no rows of their own: the electricity
@@ -306,6 +308,8 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
     all.onchange = () => { const v = all.checked; for (const b of subs) b.checked = v; sync(); onRecords(); onChange(); };
     all.checked = on0; sync();
   } else onEnvLegend(false);
+  // The site layers: designations, boundaries, facilities and class drapes (site-layers-ui.js).
+  mountSiteLayers(ul, scene, siteLayers, { grid, heights, shown: siteOn, opacity: siteOpacity, whyButton, whyBox, text, onChange: () => { onSiteLayers(); onChange(); } });
   // The legend slot: hidden with no pollution layers; a note while none of them is on.
   function syncLegend() {
     if (!legendSlot) return;
@@ -421,11 +425,12 @@ function pinLegendHTML(sel, { colours, media, li }) {
 // there); a heading is a row with no checkbox. Rows added later (the extras,
 // the data centre rows) are sorted in as they arrive.
 export const LAYER_GROUPS = [['land', 'Land and water'], ['energy', 'Energy'], ['transport', 'Transport'],
-  ['built', 'Built Environment'], ['dc', 'Data Centres'], ['industry', 'Industry and Pollution']];
+  ['nature', 'Nature and Heritage'], ['community', 'People and Community'], ['built', 'Built Environment'], ['dc', 'Data Centres'], ['industry', 'Industry and Pollution']];
 const GROUP_OF_LAYER = { terrain: 'land', water: 'land', buildings: 'built', receptors: 'built', roads: 'transport', rail: 'transport',
   generation: 'energy', storage: 'energy', substations: 'energy', transmission: 'energy', power: 'energy', residues: 'industry' };
 export function layerGroupOf(li) {
   if (li.dataset.dcRow !== undefined) return 'dc';
+  if (li.dataset.group) return li.dataset.group;       // the site layers name their own
   const d = li.querySelector('label.check input')?.dataset || {};
   if (d.layer) return GROUP_OF_LAYER[d.layer] || 'land';
   if (d.prop) return d.prop === 'turbines' || d.prop === 'pylons' ? 'energy' : 'land';

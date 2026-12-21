@@ -196,5 +196,287 @@
         }
       ]
     }
+  ],
+  "site_layers": [
+    {
+      "id": "nature",
+      "section": "nature",
+      "group": "nature",
+      "name": "Nature designations",
+      "label": "DATA",
+      "kind": "areas",
+      "print": false,
+      "region": "GB-SCT",
+      "types": [
+        {
+          "id": "sssi",
+          "name": "Site of Special Scientific Interest",
+          "short": "SSSI",
+          "colour": "#009E73",
+          "hatch": "diag"
+        },
+        {
+          "id": "sac",
+          "name": "Special Area of Conservation",
+          "short": "SAC",
+          "colour": "#0072B2",
+          "hatch": "back"
+        },
+        {
+          "id": "spa",
+          "name": "Special Protection Area (birds)",
+          "short": "SPA",
+          "colour": "#CC79A7",
+          "hatch": "horizontal"
+        },
+        {
+          "id": "ramsar",
+          "name": "Ramsar wetland of international importance",
+          "short": "Ramsar",
+          "colour": "#56B4E9",
+          "hatch": "vertical"
+        },
+        {
+          "id": "nnr",
+          "name": "National Nature Reserve",
+          "short": "NNR",
+          "colour": "#6B4C00",
+          "hatch": "cross"
+        },
+        {
+          "id": "lnr",
+          "name": "Local Nature Reserve",
+          "short": "LNR",
+          "colour": "#B8860B",
+          "hatch": "dots"
+        },
+        {
+          "id": "nco",
+          "name": "Nature Conservation Order",
+          "short": "NCO",
+          "colour": "#D55E00",
+          "hatch": "none"
+        },
+        {
+          "id": "nsa",
+          "name": "National Scenic Area",
+          "short": "NSA",
+          "colour": "#7A3E9D",
+          "hatch": "grid"
+        }
+      ],
+      "why": "Land and sea that public bodies have designated for wildlife, habitats, geology or scenery. Each designation has its own legal basis and its own rules for development. A designation can lie beyond the model: the table gives the nearest one of each type. Screen only.",
+      "why_status": "draft, for JC review"
+    },
+    {
+      "id": "awi",
+      "section": "nature",
+      "group": "nature",
+      "name": "Ancient woodland (provisional inventory)",
+      "label": "DATA",
+      "kind": "areas",
+      "print": false,
+      "region": "GB-SCT",
+      "labels": false,
+      "types": [
+        {
+          "id": "awi",
+          "name": "Ancient Woodland Inventory",
+          "short": "Ancient woodland",
+          "colour": "#2F6B2F",
+          "hatch": "dots"
+        }
+      ],
+      "why": "Woods that old maps show as wooded for a long time: in Scotland, usually since 1750 or 1860. NatureScot calls the inventory provisional: it can include woods that are not ancient, and miss some that are. Screen only.",
+      "why_status": "draft, for JC review"
+    },
+    {
+      "id": "peat",
+      "section": "nature",
+      "group": "nature",
+      "name": "Carbon and peatland (2016 map)",
+      "label": "MODELLED",
+      "kind": "drape",
+      "print": false,
+      "region": "GB-SCT",
+      "drape": "peat",
+      "nonCommercial": true,
+      "classes": [
+        {
+          "c": 1,
+          "colour": "#4a2510",
+          "name": "Class 1: nationally important; priority peatland habitat"
+        },
+        {
+          "c": 2,
+          "colour": "#7f4a1e",
+          "name": "Class 2: nationally important; potential to restore"
+        },
+        {
+          "c": 3,
+          "colour": "#b57a3c",
+          "name": "Class 3: mostly carbon-rich soil, some deep peat"
+        },
+        {
+          "c": 4,
+          "colour": "#dcb277",
+          "name": "Class 4: unlikely to be peatland habitat; may include carbon-rich soil"
+        },
+        {
+          "c": 5,
+          "colour": "#f4e2bd",
+          "name": "Class 5: carbon-rich soil and deep peat, no peatland habitat recorded"
+        }
+      ],
+      "why": "NatureScot's national map of where peat and carbon-rich soils are likely, in five classes. It is a predictive map made from soil and vegetation data, for use at a broad scale; a site survey may find something different. Disturbed peat can release carbon. Screen only.",
+      "why_status": "draft, for JC review"
+    },
+    {
+      "id": "nature-ny",
+      "section": "nature",
+      "group": "nature",
+      "name": "Protected areas",
+      "label": "DATA",
+      "kind": "areas",
+      "print": false,
+      "region": "US-NY",
+      "types": [
+        {
+          "id": "protected",
+          "name": "Protected area (GAP status 1 to 3)",
+          "short": "Protected area",
+          "colour": "#009E73",
+          "hatch": "diag"
+        }
+      ],
+      "why": "Land recorded in the US Geological Survey's national database as protected from conversion to other uses: reserves, wildlife management areas, state forests and conservation easements (agreements that limit how private land is used). Local parks without lasting protection are left out and counted in the notes. Screen only.",
+      "why_status": "draft, for JC review"
+    },
+    {
+      "id": "wetlands-ny",
+      "section": "nature",
+      "group": "nature",
+      "name": "Wetlands",
+      "label": "MODELLED",
+      "kind": "areas",
+      "print": false,
+      "region": "US-NY",
+      "labels": false,
+      "types": [
+        {
+          "id": "wetland_dec",
+          "name": "Predicted wetland (DEC informational map, MODELLED)",
+          "short": "DEC predicted wetland",
+          "colour": "#0072B2",
+          "hatch": "horizontal"
+        },
+        {
+          "id": "wetland_old",
+          "name": "Wetland mapped before 2025 (DEC, DATA)",
+          "short": "DEC mapped wetland",
+          "colour": "#D55E00",
+          "hatch": "diag"
+        },
+        {
+          "id": "wetland_nwi",
+          "name": "National Wetlands Inventory (USFWS, DATA)",
+          "short": "NWI wetland",
+          "colour": "#009E73",
+          "hatch": "dots"
+        }
+      ],
+      "why": "Three maps of wetlands that do not always agree. New York's informational map predicts where wetlands may be; its earlier map shows wetlands listed before 2025; the National Wetlands Inventory is drawn from air photographs. None of them decides what is regulated: the state makes that decision for each site. Screen only.",
+      "why_status": "draft, for JC review"
+    },
+    {
+      "id": "heritage",
+      "section": "heritage",
+      "group": "nature",
+      "name": "Heritage designations",
+      "label": "DATA",
+      "kind": "areas",
+      "print": false,
+      "region": "GB-SCT",
+      "types": [
+        {
+          "id": "listed",
+          "name": "Listed building",
+          "short": "Listed building",
+          "colour": "#8C2D04",
+          "hatch": "none",
+          "pins": true,
+          "categories": {
+            "A": "Category A: national or international importance",
+            "B": "Category B: regional importance",
+            "C": "Category C: local importance"
+          },
+          "category_colours": {
+            "A": "#8C2D04",
+            "B": "#0072B2",
+            "C": "#009E73"
+          }
+        },
+        {
+          "id": "monument",
+          "name": "Scheduled monument",
+          "short": "Scheduled monument",
+          "colour": "#D55E00",
+          "hatch": "diag"
+        },
+        {
+          "id": "garden",
+          "name": "Inventory garden or designed landscape",
+          "short": "Garden or designed landscape",
+          "colour": "#009E73",
+          "hatch": "dots"
+        },
+        {
+          "id": "battlefield",
+          "name": "Inventory battlefield",
+          "short": "Battlefield",
+          "colour": "#CC79A7",
+          "hatch": "back"
+        },
+        {
+          "id": "whs",
+          "name": "World Heritage Site",
+          "short": "World Heritage Site",
+          "colour": "#0072B2",
+          "hatch": "cross"
+        },
+        {
+          "id": "conservation",
+          "name": "Conservation area",
+          "short": "Conservation area",
+          "colour": "#56B4E9",
+          "hatch": "horizontal"
+        }
+      ],
+      "why": "Buildings, monuments, gardens, battlefields and areas that Historic Environment Scotland or a council has designated for their historic interest. Listed buildings are graded A, B or C. A place that is not designated can still matter to people. Screen only.",
+      "why_status": "draft, for JC review"
+    },
+    {
+      "id": "heritage-ny",
+      "section": "heritage",
+      "group": "nature",
+      "name": "National Register of Historic Places",
+      "label": "DATA",
+      "kind": "areas",
+      "print": false,
+      "region": "US-NY",
+      "types": [
+        {
+          "id": "nrhp",
+          "name": "National Register listing",
+          "short": "National Register",
+          "colour": "#8C2D04",
+          "hatch": "diag",
+          "pins": true,
+          "letter": "N"
+        }
+      ],
+      "why": "Buildings, districts and structures listed by the National Park Service for their historic interest. Positions are approximate. Listings whose location is restricted, and those that are or may be archaeological, burial or Native American places, are not shown. Screen only.",
+      "why_status": "draft, for JC review"
+    }
   ]
 }

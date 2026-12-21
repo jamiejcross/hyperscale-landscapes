@@ -133,9 +133,14 @@ def site_release_check(site_props: dict) -> tuple[bool, str]:
     return release_check(site_props.get("indigenous_context"))
 
 
+def site_tier(site_props: dict) -> str | None:
+    """The tier a site record's build uses, or None while JC has not set one."""
+    return effective_tier(site_props.get("indigenous_context") or {})
+
+
 def is_tier_a(site_props: dict) -> bool:
     """Whether nothing may be baked or drawn for a site record (Tier A)."""
-    return effective_tier(site_props.get("indigenous_context") or {}) == "A"
+    return site_tier(site_props) == "A"
 
 
 def public_view(ic: dict | None) -> dict | None:

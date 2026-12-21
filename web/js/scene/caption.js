@@ -11,12 +11,12 @@ import { keyBand } from './legend.js';
 import { spell } from '../spelling.js';
 
 // land: the short site note on Indigenous land (New York sites), its own sentence after the legend lines.
-export function captionLines({ name, exaggeration, sources, legend = null, water = null, pollution = null, land = null, date = new Date() }) {
+export function captionLines({ name, exaggeration, sources, legend = null, water = null, pollution = null, site = null, land = null, date = new Date() }) {
   const d = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   const c = {
     title: name || 'Terrain model',
     disclosure: exaggeration,
-    sources, ...(legend ? { legend } : {}), ...(water ? { water } : {}), ...(pollution ? { pollution } : {}), ...(land ? { land } : {}),
+    sources, ...(legend ? { legend } : {}), ...(water ? { water } : {}), ...(pollution ? { pollution } : {}), ...(site ? { site } : {}), ...(land ? { land } : {}),
     footer: `Made ${d} with Hyperscale Landscapes`,
     top: `${name || 'Terrain model'} · ${exaggeration} · ${sources.split(';')[0]} and others · ${d}`,
   };
@@ -52,7 +52,7 @@ function layout(W, caption) {
   const titleFs = Math.round(fs * 1.25);
   m.font = font(fs);
   const srcLines = wrap(m, caption.sources, W - 2 * pad);
-  const legendText = [caption.legend, caption.water, caption.pollution, caption.land].filter(Boolean).join(' ');
+  const legendText = [caption.legend, caption.water, caption.pollution, caption.site, caption.land].filter(Boolean).join(' ');
   const legendLines = legendText ? wrap(m, legendText, W - 2 * pad) : [];
   const footLines = wrap(m, caption.footer, W - 2 * pad);
   m.font = font(titleFs, 700); const tw = m.measureText(caption.title).width;

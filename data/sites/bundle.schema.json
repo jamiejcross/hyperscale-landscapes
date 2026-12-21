@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "hyperscale-landscapes/site-bundle@7",
-  "title": "Curated-site bundle (gzipped JSON), schema @7",
-  "description": "Written by pipeline/hyperscale_landscapes/bake.py. Earlier bundles (@2-@6) remain valid input: the web app reads osm and elevation and treats the other sections as optional. @5 adds water, @6 pollution, @7 region and the New York sections (landcover, imagery, indigenous). A bundle without region is Scottish (GB-SCT).",
+  "$id": "hyperscale-landscapes/site-bundle@9",
+  "title": "Curated-site bundle (gzipped JSON), schema @9",
+  "description": "Written by pipeline/hyperscale_landscapes/bake.py. Earlier bundles (@2-@6) remain valid input: the web app reads osm and elevation and treats the other sections as optional. @5 adds water, @6 pollution, @7 region and the New York sections (landcover, imagery, indigenous). @9 adds the site layers (nature, heritage). A bundle without region is Scottish (GB-SCT).",
   "type": "object",
   "required": [
     "schema",
@@ -20,7 +20,8 @@
         "hyperscale-landscapes/site-bundle@5",
         "hyperscale-landscapes/site-bundle@6",
         "hyperscale-landscapes/site-bundle@7",
-        "hyperscale-landscapes/site-bundle@8"
+        "hyperscale-landscapes/site-bundle@8",
+        "hyperscale-landscapes/site-bundle@9"
       ]
     },
     "site": {
@@ -38,6 +39,8 @@
         "dsm_years": {"type": ["string", "null"]}
       }
     },
+    "nature": {"$ref": "#/$defs/site_layer"},
+    "heritage": {"$ref": "#/$defs/site_layer"},
     "query": {
       "type": "string"
     },
@@ -318,6 +321,17 @@
     "not_baked": {
       "type": "object",
       "description": "@7: sections held back and why (e.g. FEMA flood blocked; sources whose licence is still to verify)."
+    }
+  },
+  "$defs": {
+    "site_layer": {
+      "type": "object",
+      "description": "@9: one site layer (providers/site_layers.py). Screen and artefact only. nearest: for each type, the nearest to the site, or null when there is none within search_m. areas: clip in app metres for drawing, full in lon/lat. Distances are from measured_from.",
+      "required": ["fetched", "measured_from", "search_m", "nearest", "counts", "areas", "points", "edge", "sources", "attribution", "labels"],
+      "properties": {
+        "nearest": {"type": "object", "additionalProperties": {"anyOf": [{"type": "null"}, {"type": "object", "required": ["name", "m", "bearing"]}]}},
+        "sources": {"type": "array", "items": {"type": "object", "required": ["publisher", "title", "service", "licence", "attribution", "retrieved"]}}
+      }
     }
   }
 }

@@ -37,7 +37,7 @@ export const ENV_GROUPS = [
 
 // DEC's assessment categories for water bodies. Unknown categories are grey.
 export const WATER_COLOURS = { Impaired: '#d7191c', 'Minor Impacts': '#e07b39', 'Needs Verification': '#b8860b', Unassessed: '#777777', 'No Known Impacts': '#2c7bb6' };
-export const envColour = (L, r) => (r.kind === 'waterbody' ? WATER_COLOURS[r.category] || '#777777' : L.colour);
+export const envColour = (L, r) => (r.colour ? r.colour : r.kind === 'waterbody' ? WATER_COLOURS[r.category] || '#777777' : L.colour);
 export const isEnv = L => !!L?.env;
 
 // The record layers for a bundle's environment section, in the form of record-pins-math.js RECORD_LAYERS.
