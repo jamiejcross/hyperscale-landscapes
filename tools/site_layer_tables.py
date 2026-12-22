@@ -65,6 +65,16 @@ def main():
             own = "none" if not z else f"{z['name']}: decile {z['decile']}, rank {z['rank']:,} of {c['deprivation']['of']:,}" if "decile" in z else f"{z['name']}: {'designated' if z['designated'] else 'not designated'} (Version 1.0, superseded)"
             out.append(f"| {i} | " + " | ".join(f"{w['people']:,} ({w['low']:,} to {w['high']:,})" for w in c["population"]["within"]) + f" | {own} |")
         out.append("")
+    lit = [(i, b["night_lights"]) for i, b in bundles.items() if "night_lights" in b]
+    if lit:
+        out += ["## Night lights at each site (DATA), nW/cm²/sr", "", "The average of the squares the application boundary touches, or the one square that holds the site's pin.",
+                "Values under 0.5 are given as zero in the source, so no change is worked out from one.", "",
+                "| Site | Squares | First year | Latest year | Change | Brightest within 5 km |", "|---|---|---|---|---|---|"]
+        for i, n in lit:
+            v = n["lights"]
+            out.append(f"| {i} | {v['cells']} | {v['first']['value']} ({v['first']['year']}) | {v['last']['value']} ({v['last']['year']}) | "
+                       + (f"{v['change_pct']:+d}%" if v["change_pct"] is not None else "not given") + (f" | {v['brightest']['value']}, {v['brightest']['m'] / 1000:.1f} km {COMPASS[round(v['brightest']['bearing'] / 22.5) % 16]} |" if v["brightest"]["value"] >= 0.5 else " | none reaches 0.5 |"))
+        out.append("")
     out += ["## Connection queue within 15 km (REPORTED)", "", "Projects not yet connected, placed by the name of their connection point, so a minimum. Demand and generation are never added.",
             "Spare capacity (headroom) is not published openly for any of these sites.", "",
             "| Site | Demand: projects, MW | Generation and storage: projects, MW | Largest | For the site itself |", "|---|---|---|---|---|"]

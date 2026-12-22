@@ -28,6 +28,23 @@ export function siteRows(sections, registry) {
   }
   return out;
 }
+// A drape of measured cells, one set of values a year (night lights). The year
+// shown is kept on the section itself, so the offline viewer opens on it.
+export const yearOf = d => (d.grid.years.includes(d.year) ? d.year : d.grid.years.at(-1));
+export const classOf = (v, breaks) => breaks.reduce((n, b) => n + (v >= b), 0);
+export function cellsOf(d, year = yearOf(d)) {
+  const G = d.grid, vals = G.values[G.years.indexOf(year)], out = [];
+  vals.forEach((v, i) => { if (v != null) out.push({ x: G.x0_m + (i % G.w) * G.dx_m, y: G.y_top_m - Math.floor(i / G.w) * G.dy_m, w: G.dx_m, h: G.dy_m, c: classOf(v * G.scale, d.breaks) }); });
+  return out;                                            // x, y: the cell's north-west corner, app metres
+}
+// The classes on a W x H metre model that year, with their shares.
+export function setYear(d, year, W, H) {
+  d.year = year;
+  const by = new Map(), over = (a, b, n) => Math.max(0, Math.min(b, n) - Math.max(a, 0));
+  for (const k of cellsOf(d, year)) { const s = over(k.x, k.x + k.w, W) * over(k.y - k.h, k.y, H) / (W * H); if (s) by.set(k.c, (by.get(k.c) || 0) + s); }
+  d.classes = [...by].filter(([, s]) => s > 0.00005).sort((a, b) => a[0] - b[0]).map(([c, share]) => ({ c, share }));
+  return d;
+}
 const typeOf = (row, id) => row.types.find(t => t.id === id);
 export const onModel = row => row.types.reduce((n, t) => n + (row.sec.counts?.[t.id]?.on_model || 0), 0);
 export const rowCount = row => (row.kind === 'drape' ? (row.data.classes.length || row.data.image ? '' : ' (none here)') : ` (${onModel(row) || 'none'} on the model)`);
@@ -118,6 +135,7 @@ export function rowCaption(row) {
   const s = row.sec, head = `${row.name} (${row.label})`;
   const said = s.statement ? ` ${s.statement}` : '';
   if (row.data?.image) return `${head}: ${row.data.note}`;
+  if (row.data?.grid) { const L = s.lights, u = row.data.unit; return `${head}: the map shows ${yearOf(row.data)}. At the site, ${L.last.value} ${u} in ${L.last.year} (${L.first.value} in ${L.first.year}). ${L.brightest.value < row.data.breaks[0] ? `No square within ${km(L.brightest.within_m)} reaches ${row.data.breaks[0]}` : `Brightest within ${km(L.brightest.within_m)}, ${L.brightest.value} ${where(L.brightest)}`}. ${row.data.note}`; }
   if (row.kind === 'drape') return `${head}: ${row.data.classes.length ? `${row.data.classes.map(c => `${(row.classes || row.data.legend).find(x => x.c === c.c).name.split(':')[0]}, ${(c.share * 100).toFixed(c.share < 0.01 ? 1 : 0)}% of the model`).join('; ')}` : 'none on this model'}.${row.data.note ? ` ${row.data.note}` : ''}${said}${withinText(s.population)}`;
   const on = [...new Set([...row.areas.filter(a => a.clip?.length), ...row.points.filter(p => p.in_bbox)].map(a => a.name))];
   const many = on.length > 6;

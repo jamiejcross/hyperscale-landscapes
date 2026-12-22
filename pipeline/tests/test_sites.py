@@ -115,7 +115,7 @@ def test_every_site_has_a_source_and_a_sane_extent():
 def check_us_bundle(b: dict, sid: str):
     # the bundle's dev_only follows its site record; a public one has cleared the release gate
     rec = json.loads((DATA / f"{sid}.geojson").read_text())["properties"]
-    assert b["schema"].endswith(("@7", "@8", "@9")) and b["dev_only"] is bool(rec.get("dev_only")), sid
+    assert b["schema"].endswith(("@7", "@8", "@9", "@10")) and b["dev_only"] is bool(rec.get("dev_only")), sid
     assert set(b["water"]) == {"hydrography"}, sid
     assert set(b["pollution"]) == {"tri", "nei", "eia860"}, sid
     assert b["pollution"]["tri"]["evidence"] == "REPORTED" and b["pollution"]["nei"]["evidence"] == "INVENTORY"

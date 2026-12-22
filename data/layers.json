@@ -684,6 +684,66 @@
       "why_status": "draft, for JC review"
     },
     {
+      "id": "night-lights",
+      "section": "night_lights",
+      "group": "energy",
+      "name": "Night lights from space",
+      "label": "DATA",
+      "kind": "drape",
+      "print": false,
+      "drape": "lights",
+      "panel": "lights",
+      "classes": [
+        {
+          "c": 0,
+          "colour": "#08051d",
+          "name": "Under 0.5 (given as zero) nW/cm²/sr"
+        },
+        {
+          "c": 1,
+          "colour": "#2b0b57",
+          "name": "0.5 to 1 nW/cm²/sr"
+        },
+        {
+          "c": 2,
+          "colour": "#57106e",
+          "name": "1 to 2 nW/cm²/sr"
+        },
+        {
+          "c": 3,
+          "colour": "#88226a",
+          "name": "2 to 4 nW/cm²/sr"
+        },
+        {
+          "c": 4,
+          "colour": "#b63655",
+          "name": "4 to 8 nW/cm²/sr"
+        },
+        {
+          "c": 5,
+          "colour": "#dd513a",
+          "name": "8 to 16 nW/cm²/sr"
+        },
+        {
+          "c": 6,
+          "colour": "#f37819",
+          "name": "16 to 32 nW/cm²/sr"
+        },
+        {
+          "c": 7,
+          "colour": "#fcb019",
+          "name": "32 to 64 nW/cm²/sr"
+        },
+        {
+          "c": 8,
+          "colour": "#fcffa4",
+          "name": "64 and over nW/cm²/sr"
+        }
+      ],
+      "why": "How bright the land looked at night from a satellite, averaged over each year since 2012. It shows towns, industry, roads and existing data centres. Each square is one measurement of about 500 m, and light spreads into the squares around its source. Screen only.",
+      "why_status": "draft, for JC review"
+    },
+    {
       "id": "gigabit",
       "section": "connectivity",
       "group": "community",

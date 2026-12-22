@@ -319,6 +319,43 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | ilion-remington | none within 25 km | none within 25 km |
 | kenwood-albany | Unnamed data centre: 2.8 km NE | Verizon exchange: 8.3 km NE |
 
+## Night lights from space (DATA), all sites
+
+| Site | Classes on the model (share of its area) |
+|---|---|
+| blackdog | 0: 3.3%, 1: 71.9%, 2: 4.3%, 3: 9.4%, 4: 5.6%, 5: 5.6% |
+| killean-cowal | 0: 83.5%, 1: 16.5% |
+| south-gyle | 3: 3.2%, 4: 2.5%, 5: 8.2%, 6: 43.4%, 7: 37.8%, 8: 5.0% |
+| wester-hermiston | 1: 3.2%, 2: 6.2%, 3: 16.1%, 4: 22.6%, 5: 28.1%, 6: 14.5%, 7: 6.7%, 8: 2.4% |
+| chapelcross | 0: 25.8%, 1: 55.9%, 3: 6.4%, 4: 10.4%, 5: 1.6% |
+| hurlford | 1: 19.4%, 2: 18.3%, 3: 34.4%, 4: 16.5%, 5: 11.5% |
+| ochiltree | 0: 32.3%, 1: 67.7% |
+| westerhill | 3: 7.1%, 4: 41.8%, 5: 39.2%, 6: 11.8% |
+| cockenzie | 0: 9.5%, 1: 33.4%, 3: 2.9%, 4: 45.2%, 5: 9.0% |
+| dunbar | 0: 22.4%, 1: 50.6%, 3: 0.3%, 4: 13.8%, 5: 13.0% |
+| larbert | 1: 18.4%, 2: 2.7%, 3: 15.5%, 4: 6.4%, 5: 45.3%, 6: 11.7% |
+| auchtertool-cato | 1: 91.8%, 3: 6.2%, 4: 0.2%, 5: 1.9% |
+| greenock | 0: 8.9%, 1: 63.1%, 2: 7.1%, 3: 8.9%, 4: 12.1% |
+| hunterston | 0: 28.8%, 1: 46.8%, 2: 2.4%, 3: 2.4%, 4: 4.7%, 5: 2.4%, 6: 10.2%, 7: 2.4% |
+| irvine-i3 | 3: 8.0%, 4: 31.1%, 5: 32.2%, 6: 28.7% |
+| data-vita-fortis | 4: 4.0%, 5: 17.5%, 6: 46.0%, 7: 31.9%, 8: 0.6% |
+| data-vita-lancaster-road | 3: 13.5%, 4: 22.9%, 5: 14.3%, 6: 26.9%, 7: 22.4% |
+| data-vita-south-lanridge | 3: 15.6%, 4: 45.8%, 5: 23.4%, 6: 8.0%, 7: 7.2% |
+| drumshangie | 1: 32.3%, 2: 7.6%, 3: 42.7%, 4: 14.5%, 5: 2.9% |
+| newhouse | 3: 11.7%, 4: 36.0%, 5: 19.0%, 6: 18.5%, 7: 14.8% |
+| ravenscraig | 4: 4.9%, 5: 33.6%, 6: 39.9%, 7: 21.6% |
+| duns | 0: 100.0% |
+| coldstream | 0: 83.2%, 1: 16.8% |
+| clydebridge | 6: 24.2%, 7: 64.0%, 8: 11.8% |
+| haspielaw | 1: 13.2%, 2: 40.4%, 3: 28.4%, 4: 14.2%, 5: 3.7% |
+| plean | 0: 7.0%, 1: 71.8%, 3: 15.1%, 4: 6.0% |
+| freeport-west-calder | 1: 11.8%, 2: 29.1%, 3: 37.4%, 4: 17.7%, 5: 4.0% |
+| cayuga-lansing | 0: 64.8%, 1: 35.2% |
+| lysander | 1: 1.4%, 2: 63.0%, 3: 27.3%, 4: 8.3% |
+| tonawanda-coke | 4: 25.9%, 5: 27.4%, 6: 31.7%, 7: 15.1% |
+| ilion-remington | 3: 8.0%, 4: 16.1%, 5: 45.3%, 6: 30.6% |
+| kenwood-albany | 4: 6.0%, 5: 13.4%, 6: 44.5%, 7: 36.1% |
+
 ## Gigabit-capable broadband (REPORTED), Scotland
 
 | Site | Classes on the model (share of its area) |
@@ -389,6 +426,46 @@ In brackets: the areas wholly inside, and every area touched.
 | tonawanda-coke | 380 (0 to 2,821) | 2,022 (0 to 6,760) | 59,020 (42,130 to 78,039) | Census tract 84, Erie County: designated (Version 1.0, superseded) |
 | ilion-remington | 3,520 (0 to 8,360) | 8,054 (5,576 to 12,752) | 22,496 (16,990 to 30,362) | Census tract 104, Herkimer County: designated (Version 1.0, superseded) |
 | kenwood-albany | 1,827 (0 to 8,412) | 14,028 (7,847 to 27,404) | 95,219 (77,717 to 118,821) | Census tract 26, Albany County: designated (Version 1.0, superseded) |
+
+## Night lights at each site (DATA), nW/cm²/sr
+
+The average of the squares the application boundary touches, or the one square that holds the site's pin.
+Values under 0.5 are given as zero in the source, so no change is worked out from one.
+
+| Site | Squares | First year | Latest year | Change | Brightest within 5 km |
+|---|---|---|---|---|---|
+| blackdog | 1 | 0.7 (2012) | 0.7 (2025) | +0% | 37.6, 4.5 km SSW |
+| killean-cowal | 1 | 0.0 (2012) | 0.0 (2025) | not given | 8.7, 4.7 km SSW |
+| south-gyle | 3 | 73.5 (2012) | 43.2 (2025) | -41% | 184.3, 4.4 km E |
+| wester-hermiston | 1 | 10.8 (2012) | 7.4 (2025) | -31% | 84.4, 4.0 km NNW |
+| chapelcross | 13 | 2.1 (2012) | 1.6 (2025) | -24% | 10.7, 5.0 km SSW |
+| hurlford | 1 | 4.9 (2012) | 2.7 (2025) | -45% | 33.8, 4.5 km WNW |
+| ochiltree | 1 | 0.7 (2012) | 0.6 (2025) | -14% | 7.6, 3.9 km SW |
+| westerhill | 9 | 6.6 (2012) | 9.4 (2025) | +42% | 39.7, 4.4 km SW |
+| cockenzie | 1 | 15.4 (2012) | 5.9 (2025) | -62% | 18.7, 2.8 km SSE |
+| dunbar | 1 | 0.0 (2012) | 0.0 (2025) | not given | 18.9, 3.2 km ESE |
+| larbert | 6 | 15.7 (2012) | 9.7 (2025) | -38% | 41.3, 4.9 km SE |
+| auchtertool-cato | 13 | 1.0 (2012) | 0.8 (2025) | -20% | 80.5, 2.4 km WSW |
+| greenock | 10 | 10.5 (2012) | 2.5 (2025) | -76% | 46.6, 4.9 km ENE |
+| hunterston | 1 | 0.0 (2012) | 0.0 (2025) | not given | 33.3, 1.3 km W |
+| irvine-i3 | 1 | 21.2 (2012) | 16.8 (2025) | -21% | 40.7, 3.0 km WNW |
+| data-vita-fortis | 1 | 27.2 (2012) | 26.4 (2025) | -3% | 84.8, 2.3 km WSW |
+| data-vita-lancaster-road | 1 | 21.1 (2012) | 35.0 (2025) | +66% | 84.8, 3.3 km WSW |
+| data-vita-south-lanridge | 1 | 3.5 (2012) | 5.7 (2025) | +63% | 84.8, 4.5 km W |
+| drumshangie | 1 | 0.9 (2012) | 0.8 (2025) | -11% | 40.5, 3.7 km SW |
+| newhouse | 1 | 8.4 (2012) | 8.8 (2025) | +5% | 84.8, 4.0 km W |
+| ravenscraig | 16 | 16.6 (2012) | 12.1 (2025) | -27% | 84.8, 4.7 km NNW |
+| duns | 72 | 0.0 (2012) | 0.0 (2025) | not given | none reaches 0.5 |
+| coldstream | 14 | 0.3 (2012) | 0.2 (2025) | not given | 1.0, 1.7 km SSW |
+| clydebridge | 1 | 41.7 (2012) | 29.4 (2025) | -29% | 183.8, 2.2 km NW |
+| haspielaw | 1 | 2.0 (2012) | 2.0 (2025) | +0% | 44.4, 4.7 km NNE |
+| plean | 1 | 0.7 (2012) | 0.9 (2025) | +29% | 29.9, 2.9 km NNE |
+| freeport-west-calder | 1 | 2.7 (2012) | 1.7 (2025) | -37% | 50.8, 4.6 km N |
+| cayuga-lansing | 1 | 8.5 (2012) | 0.9 (2025) | -89% | 2.1, 4.2 km NE |
+| lysander | 1 | 0.9 (2012) | 1.4 (2025) | +56% | 43.5, 3.8 km ESE |
+| tonawanda-coke | 1 | 18.5 (2012) | 12.9 (2025) | -30% | 80.8, 4.9 km SE |
+| ilion-remington | 1 | 85.6 (2012) | 29.4 (2025) | -66% | 44.2, 4.2 km ENE |
+| kenwood-albany | 1 | 24.0 (2012) | 29.5 (2025) | +23% | 182.3, 3.1 km NNE |
 
 ## Connection queue within 15 km (REPORTED)
 

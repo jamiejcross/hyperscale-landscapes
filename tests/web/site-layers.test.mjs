@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import zlib from 'node:zlib';
-import { siteAttribution, siteCaption, siteCard, siteLabels, siteLegend, sitePinLayers, siteRows, siteSections, nearestHTML, km } from '../../web/js/scene/site-layers-math.js';
+import { cellsOf, classOf, setYear, siteAttribution, siteCaption, siteCard, siteLabels, siteLegend, sitePinLayers, siteRows, siteSections, nearestHTML, km } from '../../web/js/scene/site-layers-math.js';
 import { parseView, viewSearch } from '../../web/js/urlstate.js';
 import { PANELS } from '../../web/js/scene/site-layers-panels.js';
 import { embedImages } from '../../web/js/data/sections.js';
@@ -55,4 +55,22 @@ test('the historic map row names its sheets, and its picture is packed for the o
   const asked = [], out = await embedImages(siteSections(b), async u => { asked.push(u); return 'data:x'; });
   assert.deepEqual(asked, ['data/sites/tonawanda-coke.historic.usgs.jpg']); assert.equal(out.historic_maps.drapes.usgs.image.data, 'data:x');
   assert.equal(b.historic_maps.drapes.usgs.image.data, undefined);
+});
+test('night lights: square cells, one set of values a year, classes and shares for the year shown', () => {
+  const note = 'light spreads', d = { unit: 'nW', breaks: [0.5, 1, 2], note, grid: { w: 2, h: 2, x0_m: -50, y_top_m: 100, dx_m: 100, dy_m: 50, years: [2012, 2025], scale: 0.1, values: [[0, 7, null, 30], [7, 7, 7, 7]] } };
+  assert.deepEqual([classOf(0, d.breaks), classOf(0.5, d.breaks), classOf(9, d.breaks)], [0, 1, 3]);
+  assert.deepEqual(cellsOf(d, 2012).map(k => [k.x, k.y, k.c]), [[-50, 100, 0], [50, 100, 1], [50, 50, 3]]);      // (a missing value is not drawn)
+  assert.deepEqual(setYear(d, 2012, 100, 100).classes, [{ c: 0, share: 0.25 }, { c: 1, share: 0.25 }, { c: 3, share: 0.25 }]);
+  assert.deepEqual(setYear(d, 2025, 100, 100).classes, [{ c: 1, share: 1 }]); assert.equal(d.year, 2025);
+  const lights = { cells: 1, first: { year: 2012, value: 0 }, last: { year: 2025, value: 0.7 }, change_pct: null, brightest: { value: 3, m: 1200, bearing: 90, within_m: 5000 } };
+  const row = siteRows({ night_lights: { drapes: { lights: d }, lights, nearest: {}, attribution: { lights: 'NASA' } } }, reg)[0];
+  assert.equal(row.id, 'night-lights'); assert.equal(siteLegend(row).length, 1);
+  assert.match(siteCaption([row], new Set([row.id])), /the map shows 2025\. At the site, 0\.7 nW in 2025 \(0 in 2012\)\. Brightest within 5 km, 3 1\.2 km E\. light spreads/);
+  const html = PANELS.lights(row); assert.match(html, /under 0\.5/); assert.match(html, /not given: too dim/);
+  assert.deepEqual(siteAttribution([row], new Set([row.id])), ['NASA']);
+});
+test('night lights in the bundles: every site has them, and a dark one says so', () => {
+  const duns = rowsOf('duns').find(r => r.id === 'night-lights');
+  assert.match(siteCaption([duns], new Set([duns.id])), /No square within 5 km reaches 0\.5/); assert.match(PANELS.lights(duns), /No square within 5 km reached 0\.5 in 2025/);
+  assert.match(PANELS.lights(rowsOf('kenwood-albany').find(r => r.id === 'night-lights')), /\+23%/);
 });

@@ -2,7 +2,7 @@
 // offline viewer): a tick box, then, while it is on, its legend, any opacity
 // slider and the table of nearest places. All off by default. A class drape
 // switches off any other drape (surface water, emissions, another site layer).
-import { nearestHTML, rowCount, siteLegend, siteLegendHTML, swatchCSS } from './site-layers-math.js';
+import { nearestHTML, rowCount, setYear, siteLegend, siteLegendHTML, swatchCSS, yearOf } from './site-layers-math.js';
 import { panelHTML } from './site-layers-panels.js';
 
 export function mountSiteLayers(ul, scene, rows, { grid, heights, shown = [], opacity = {}, whyButton, whyBox, text, onChange = () => {} }) {
@@ -12,11 +12,13 @@ export function mountSiteLayers(ul, scene, rows, { grid, heights, shown = [], op
   for (const row of rows) {
     const li = document.createElement('li'), on = scene.siteShown.has(row.id), drape = row.kind === 'drape';
     li.dataset.group = row.group;
+    const G = row.data?.grid;
+    if (G) setYear(row.data, yearOf(row.data), grid.Wmm / grid.mmPerM, grid.Hmm / grid.mmPerM);
     const image = row.data?.image, first = !drape ? null : image ? [{ colour: '#cbb994' }] : row.classes || row.data.legend;
     const swatch = drape ? `background:linear-gradient(90deg,${first.map((c, i) => `${c.colour} ${i / first.length * 100}% ${(i + 1) / first.length * 100}%`).join(',')})` : swatchCSS({ colour: row.types[0].colour, hatch: row.types[0].pins ? null : row.types[0].hatch });
     const op = scene.siteOpacity?.[row.id];
     li.innerHTML = `<label class="check"><input type="checkbox"${on ? ' checked' : ''} data-site-layer="${row.id}"${drape ? ' data-drape' : ''}><span class="swatch" style="${swatch}"></span>${row.name}${rowCount(row)}${whyButton(text('preview.why'))}</label>
-      <div class="site-detail"${on ? '' : ' hidden'}>${siteLegendHTML(row)}
+      <div class="site-detail"${on ? '' : ' hidden'}>${G ? `<label class="range">Year<input type="range" min="0" max="${G.years.length - 1}" step="1" value="${G.years.indexOf(yearOf(row.data))}" aria-valuetext="${yearOf(row.data)}" data-site-year><output>${yearOf(row.data)}</output></label>` : ''}<div data-site-legend>${siteLegendHTML(row)}</div>
         ${drape && (image || row.data.classes.length) ? `<label class="range">Opacity<input type="range" min="0.2" max="1" step="0.05" value="${op}" data-site-opacity><output>${Math.round(op * 100)}%</output></label>` : ''}
         ${panelHTML(row)}${drape ? '' : nearestHTML(row)}</div>
       ${whyBox(`<p>${row.why}</p><p class="hint">${row.label}. Retrieved ${row.sec.fetched}.${row.sec.caveat && !drape ? ` ${row.sec.caveat}` : ''}</p>`)}`;
@@ -27,6 +29,15 @@ export function mountSiteLayers(ul, scene, rows, { grid, heights, shown = [], op
     ul.append(li);
     const box = li.querySelector('[data-site-layer]'), det = li.querySelector('.site-detail');
     box.onchange = () => { det.hidden = !box.checked; if (box.checked && drape) clearOthers(box); scene.showSiteLayer(row.id, box.checked); onChange(); };
+    const yr = li.querySelector('[data-site-year]');
+    if (yr) {
+      yr.oninput = () => {
+        const y = G.years[+yr.value]; yr.nextElementSibling.textContent = y; yr.setAttribute('aria-valuetext', y);
+        setYear(row.data, y, grid.Wmm / grid.mmPerM, grid.Hmm / grid.mmPerM);
+        li.querySelector('[data-site-legend]').innerHTML = siteLegendHTML(row); li.dataset.legend = JSON.stringify(siteLegend(row)); scene.repaintSites();
+      };
+      yr.onchange = () => onChange();
+    }
     const o = li.querySelector('[data-site-opacity]');
     if (o) { o.oninput = () => { scene.setSiteOpacity(row.id, +o.value); o.nextElementSibling.textContent = `${Math.round(o.value * 100)}%`; }; o.onchange = () => onChange(); }
   }

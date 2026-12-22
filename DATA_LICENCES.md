@@ -246,7 +246,7 @@ until each licence has been confirmed.
 - TeleGeography submarine cables: the map pictures are CC BY-SA 4.0, but the data is sold under an annual licence
 - FCC Broadband Data Collection: refused scripted requests; the location fabric is licensed to CostQuest
 - National Library of Scotland maps through MapTiler: MapTiler's terms do not allow a baked copy. Needs written permission from the library
-- VIIRS night lights: NASA's Black Marble (CC0) needs an Earthdata login; the World Bank's open copy has conflicting licence statements
+- VIIRS night lights from EOG (paid for scripted use since June 2026) and the World Bank's open copy (conflicting licence statements). NASA's Black Marble is used instead: see "Site layers" below
 - SSEN and New York utilities' hosting capacity maps: no licence to reuse is stated
 
 ## Site layers (seven-layers brief, Dec 2026)
@@ -278,6 +278,7 @@ Screen and artefact only; the print never reads them. Each request's URL, layer,
 | NYISO Interconnection Queue workbook | connection queue, New York (REPORTED) | © NYISO: facts only (JC, 3 Dec 2026) | "facts from the NYISO Interconnection Queue workbook, 11 December 2026" | checked 21 Dec 2026; the workbook is not redistributed |
 | Ofcom: Connected Nations 2026, output areas and local authorities | gigabit-capable drape (REPORTED) | Open Government Licence, version not stated | "Contains Ofcom data (Connected Nations 2026), Open Government Licence" | **to verify** (version and wording) |
 | National Records of Scotland: 2022 output area boundaries | the areas of that drape | Open Government Licence v3.0 | "Copyright National Records of Scotland, contains Ordnance Survey data © Crown copyright and database right 2026" | wording **to verify** |
+| NASA Black Marble VNP46A4 v002, 2012 to 2025 | night lights | CC0 1.0 | "NASA Black Marble VNP46A4 v002, NASA LAADS DAAC, doi:10.5067/VIIRS/VNP46A4.002" | checked 21 Dec 2026. Credit is asked for, not required. Downloading needs a free Earthdata token, read from `EARTHDATA_TOKEN` by the pipeline only |
 | USGS Historical Topographic Map Collection | earliest map, New York | US Government work; no use constraints stated | "U.S. Geological Survey, Historical Topographic Map Collection" | checked 21 Dec 2026 |
 
 Never requested: NatureScot sensitive species, New York Natural Heritage Program rare species, New York SHPO archaeological

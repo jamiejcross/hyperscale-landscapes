@@ -57,7 +57,7 @@ Work noted for later, not yet planned or approved. Site-record checks are in
 
 ## Site layers (from docs/claude-code-prompt-seven-layers.md, Dec 2026)
 
-- Night lights (VIIRS): needs an `EARTHDATA_TOKEN` from a free NASA account
+- Night lights: add each new year when NASA publishes it (about March). Needs an `EARTHDATA_TOKEN` from a free NASA account, which lasts 60 days
 - Scottish historic maps: needs the National Library of Scotland's written permission, and the British Library's for Roy
 - Community council areas beyond North Ayrshire: needs the Improvement Service's file from Spatial Hub
 - SIMD: replace 2020v2 when the next edition is published (due 28 January 2027)

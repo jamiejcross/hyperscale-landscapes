@@ -8,7 +8,7 @@ import { heightSampler } from './props-math.js';
 import { anchorPoint, ringsMm, splitEdgeRuns } from './water-supply-math.js';
 import { createFloatingLabels, edgeArrow } from './floating-labels.js';
 import { createRecordPins } from './record-pins.js';
-import { nearestEdges, siteLabels, sitePinLayers } from './site-layers-math.js';
+import { cellsOf, nearestEdges, siteLabels, sitePinLayers, yearOf } from './site-layers-math.js';
 
 export const SITE_STYLE = { line: 3.4, dash: [9, 6], hatch: 17, hatchWidth: 1.8, hatchAlpha: 0.7, arrow: 22, drapeOpacity: 0.7 };   // px on a 1024 px drape
 
@@ -16,9 +16,11 @@ export function createSiteLayers({ rows, grid, heights, terrain, ink = '#221d18'
   const mmPerM = grid.mmPerM, zAt = heightSampler(grid, heights);
   const group = new THREE.Group(); group.name = 'site-layers';
   const shown = new Set(), byId = Object.fromEntries(rows.map(r => [r.id, r])), opacity = {};
-  const outlines = {}, drapes = {}, pictures = {};
+  const outlines = {}, drapes = {}, pictures = {}, cells = {};
   for (const row of rows) {
-    if (row.data?.image) { drapes[row.id] = []; pictures[row.id] = { rec: row.data.image, img: null }; opacity[row.id] = row.opacity ?? SITE_STYLE.drapeOpacity; } else if (row.kind === 'drape') {
+    if (row.data?.image) { drapes[row.id] = []; pictures[row.id] = { rec: row.data.image, img: null }; opacity[row.id] = row.opacity ?? SITE_STYLE.drapeOpacity; } else if (row.data?.grid) {      // measured cells, drawn as the squares they are
+      drapes[row.id] = []; cells[row.id] = { data: row.data, colour: Object.fromEntries(row.classes.map(c => [c.c, c.colour])) }; opacity[row.id] = SITE_STYLE.drapeOpacity;
+    } else if (row.kind === 'drape') {
       const colour = Object.fromEntries((row.classes || row.data.legend).map(c => [c.c, c.colour]));
       drapes[row.id] = row.data.classes.map(c => ({ colour: colour[c.c], parts: ringsMm(c, mmPerM) }));
       opacity[row.id] = SITE_STYLE.drapeOpacity;
@@ -57,6 +59,10 @@ export function createSiteLayers({ rows, grid, heights, terrain, ink = '#221d18'
       g.save(); g.globalAlpha = opacity[id];
       const p = pictures[id];
       if (p?.img) { const [x0, y0, x1, y1] = p.rec.app.map(v => v * mmPerM); g.drawImage(p.img, X(x0), Y(y1), X(x1) - X(x0), Y(y0) - Y(y1)); }
+      if (cells[id]) for (const k of cellsOf(cells[id].data)) {     // whole pixels, so neighbours neither overlap nor part
+        const x0 = Math.round(X(k.x * mmPerM)), x1 = Math.round(X((k.x + k.w) * mmPerM)), y0 = Math.round(Y(k.y * mmPerM)), y1 = Math.round(Y((k.y - k.h) * mmPerM));
+        g.fillStyle = cells[id].colour[k.c]; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+      }
       for (const { colour, parts } of drapes[id]) for (const part of parts) { trace(g, part, X, Y); g.fillStyle = colour; g.fill('evenodd'); }
       g.restore();
     }
@@ -114,7 +120,7 @@ export function createSiteLayers({ rows, grid, heights, terrain, ink = '#221d18'
   return { group, paintUnder, paintOver, setRow, clearDrape, layout: labels.layout,
     isDrape: id => !!drapes[id], get drapeOn() { return Object.keys(drapes).some(id => shown.has(id)); },
     setOpacity(id, v) { if (id in opacity) opacity[id] = Math.min(1, Math.max(0.1, +v)); }, opacity,
-    shown: () => new Set(shown), key: () => [...shown].sort().map(id => [id, opacity[id], !!pictures[id]?.img]),
+    shown: () => new Set(shown), key: () => [...shown].sort().map(id => [id, opacity[id], !!pictures[id]?.img, cells[id] ? yearOf(cells[id].data) : null]),
     pinsShown: () => !!pins && pins.shown().size > 0, pick: r => pins?.pick(r) || null,
     dispose() { gone = true; labels.dispose(); pins?.dispose(); group.removeFromParent(); } };
 }

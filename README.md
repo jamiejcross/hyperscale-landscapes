@@ -86,7 +86,8 @@ code, so edits show on the next reload.
 **Context layers.** The layer list can also show what is on and around a site:
 protected nature and heritage, who lives nearby and how deprived the area is,
 substations and the queue for grid connections, data centres and telephone
-exchanges, and broadband. For New York sites it includes the earliest
+exchanges, broadband, and night lights seen from space each year since 2012.
+For New York sites it includes the earliest
 government survey map. Each layer gives its source, its date and the nearest
 place of each kind, or says there is none. They are for the screen only and
 are never printed. [What was found at each site](docs/site-layers.md).

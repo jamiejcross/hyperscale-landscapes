@@ -327,9 +327,12 @@ FEMA flood zones (unreachable here), surficial geology (ScienceBase 403).
 - **One form for all.** Every layer is a bundle section of one shape (`providers/site_layers.py`, bundles @9), listed in
   `data/layers.json` under `site_layers` and drawn by one web module. Screen only; print files are byte-identical. All off by default.
 - **Built.** Nature and heritage; people, deprivation and councils; substations and connection queues; data centres, exchanges and
-  broadband; the earliest US Geological Survey map (New York).
-- **Not built.** Night lights: NASA's Black Marble needs a free Earthdata login, and the open alternative has conflicting licence
-  statements. Scottish historic maps: MapTiler's terms do not allow a baked copy, so the National Library of Scotland must agree first.
+  broadband; night lights; the earliest US Geological Survey map (New York).
+- **Not built.** Scottish historic maps: MapTiler's terms do not allow a baked copy, so the National Library of Scotland must agree
+  first.
+- **Night lights (22 Dec 2026).** NASA Black Marble annual composites, 2012 to 2025, drawn as the squares they are, with a year
+  slider. Each bundle holds the squares over the model and 1,600 m round it. Class breaks double from 0.5 to 64 (ASSUMED). No
+  percentage change is given where the first year is under 0.5, the product's own threshold.
 - **Grid.** Queue entries are placed by the name of their connection point, so counts are minimums. In New York the entry's county
   must match too. Withdrawn projects are dropped. Demand and generation are never added. No spare capacity (headroom) is shown,
   because no figure is openly licensed. The Scottish registers list no large demand, and the panel says so.
