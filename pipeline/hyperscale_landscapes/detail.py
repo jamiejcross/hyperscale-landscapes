@@ -21,6 +21,7 @@ Size
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -85,9 +86,15 @@ def spec_box(bb: dict, spec: dict) -> dict:
 
 
 def fetch_grid(bb: dict, spec: dict, cache_dir: Path = DEFAULT_CACHE) -> tuple[np.ndarray, dict]:
-    """Survey heights on the ring's grid (each cell the mean of four samples), and where they came from."""
+    """Survey heights on the ring's grid (each cell the mean of four samples), and where they came from.
+    The finished grid is cached: it is a tenth of the size of the survey raster it is read from."""
     b = spec_box(bb, spec)
-    r = elev_provider.fetch(BBox(b["min_lat"], b["max_lat"], b["min_lon"], b["max_lon"]), cache_dir, prefer="survey")
+    key = json.dumps([bb, spec], sort_keys=True)
+    f = Path(cache_dir) / "detail_grid" / f"{hashlib.sha256(key.encode()).hexdigest()[:20]}.npz"
+    if f.exists():
+        with np.load(f) as d:
+            return d["z"].astype(np.float64), json.loads(str(d["meta"]))
+    r = elev_provider.fetch(BBox(b["min_lat"], b["max_lat"], b["min_lon"], b["max_lon"]), cache_dir, prefer="survey", sea_ok=True)
     sample = raster_sampler(r.data["elev"].astype(np.float64), r.data["extent"])
     to_ll, _, _ = projection(bb)
     z = np.zeros((spec["h"], spec["w"]))
@@ -101,8 +108,13 @@ def fetch_grid(bb: dict, spec: dict, cache_dir: Path = DEFAULT_CACHE) -> tuple[n
     if gap and gap_src:
         attribution += (f"; {100 * gap:.1f}% of the area, with no LiDAR survey, from "
                         + lookup_source(gap_src)["attribution"].removeprefix("Elevation: "))
-    return z, {"source": r.source, "programmes": r.metadata.get("programmes"), "gap_fraction": gap, "gap_fill_source": gap_src,
+    meta = {"source": r.source, "programmes": r.metadata.get("programmes"), "gap_fraction": gap, "gap_fill_source": gap_src,
                "gap_area": "the widest ring, with the model", "attribution": attribution}
+    f.parent.mkdir(parents=True, exist_ok=True)
+    part = f.with_suffix(".part.npz")
+    np.savez_compressed(part, z=z.astype(np.float32), meta=json.dumps(meta))
+    part.replace(f)
+    return z.astype(np.float32).astype(np.float64), meta
 
 
 def hollow(z: np.ndarray, r0: int, r1: int, c0: int, c1: int) -> np.ndarray:

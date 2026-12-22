@@ -213,3 +213,38 @@ def test_a_bundle_with_and_without_a_ring_fits_the_schema():
         jsonschema.validate(b, schema)
         with pytest.raises(jsonschema.ValidationError):
             jsonschema.validate({**b, "detail": {**b["detail"], "pad_m": 3500}}, schema)
+
+
+@pytest.mark.parametrize("filled, ok", [(0.0, True), (20.0, False)])
+def test_a_coastal_ring_is_judged_on_its_land(tmp_path, monkeypatch, filled, ok):
+    """Under half surveyed: fine where the rest is sea, refused where it is land. The model's own rule is unchanged."""
+    from hyperscale_landscapes.providers import BBox, elevation as E
+    z = np.full((10, 10), np.nan)
+    z[:, :4] = 5.0
+    monkeypatch.setattr(E, "_fetch_scottish_lidar", lambda *a, **k: (z.copy(), {}, ["phase-1"]))
+    monkeypatch.setattr(E, "_fill_gaps", lambda e, *a, **k: (np.where(np.isnan(e), filled, e), 0.6, "copernicus-30m"))
+    bb = BBox(57.2, 57.25, -2.1, -2.0)
+    if ok:
+        assert E.fetch(bb, tmp_path, prefer="lidar", sea_ok=True, force=True).metadata["gap_fraction"] == 0.6
+    else:
+        with pytest.raises(RuntimeError, match="40% of the land"):
+            E.fetch(bb, tmp_path, prefer="lidar", sea_ok=True, force=True)
+    with pytest.raises(RuntimeError, match="40% of the area"):
+        E.fetch(bb, tmp_path, prefer="lidar", force=True)
+
+
+def test_sites_near_the_border_still_get_the_scottish_survey(tmp_path, monkeypatch):
+    """Chapelcross is south of the rough line for Scotland; its model and its ring both use the survey."""
+    from hyperscale_landscapes.providers import BBox, elevation as E
+    boxes = []
+
+    def fake(bbox, *a, **k):
+        boxes.append(bbox.min_lat)
+        raise RuntimeError("stop")
+    monkeypatch.setattr(E, "_fetch_scottish_lidar", fake)
+    bb = {"min_lat": 55.01395, "max_lat": 55.02833, "min_lon": -3.25206, "max_lon": -3.20193}
+    with pytest.raises(RuntimeError, match="stop"):
+        E.fetch(BBox(**bb), tmp_path, prefer="survey")
+    with pytest.raises(RuntimeError, match="stop"):
+        D.fetch_grid(bb, D.grid_spec(3200, 1600, 800, 400, 3000), tmp_path)
+    assert boxes[0] == 55.01395 and boxes[1] < 55

@@ -481,7 +481,10 @@ def fetch(bbox: BBox, cache_dir: Path = DEFAULT_CACHE, **kwargs) -> ProviderResu
     if prefer_key in ("auto", "survey"):
         # "survey": the region's own survey DEM, whatever it is (bake.lidar_grid)
         from .. import regions
-        first = regions.for_bbox(bbox).elevation[0]
+        region = regions.for_bbox(bbox)
+        first = region.elevation[0]
+        if prefer_key == "survey" and region.code == "GB":
+            first = "lidar"            # south of the rough line for Scotland (Chapelcross, 55.02 N): the surveys themselves decide
         if prefer_key == "survey" and first not in ("usgs3dep", "lidar"):
             raise RuntimeError("no survey DEM for this region")
         if first == "usgs3dep" or prefer_key == "survey":
@@ -538,9 +541,14 @@ def fetch(bbox: BBox, cache_dir: Path = DEFAULT_CACHE, **kwargs) -> ProviderResu
     if prefer == "lidar" or (prefer == "auto" and _is_scotland_bbox(bbox)):
         try:
             elev, extent, programmes = _fetch_scottish_lidar(bbox, cache, force=bool(kwargs.get("force")))
-            if np.isnan(elev).mean() > 0.5:
-                raise RuntimeError(f"surveys cover only {100 * (1 - np.isnan(elev).mean()):.0f}% of the area")
+            bare = np.isnan(elev)
+            if bare.mean() > 0.5 and not kwargs.get("sea_ok"):
+                raise RuntimeError(f"surveys cover only {100 * (1 - bare.mean()):.0f}% of the area")
             elev, gap, gap_src = _fill_gaps(elev, bbox, cache)
+            if gap > 0.5:              # sea_ok (the detail ring): no survey is expected over the sea
+                land = float((~bare).sum() / max(1, (~bare | (elev > 1.0)).sum()))
+                if land < 0.5:
+                    raise RuntimeError(f"surveys cover only {100 * land:.0f}% of the land in the area")
             source = "scottish-lidar-" + "+".join(programmes)
             meta_extra = {"resolution_m": 2.0, "programmes": programmes,
                           "gap_fraction": round(gap, 4), "gap_fill_source": gap_src}
