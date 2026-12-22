@@ -50,6 +50,13 @@ optional section of its own and all of one form (providers/site_layers.py),
 screen and artefact only: ``nature`` and ``heritage`` (designations round the
 site, with the nearest of each type).
 
+Schema @10 (22 Dec 2026, detail-ring brief) adds ``detail``: 4 m survey LiDAR
+and the full web map query in a ring of up to 3 km round the model (detail.py),
+screen only. The ``context`` section then reaches at least 1,200 m past the
+ring and records the width drawn with the ring off (``pad_plain_m``), the
+offset that meets the ring (``offset_ring_m``) and the water outlines the
+print was made with (``osm.outlines``).
+
     python -m hyperscale_landscapes.bake auchtertool-cato
     python -m hyperscale_landscapes.bake --reuse auchtertool-cato     # keep the bundle's OSM and elevation
     python -m hyperscale_landscapes.bake --context auchtertool-cato   # add or refresh only the context section
@@ -61,6 +68,8 @@ site, with the nearest of each type).
     python -m hyperscale_landscapes.eyelevel auchtertool-cato         # the eye-level companion file
     python -m hyperscale_landscapes.bake --layers auchtertool-cato    # add or refresh only the site layers
     python -m hyperscale_landscapes.bake --layers=nature,heritage auchtertool-cato   # only those named
+    python -m hyperscale_landscapes.bake --detail auchtertool-cato    # add or refresh only the detail ring, and the context that moves out with it
+    python -m hyperscale_landscapes.bake --detail --detail-pad=1500 auchtertool-cato   # the same, at a width in metres
 """
 from __future__ import annotations
 
@@ -84,7 +93,8 @@ TERRARIUM = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}
 ZOOM = 14
 MAX_BUNDLE_BYTES = 5_000_000
 LIDAR_RES_M = 4.0
-SCHEMA = "hyperscale-landscapes/site-bundle@9"
+CONTEXT_ROOM_BYTES = 350_000       # kept for the context section when the detail ring is fitted
+SCHEMA = "hyperscale-landscapes/site-bundle@10"
 M_PER_DEG_LAT = 111_320.0          # as web/js/geo.js
 # One tree: x, y (uint16, from the bbox SW corner, in TREE_XY_UNIT), h (uint16 dm),
 # archetype (uint8), source (uint8), crown radius (uint8 dm, capped at 25.5 m).
@@ -178,18 +188,16 @@ def region_of(site: dict, site_id: str | None):
 
 def add_sections(bundle: dict, site: dict, site_id: str | None) -> dict:
     """The screen sections (@3–@6): props, subsurface, context, water and
-    pollution. `site` needs only properties.model_bbox (an area that is not a
+    pollution, and for a curated site the detail ring (@10). `site` needs only properties.model_bbox (an area that is not a
     curated site passes site_id None). A US site takes its own path (@7)."""
-    from .context import context_section
     if region_of(site, site_id).code == "US-NY":
         return add_us_sections(bundle, site, site_id)
     bb = bundle["bbox"]
     bundle["props"] = props_section(site_id, site, bb, bundle["osm"]["elements"])
     bundle["subsurface"] = subsurface_section(site, bb)
-    bundle["context"] = context_section(site, bundle)
     bundle["water"] = water_section(site)
     bundle["pollution"] = pollution_section(site)
-    return bundle
+    return add_ring(bundle, site, site_id) if site_id else add_context(bundle, site)
 
 
 # ---------------------------------------------------------------- @7: New York
@@ -223,7 +231,6 @@ def add_us_sections(bundle: dict, site: dict, site_id: str | None) -> dict:
     """
     import base64 as b64
     from . import indigenous
-    from .context import context_section
     from .providers import eia860, naip, nei, nlcd, tri, usgs_hydro
     bb, props = bundle["bbox"], site["properties"]
     # A public US site (not dev_only) needs the release gate clear for it
@@ -245,7 +252,6 @@ def add_us_sections(bundle: dict, site: dict, site_id: str | None) -> dict:
     bundle["dev_only"] = bool(props.get("dev_only"))
     bundle["props"] = props_section(site_id, site, bb, bundle["osm"]["elements"])
     bundle["subsurface"] = us_subsurface_section(bb)
-    bundle["context"] = context_section(site, bundle)
     bundle["water"] = {"hydrography": usgs_hydro.fetch(bb)}
     bundle["pollution"] = {"tri": tri.fetch(bb), "nei": nei.fetch(props), "eia860": eia860.fetch(bb)}
     bundle["landcover"] = nlcd.fetch(bb)
@@ -257,7 +263,74 @@ def add_us_sections(bundle: dict, site: dict, site_id: str | None) -> dict:
     bundle["environment"] = environment_section(bb)
     bundle["not_baked"] = {"flood": "FEMA NFHL unreachable from this network (held)",
                            "not_yet_wired": list(UNVERIFIED_US)}
+    return add_ring(bundle, site, site_id) if site_id else add_context(bundle, site)
+
+
+# ---------------------------------------------------------------- @10: the detail ring
+
+def add_context(bundle: dict, site: dict) -> dict:
+    from .context import context_section
+    bundle["context"] = context_section(site, bundle)
     return bundle
+
+
+def add_ring(bundle: dict, site: dict, site_id: str | None, pad_m: float | None = None) -> dict:
+    """The detail ring (detail.py) and the context apron, which moves out with
+    it. The ring's budget leaves room for the apron at the widest ring."""
+    from .detail import detail_section, gz_size
+    bundle["schema"] = SCHEMA
+    rest = {k: v for k, v in bundle.items() if k not in ("detail", "context")}
+    room = gz_size(rest) + CONTEXT_ROOM_BYTES
+    sec = detail_section(site, rest, room, site_id, pad_m, log=lambda m: print(f"{site_id}{m}", file=sys.stderr, flush=True))
+    bundle.pop("detail", None)
+    if sec:
+        bundle["detail"] = sec
+    held = model_outlines(bundle)
+    add_context(bundle, site)
+    if held:
+        bundle["context"]["osm"]["outlines"] = held
+    return bundle
+
+
+def model_outlines(bundle: dict) -> list:
+    """The print completes water cut by the model's box from the context's
+    outlines (overpass.js ``whole``). The wider context has other, longer ones,
+    so those the print was made with are kept beside it."""
+    old = (bundle.get("context") or {}).get("osm") or {}
+    if "outlines" in old:
+        return old["outlines"]
+    cut = lambda e: any(p is None for g in [e.get("geometry")] + [m.get("geometry") for m in e.get("members") or []] for p in g or [])
+    ids = {(e["type"], e["id"]) for e in bundle.get("osm", {}).get("elements", [])
+           if ((e.get("tags") or {}).get("natural") == "water" or (e.get("tags") or {}).get("water")) and cut(e)}
+    return [e for e in old.get("elements", []) if (e["type"], e["id"]) in ids]
+
+
+def bake_detail(site_id: str, pad_m: float | None = None) -> dict:
+    """Add or refresh only the detail ring, and the context section that moves
+    out with it. Every other section is kept exactly as it is (so the print
+    model cannot change)."""
+    from .detail import gz_size
+    sites = data_dir() / "sites"
+    site = json.loads((sites / f"{site_id}.geojson").read_text())
+    out = sites / f"{site_id}.bundle.json.gz"
+    before = out.read_bytes()
+    bundle = json.loads(gzip.decompress(before))
+    if bundle.get("bbox") != site["properties"]["model_bbox"]:
+        raise SystemExit(f"{site_id}: the bundle's area differs from the site's; rebake in full")
+    old_context = gz_size(bundle["context"])
+    add_ring(bundle, site, site_id, pad_m)
+    data = _write(out, bundle)
+    d, e = bundle.get("detail"), bundle["context"]["elevation"]
+    row = {"site": site_id, "bytes_before": len(before), "bytes_after": len(data), "context_before": old_context,
+           "context_after": gz_size(bundle["context"]), "offset_m": e["offset_m"], "offset_ring_m": e.get("offset_ring_m")}
+    if d:
+        grids = [d[k] for k in ("elevation", "elevation_far") if k in d]
+        o = d["osm"]
+        row.update({"asked_m": d["pad_requested_m"], "pad_m": d["pad_m"], "thinning": d["thinning"], "detail_bytes": d["bytes_gzipped"],
+                    "grids": [f'{g["w"]}x{g["h"]} @ {g["res_m"]:.0f} m' for g in grids], "gap_fraction": grids[0]["gap_fraction"],
+                    "gap_fill_source": grids[0]["gap_fill_source"], "osm": [o["fetched_features"], o["dropped_inside"], o["kept"]],
+                    "dropped_cultural": o["dropped_cultural"], "water_filled": o["water_relations_filled"]})
+    return row
 
 
 def site_layer_providers(region: str) -> dict:
@@ -635,11 +708,14 @@ if __name__ == "__main__":
     if "-h" in args or "--help" in args:
         print(__doc__)
         raise SystemExit(0)
+    ring_pad = next((float(a.partition("=")[2]) for a in args if a.startswith("--detail-pad=")), None)
     reuse, context_only, power_only = "--reuse" in args, "--context" in args, "--context-power" in args
     for sid in [a for a in args if not a.startswith("--")] or ["auchtertool-cato"]:
         layers = next((a for a in args if a.split("=")[0] == "--layers"), None)
         if layers:
             print(json.dumps(bake_layers(sid, [n for n in layers.partition("=")[2].split(",") if n] or None)), flush=True)
+        elif "--detail" in args or ring_pad is not None:
+            print(json.dumps(bake_detail(sid, ring_pad)), flush=True)
         elif "--water" in args:
             print(json.dumps(bake_water(sid)), flush=True)
         elif "--environment" in args:

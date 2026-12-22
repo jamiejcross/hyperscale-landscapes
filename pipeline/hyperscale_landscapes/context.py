@@ -168,7 +168,12 @@ def model_sampler(bundle: dict):
 
 # ---------------------------------------------------------------- elevation
 
-def context_elevation(bundle: dict, pad_m: float = PAD_M, cache_dir: Path = DEFAULT_CACHE) -> dict:
+def context_elevation(bundle: dict, pad_m: float = PAD_M, cache_dir: Path = DEFAULT_CACHE, edge=None, view_m: float | None = None) -> dict:
+    """edge: (x, y, height) of a detail ring's outer cells (detail.edge_heights); the
+    offset that meets the ring there is recorded beside the model's.
+    view_m: the width drawn with no ring. Its cells are read exactly as they were
+    before the grid was widened (the provider resamples to each box it is asked
+    for), so the view with the ring off does not change."""
     bb = bundle["bbox"]
     to_ll, W, H = projection(bb)
     spec = grid_spec(W, H, pad_m)
@@ -178,6 +183,14 @@ def context_elevation(bundle: dict, pad_m: float = PAD_M, cache_dir: Path = DEFA
     X, Y = np.meshgrid(xs, ys)
     lon, lat = to_ll(X, Y)
     z = sample(lon, lat)
+    plain = {}
+    if view_m is not None and view_m < pad_m:
+        inner = grid_spec(W, H, view_m)
+        r0 = elev_provider.fetch(padded_bbox(bb, inner, margin_m=120), cache_dir, prefer="copernicus")
+        ix, iy = vertex_xy(inner)
+        plain = {"plain_x0_m": round(inner["x0"], 3), "plain_y_top_m": round(inner["y_top"], 3)}
+        cx, cy = spec["pad_cells_x"] - inner["pad_cells_x"], spec["pad_cells_y"] - inner["pad_cells_y"]
+        z[cy:cy + inner["h"], cx:cx + inner["w"]] = raster_sampler(r0.data["elev"].astype(np.float64), r0.data["extent"])(*to_ll(*np.meshgrid(ix, iy)))
     # offset: median of (model terrain - context) on the model boundary
     model, model_src = model_sampler(bundle)
     bi = boundary_index(spec)
@@ -187,6 +200,13 @@ def context_elevation(bundle: dict, pad_m: float = PAD_M, cache_dir: Path = DEFA
     diff = diff[np.isfinite(diff)]
     offset = float(np.median(diff)) if diff.size else 0.0
     z = z + offset
+    ring = {}
+    if edge is not None:
+        ex, ey, ez = edge
+        d = ez - np.asarray(sample(*to_ll(ex, ey)))
+        d = d[np.isfinite(d)]
+        o = float(np.median(d))
+        ring = {"offset_ring_m": round(o, 2), "offset_ring_spread_m": round(float(np.percentile(np.abs(d - o), 90)), 2)}
     src = lookup_source(r.source)
     return {"format": "int16-dm-rowdelta", "registration": "vertex", "w": spec["w"], "h": spec["h"],
             "dx_m": round(spec["dx"], 4), "dy_m": round(spec["dy"], 4),
@@ -196,7 +216,7 @@ def context_elevation(bundle: dict, pad_m: float = PAD_M, cache_dir: Path = DEFA
             "res_m": round((spec["dx"] + spec["dy"]) / 2, 2),
             "source": r.source, "source_res_m": 30,
             "note": "Copernicus GLO-30 (about 30 m) interpolated bilinearly onto this grid",
-            "offset_m": round(offset, 2), "offset_against": model_src,
+            "offset_m": round(offset, 2), "offset_against": model_src, **ring, **plain,
             "offset_spread_m": round(float(np.percentile(np.abs(diff - offset), 90)), 2) if diff.size else None,
             "data": encode_grid(z), "attribution": src["attribution"]}
 
@@ -219,6 +239,18 @@ def fetch_osm(box: BBox, cache_dir: Path = DEFAULT_CACHE) -> dict:
     osm = overpass_query(q, timeout=300)
     f.write_text(json.dumps(osm))
     return osm
+
+
+def within(osm: dict, box: BBox) -> dict:
+    """The features that reach into ``box`` (by their own bounds)."""
+    def reaches(e):
+        pts = [e] if e["type"] == "node" else [p for g in ([e.get("geometry")] if e["type"] == "way" else
+               [m.get("geometry") for m in e.get("members") or []]) for p in g or [] if p]
+        if not pts:
+            return False
+        la, lo = [p["lat"] for p in pts], [p["lon"] for p in pts]
+        return min(la) <= box.max_lat and max(la) >= box.min_lat and min(lo) <= box.max_lon and max(lo) >= box.min_lon
+    return {"elements": [e for e in osm.get("elements", []) if reaches(e)]}
 
 
 def _pt(p):
@@ -287,14 +319,21 @@ def context_power(osm: dict, bb: dict) -> dict:
 
 def context_section(site: dict, bundle: dict, cache_dir: Path = DEFAULT_CACHE) -> dict:
     bb = bundle["bbox"]
-    pad = float(site["properties"].get("context_pad_m") or PAD_M)
-    elevation = context_elevation(bundle, pad, cache_dir)
+    pad, edge = float(site["properties"].get("context_pad_m") or PAD_M), None
+    view = pad                                  # the width drawn with no ring
+    if bundle.get("detail"):                    # the apron moves out with the detail ring
+        from .detail import APRON_BEYOND_M, DETAIL_PAD_MAX_M, edge_heights
+        pad, edge = max(pad, bundle["detail"]["pad_m"] + APRON_BEYOND_M), edge_heights(bundle["detail"])
+    elevation = context_elevation(bundle, pad, cache_dir, edge, view if edge is not None else None)
     to_ll, W, H = projection(bb)
     spec = grid_spec(W, H, pad)
     box = padded_bbox(bb, spec)
-    osm = fetch_osm(box, cache_dir)
+    if edge is None:
+        osm = fetch_osm(box, cache_dir)
+    else:                                       # asked for once, at the widest, and cut to this ring's apron
+        osm = within(fetch_osm(padded_bbox(bb, grid_spec(W, H, DETAIL_PAD_MAX_M + APRON_BEYOND_M)), cache_dir), box)
     stripped = strip_osm(osm, bb)
-    return {"pad_m": pad, "fetched": time.strftime("%Y-%m-%d"), "frame": "metres east and north of the bbox SW corner (web/js/geo.js makeProjection)",
+    return {"pad_m": pad, **({"pad_plain_m": view} if edge is not None else {}), "fetched": time.strftime("%Y-%m-%d"), "frame": "metres east and north of the bbox SW corner (web/js/geo.js makeProjection)",
             "bbox": {"min_lat": round(box.min_lat, 6), "max_lat": round(box.max_lat, 6),
                      "min_lon": round(box.min_lon, 6), "max_lon": round(box.max_lon, 6)},
             "label": "CONTEXT", "elevation": elevation, "power": context_power(osm, bb),

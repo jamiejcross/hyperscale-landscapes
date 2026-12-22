@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 import os
+import re
 from pathlib import Path
 
 from .context import M_PER_DEG_LAT
@@ -52,18 +53,26 @@ def halves(tile) -> list[tuple]:
     return [(s, w, n, m), (s, m, n, e)]
 
 
+def _file(q: str, cache: Path) -> Path:
+    return cache / f"{hashlib.sha256(q.encode()).hexdigest()[:20]}.json"
+
+
 def fetch_tile(tile, box, cache: Path, ask) -> tuple[list, str]:
     """(elements, date of the map data) for a tile; a failed tile is split in two."""
     q = tile_query(tile, box)
-    f = cache / f"{hashlib.sha256(q.encode()).hexdigest()[:20]}.json"
+    f = _file(q, cache)
     if f.exists():
         d = json.loads(f.read_text())
         return d["elements"], d["base"]
     try:
+        if any(_file(tile_query(t, box), cache).exists() for t in halves(tile)):
+            raise TimeoutError("timed out before: already split")
         d = ask(q)
         if d.get("remark"):                    # Overpass reports a time-out inside a successful reply
             raise RuntimeError(d["remark"])
-    except Exception:
+    except Exception as e:
+        if not re.search(r"tim(?:ed|e)[ -]?out|504|out of memory", str(e), re.I):      # refused or unreachable: more, smaller requests would make it worse
+            raise
         if (tile[2] - tile[0]) * M_PER_DEG_LAT < 2 * MIN_TILE_M and (tile[3] - tile[1]) * M_PER_DEG_LAT < 2 * MIN_TILE_M:
             raise
         parts = [fetch_tile(t, box, cache, ask) for t in halves(tile)]
@@ -74,6 +83,19 @@ def fetch_tile(tile, box, cache: Path, ask) -> tuple[list, str]:
     tmp.write_text(json.dumps(out, separators=(",", ":")))
     tmp.replace(f)
     return out["elements"], out["base"]
+
+
+def cached_query(q: str, cache_dir=DEFAULT_CACHE) -> dict:
+    """A small Overpass query, its reply kept beside the tiles."""
+    f = Path(cache_dir) / "detail_osm" / f"q_{hashlib.sha256(q.encode()).hexdigest()[:20]}.json"
+    if f.exists():
+        return json.loads(f.read_text())
+    d = overpass_query(q, timeout=240)
+    if d.get("remark"):
+        raise RuntimeError(d["remark"])
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(d, separators=(",", ":")))
+    return d
 
 
 def merge(tiles: list[list]) -> list[dict]:

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "hyperscale-landscapes/site-bundle@9",
+  "$id": "hyperscale-landscapes/site-bundle@10",
   "title": "Curated-site bundle (gzipped JSON), schema @9",
   "description": "Written by pipeline/hyperscale_landscapes/bake.py. Earlier bundles (@2-@6) remain valid input: the web app reads osm and elevation and treats the other sections as optional. @5 adds water, @6 pollution, @7 region and the New York sections (landcover, imagery, indigenous). @9 adds the site layers (nature, heritage). A bundle without region is Scottish (GB-SCT).",
   "type": "object",
@@ -21,7 +21,8 @@
         "hyperscale-landscapes/site-bundle@6",
         "hyperscale-landscapes/site-bundle@7",
         "hyperscale-landscapes/site-bundle@8",
-        "hyperscale-landscapes/site-bundle@9"
+        "hyperscale-landscapes/site-bundle@9",
+        "hyperscale-landscapes/site-bundle@10"
       ]
     },
     "site": {
@@ -219,6 +220,144 @@
         }
       }
     },
+    "detail": {
+      "type": "object",
+      "description": "CONTEXT (screen only): the detail ring, survey LiDAR and the full web map query round the model (pipeline/hyperscale_landscapes/detail.py). Never used for the print. Absent where a site has no LiDAR grid, where detail_pad_m is 0, and at Tier A sites.",
+      "required": [
+        "label",
+        "pad_requested_m",
+        "pad_m",
+        "bbox",
+        "thinning",
+        "elevation",
+        "osm",
+        "bytes_gzipped"
+      ],
+      "properties": {
+        "label": {
+          "const": "CONTEXT"
+        },
+        "pad_requested_m": {
+          "type": "number",
+          "minimum": 800,
+          "maximum": 3000
+        },
+        "pad_m": {
+          "type": "number",
+          "minimum": 800,
+          "maximum": 3000
+        },
+        "bbox": {
+          "type": "object",
+          "description": "the ring's outer edge"
+        },
+        "thinning": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "small_buildings_and_paths",
+              "lidar_8m",
+              "simplify_2m"
+            ]
+          },
+          "description": "steps taken to fit the size limit, in order"
+        },
+        "elevation": {
+          "type": "object",
+          "description": "the model's own 4 m cells carried on outwards: cell edges coincide with the model's. Decimetres, int16, delta-coded along each row, row 0 north",
+          "required": [
+            "format",
+            "registration",
+            "w",
+            "h",
+            "dx_m",
+            "dy_m",
+            "x0_m",
+            "y_top_m",
+            "hole",
+            "source",
+            "attribution",
+            "data"
+          ],
+          "properties": {
+            "format": {
+              "const": "int16-dm-rowdelta"
+            },
+            "registration": {
+              "const": "cell"
+            },
+            "data": {
+              "type": "string",
+              "contentEncoding": "base64"
+            },
+            "hole": {
+              "type": "object",
+              "required": [
+                "row0",
+                "row1",
+                "col0",
+                "col1"
+              ],
+              "description": "the cells left to the model (or, in elevation_far, to the 4 m grid); they hold a constant and are never read"
+            }
+          }
+        },
+        "elevation_far": {
+          "type": "object",
+          "description": "8 m cells beyond 1,500 m, each an exact 2 x 2 block of the 4 m cells (only when thinned)",
+          "required": [
+            "format",
+            "registration",
+            "w",
+            "h",
+            "dx_m",
+            "dy_m",
+            "x0_m",
+            "y_top_m",
+            "hole",
+            "source",
+            "attribution",
+            "data"
+          ],
+          "properties": {
+            "format": {
+              "const": "int16-dm-rowdelta"
+            },
+            "registration": {
+              "const": "cell"
+            },
+            "data": {
+              "type": "string",
+              "contentEncoding": "base64"
+            },
+            "hole": {
+              "type": "object",
+              "required": [
+                "row0",
+                "row1",
+                "col0",
+                "col1"
+              ],
+              "description": "the cells left to the model (or, in elevation_far, to the 4 m grid); they hold a constant and are never read"
+            }
+          }
+        },
+        "osm": {
+          "type": "object",
+          "required": [
+            "elements",
+            "dropped_inside",
+            "kept",
+            "attribution"
+          ],
+          "description": "data/overpass/web.ql over the ring's box, less the features wholly inside the model. Elements: t (n, w, r), id, tags, and g (or m: [role, g] for relations): whole micro-degrees, lat then lon, each point after the first as its difference from the last; null marks a cut"
+        },
+        "bytes_gzipped": {
+          "type": "integer",
+          "maximum": 3500000
+        }
+      }
+    },
     "context": {
       "type": "object",
       "description": "CONTEXT (screen only): coarse terrain and main infrastructure in a band round the model area, for the context apron (pipeline/hyperscale_landscapes/context.py). Never used for the print.",
@@ -228,6 +367,10 @@
         "osm"
       ],
       "properties": {
+        "pad_plain_m": {
+          "type": "number",
+          "description": "@10, with a detail ring: the width drawn when the ring is off (the grid and features reach further, to pad_m). elevation.offset_ring_m is then the offset that meets the ring's outer edge, used in place of offset_m and not added to the values; osm.outlines holds the outlines that complete water cut by the model's box, as they were when the print was last made"
+        },
         "pad_m": {
           "type": "number",
           "description": "requested pad in metres (default 1600; site properties.context_pad_m overrides); the grid pads by whole cells, at least this much"

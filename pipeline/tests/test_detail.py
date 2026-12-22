@@ -1,0 +1,215 @@
+"""The @10 detail section (detail.py, detail_osm.py): the ring's grid, its
+features, how it is made to fit, and what it must leave alone."""
+import copy
+import gzip
+import json
+import random
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from hyperscale_landscapes import bake as B
+from hyperscale_landscapes import context as C
+from hyperscale_landscapes import detail as D
+from hyperscale_landscapes import detail_osm as O
+from hyperscale_landscapes.paths import data_dir
+
+BB = {"min_lat": 56.08, "max_lat": 56.095, "min_lon": -3.27, "max_lon": -3.24}
+SITES = data_dir() / "sites"
+
+
+def curated():
+    for s in json.loads((SITES / "index.json").read_text())["sites"]:
+        if s.get("bundle"):
+            yield s["id"], json.loads(gzip.decompress((SITES / s["bundle"]).read_bytes())), (SITES / s["bundle"]).stat().st_size
+
+
+@pytest.mark.parametrize("W,H,w,h", [(3200.0, 1600.0, 800, 400), (3200.0, 1867.7, 800, 463), (1513.3, 2047.9, 379, 513)])
+@pytest.mark.parametrize("pad", [800.0, 1500.0, 1750.0, 3000.0])
+def test_ring_cells_line_up_with_the_models(W, H, w, h, pad):
+    s = D.grid_spec(W, H, w, h, pad)
+    assert s["dx"] == W / w and s["dy"] == H / h
+    assert s["x0"] == pytest.approx(-s["pad_w"] * s["dx"]) and s["y_top"] == pytest.approx(H + s["pad_n"] * s["dy"])   # the corners fall on cell edges
+    for k, cell in (("pad_w", s["dx"]), ("pad_e", s["dx"]), ("pad_n", s["dy"]), ("pad_s", s["dy"])):
+        assert pad - 1e-6 <= s[k] * cell < pad + 3 * cell
+    assert s["w"] % 2 == s["h"] % 2 == 0
+
+
+def test_two_resolutions_meet_with_no_gap_or_overlap():
+    w, h, W, H = 100, 61, 400.0, 244.0
+    full = D.grid_spec(W, H, w, h, 2000.0)
+    z = np.random.default_rng(2).normal(100, 5, (full["h"], full["w"]))
+    s = D.elevation_sections(z, full, full, (w, h), True)
+    n, f = s["elevation"], s["elevation_far"]
+    assert f["dx_m"] == pytest.approx(2 * n["dx_m"]) and f["dy_m"] == pytest.approx(2 * n["dy_m"])
+    k = f["hole"]                          # the far grid's hole is the near grid's outer edge
+    assert f["x0_m"] + k["col0"] * f["dx_m"] == pytest.approx(n["x0_m"], abs=1e-3) and f["x0_m"] + k["col1"] * f["dx_m"] == pytest.approx(n["x0_m"] + n["w"] * n["dx_m"], abs=1e-3)
+    assert f["y_top_m"] - k["row0"] * f["dy_m"] == pytest.approx(n["y_top_m"], abs=1e-3) and f["y_top_m"] - k["row1"] * f["dy_m"] == pytest.approx(n["y_top_m"] - n["h"] * n["dy_m"], abs=1e-3)
+    assert -n["x0_m"] >= D.FAR_FROM_M - 1e-3
+    coarse = C.decode_grid(f["data"], f["w"], f["h"])
+    assert coarse[0, 0] == pytest.approx(z[:2, :2].mean(), abs=0.051) and coarse[-1, -1] == pytest.approx(z[-2:, -2:].mean(), abs=0.051)
+    m = n["hole"]                          # the model's own cells
+    assert (m["col1"] - m["col0"], m["row1"] - m["row0"]) == (w, h)
+    assert n["x0_m"] + m["col0"] * n["dx_m"] == pytest.approx(0, abs=1e-3) and n["y_top_m"] - m["row1"] * n["dy_m"] == pytest.approx(0, abs=1e-3)
+
+
+def test_a_narrower_ring_is_the_wider_one_cut_down():
+    w, h, W, H = 50, 41, 200.0, 164.0
+    full, narrow = D.grid_spec(W, H, w, h, 1200.0), D.grid_spec(W, H, w, h, 800.0)
+    z = np.random.default_rng(3).normal(50, 5, (full["h"], full["w"]))
+    a = D.elevation_sections(z, full, narrow, (w, h), False)["elevation"]
+    dy, dx = full["pad_n"] - narrow["pad_n"], full["pad_w"] - narrow["pad_w"]
+    assert C.decode_grid(a["data"], a["w"], a["h"])[0] == pytest.approx(z[dy, dx:dx + narrow["w"]], abs=0.051)
+
+
+def way(i, pts, **tags):
+    return {"type": "way", "id": i, "tags": tags, "geometry": [{"lat": a, "lon": b} for a, b in pts]}
+
+
+INSIDE = [(56.085, -3.26), (56.086, -3.26), (56.086, -3.259), (56.085, -3.26)]
+CROSSING = [(56.085, -3.25), (56.085, -3.23)]
+OUTSIDE = [(56.10, -3.23), (56.101, -3.23), (56.101, -3.229), (56.10, -3.23)]
+
+
+def test_what_lies_wholly_inside_the_model_is_dropped_and_the_rest_kept_whole():
+    rel = lambda i, pts: {"type": "relation", "id": i, "tags": {"natural": "water"}, "members": [{"type": "way", "role": "outer", "geometry": [{"lat": a, "lon": b} for a, b in pts]}]}
+    node = lambda i, a, b: {"type": "node", "id": i, "lat": a, "lon": b, "tags": {"power": "tower"}}
+    els = [way(1, INSIDE, building="yes"), node(2, 56.085, -3.25), rel(3, INSIDE), way(4, CROSSING, highway="primary"), way(5, OUTSIDE, building="yes"), node(6, 56.10, -3.23), rel(7, OUTSIDE)]
+    feats, dropped = D.prepare(els, BB)
+    kept = D.decode_elements(D.osm_elements(feats, BB, (3000, 3000), False, False))
+    assert dropped == 3 and [e["id"] for e in kept] == [4, 5, 6, 7]
+    assert [(p["lat"], p["lon"]) for p in kept[0]["geometry"]] == CROSSING
+
+
+def test_coding_round_trips_with_cuts():
+    e = way(9, [(56.1, -3.2), (56.1000014, -3.2000026)], highway="track")
+    e["geometry"] += [None, None, {"lat": 56.2, "lon": -3.1}, {"lat": 56.21, "lon": -3.11}]
+    feats, _ = D.prepare([e], BB)
+    (back,) = D.decode_elements(D.osm_elements(feats, BB, (90000, 90000), False, False))
+    assert back["geometry"] == [{"lat": 56.1, "lon": -3.2}, {"lat": 56.100001, "lon": -3.200003}, None, {"lat": 56.2, "lon": -3.1}, {"lat": 56.21, "lon": -3.11}]
+
+
+def test_thinning_spares_the_first_800_m():
+    m = 1 / C.M_PER_DEG_LAT
+    shed = lambda i, north: way(i, [(BB["max_lat"] + (north + a) * m, -3.25 + b * m) for a, b in ((0, 0), (3, 0), (3, 3), (0, 3), (0, 0))], building="yes")
+    path = lambda i, north: way(i, [(BB["max_lat"] + north * m, -3.25), (BB["max_lat"] + north * m, -3.249)], highway="footway")
+    feats, _ = D.prepare([shed(1, 500), shed(2, 900), path(3, 500), path(4, 900)], BB)
+    assert [e["id"] for e in D.osm_elements(feats, BB, (3000, 3000), True, False)] == [1, 3]
+    assert len(D.osm_elements(feats, BB, (3000, 3000), False, False)) == 4
+
+
+def test_the_fit_takes_each_step_in_order_and_stops_at_the_first_that_fits():
+    noise = lambda n: "".join(random.Random(n).choices("0123456789abcdef", k=n))
+    size = lambda w, steps: int(400 * w / 3000) - 60 * len(steps)
+    build = lambda w, steps: {"w": w, "x": noise(100 * max(1, size(w, steps)))}
+    got = []
+    for limit_at in ((3000.0, 0), (3000.0, 1), (3000.0, 2), (3000.0, 3), (2750.0, 3), (2500.0, 3)):
+        sec = build(limit_at[0], D.STEPS[:limit_at[1]])
+        out, tried = D.fit(build, 3000.0, D.gz_size(sec), log=lambda m: None)
+        assert (tried[-1]["pad_m"], len(tried[-1]["steps"])) == limit_at and out == sec
+        got.append(len(tried))
+    assert got == [1, 2, 3, 4, 5, 6]
+    with pytest.raises(D.RingTooBig):
+        D.fit(build, 3000.0, 10, log=lambda m: None)
+    assert [w for w, _ in D.attempts(3000.0)][-1] == D.PAD_MIN_M
+
+
+def test_the_width_a_site_may_ask_for():
+    assert D.asked_pad({}) == 3000 and D.asked_pad({"detail_pad_m": 0}) == 0 and D.asked_pad({"detail_pad_m": 900}) == 900
+    assert D.asked_pad({"detail_pad_m": 900}, 1500) == 1500
+    for v in (100, 3500):
+        with pytest.raises(SystemExit):
+            D.asked_pad({"detail_pad_m": v})
+
+
+def test_tiles_split_on_a_time_out_only():
+    asked = []
+
+    def ask(q, timeout=0, rounds=1):
+        asked.append(q)
+        if len(asked) == 1:
+            raise RuntimeError("HTTP 504 Gateway Timeout")
+        return {"elements": [], "osm3s": {"timestamp_osm_base": "2026-12-22T00:00:00Z"}}
+    with tempfile.TemporaryDirectory() as t:
+        O.fetch_tile((56.0, -3.2, 56.02, -3.1), (56.0, -3.2, 56.02, -3.1), Path(t), ask)
+    assert len(asked) == 3                                # the tile, then its two halves
+
+    def refuse(q, timeout=0, rounds=1):
+        asked.append(q)
+        raise RuntimeError("HTTP Error 429: Too Many Requests")
+    asked.clear()
+    with tempfile.TemporaryDirectory() as t, pytest.raises(RuntimeError):
+        O.fetch_tile((56.0, -3.2, 56.02, -3.1), (56.0, -3.2, 56.02, -3.1), Path(t), refuse)
+    assert len(asked) == 1                                # a refusal is never answered with more requests
+
+
+def us_site(tier):
+    s = json.loads((SITES / "cayuga-lansing.geojson").read_text())
+    s = copy.deepcopy(s)
+    if tier:
+        s["properties"]["indigenous_tier"] = tier
+    return s
+
+
+def test_no_ring_is_fetched_or_drawn_round_a_tier_a_site(monkeypatch):
+    from hyperscale_landscapes import indigenous
+    monkeypatch.setattr(indigenous, "is_tier_a", lambda p: True)
+    monkeypatch.setattr(D, "fetch_grid", lambda *a, **k: pytest.fail("fetched"))
+    monkeypatch.setattr(D, "ring_osm", lambda *a, **k: pytest.fail("fetched"))
+    s = us_site(None)
+    assert D.detail_section(s, {"bbox": s["properties"]["model_bbox"], "elevation": {"lidar": {"w": 800, "h": 400}}}, 0, "cayuga-lansing") is None
+
+
+def test_new_york_features_go_through_the_indigenous_rule(monkeypatch):
+    from hyperscale_landscapes import indigenous
+    seen = []
+    monkeypatch.setattr(D.detail_osm, "fetch", lambda bb, c=None: {"elements": [way(1, OUTSIDE, historic="archaeological_site"), way(2, OUTSIDE, building="yes")], "box": (56, -3.3, 56.2, -3.1), "base": None})
+    monkeypatch.setattr(D.detail_osm, "cached_query", lambda q, c=None: {"elements": []})
+    monkeypatch.setattr(indigenous, "for_bake", lambda props, sid, els: (seen.append(sid) or els[1:], 1, None))
+    out = D.ring_osm(us_site(None), "cayuga-lansing")
+    assert seen == ["cayuga-lansing"] and out["dropped_cultural"] == 1 and [e["id"] for e in out["elements"]] == [2]
+
+
+def test_the_prints_water_outlines_are_kept_when_the_context_widens():
+    cut = {"type": "way", "id": 1, "tags": {"natural": "water"}, "geometry": [{"lat": 1, "lon": 1}, None]}
+    old = {"type": "way", "id": 1, "tags": {"natural": "water"}, "geometry": [{"lat": 1, "lon": 1}, {"lat": 2, "lon": 2}]}
+    b = {"osm": {"elements": [cut, {"type": "way", "id": 2, "tags": {"natural": "water"}, "geometry": [{"lat": 1, "lon": 1}]}]},
+         "context": {"osm": {"elements": [old, {**old, "id": 2}, {**old, "id": 3}]}}}
+    assert B.model_outlines(b) == [old]
+    b["context"]["osm"] = {"elements": [], "outlines": [old]}
+    assert B.model_outlines(b) == [old]                   # carried on from one bake to the next
+
+
+def test_every_baked_ring_keeps_to_its_limits():
+    for sid, b, size in curated():
+        assert size < 5_000_000, sid
+        d = b.get("detail")
+        if not d:
+            continue
+        L, E, c = b["elevation"]["lidar"], d["elevation"], b["context"]
+        assert d["label"] == "CONTEXT" and D.gz_size({**d, "bytes_gzipped": 0, "fit": []}) <= D.DETAIL_MAX_BYTES, sid
+        assert D.PAD_MIN_M <= d["pad_m"] <= D.DETAIL_PAD_MAX_M, sid
+        assert (E["hole"]["col1"] - E["hole"]["col0"], E["hole"]["row1"] - E["hole"]["row0"]) == (L["w"], L["h"]), sid
+        assert c["pad_m"] >= d["pad_m"] + D.APRON_BEYOND_M and c["pad_plain_m"] <= c["pad_m"] and "offset_ring_m" in c["elevation"], sid
+        assert d["thinning"] == list(D.STEPS[:len(d["thinning"])]), sid
+        # the ring's first cells run on from the model's last ones
+        z, m, h = C.decode_grid(E["data"], E["w"], E["h"]), C.decode_grid(L["data"], L["w"], L["h"]), E["hole"]
+        step = np.abs(np.concatenate([z[h["row0"]:h["row1"], h["col0"] - 1] - m[:, 0], z[h["row0"] - 1, h["col0"]:h["col1"]] - m[0]]))
+        inner = np.abs(np.concatenate([m[:, 1] - m[:, 0], m[1] - m[0]]))
+        assert np.median(step) < max(0.5, 2 * np.median(inner)), sid
+        if sid == "auchtertool-cato":
+            assert np.mean(step < 0.5) > 0.75 and np.median(step) < 0.25, sid     # (the ground's own slope, and the model grid's half-cell offset, make the rest)
+
+
+def test_a_bundle_with_and_without_a_ring_fits_the_schema():
+    import jsonschema
+    schema = json.loads((SITES / "bundle.schema.json").read_text())
+    old = {"schema": "hyperscale-landscapes/site-bundle@7", "site": "x", "bbox": BB, "osm": {"elements": []}, "elevation": {}, "query": "web-v2", "fetched": "2026-12-03", "attribution": "x"}
+    jsonschema.validate(old, schema)
+    done = {b["schema"][-2:]: b for _, b, _ in curated() if b.get("detail")}
+    for b in done.values():
+        jsonschema.validate(b, schema)
+        with pytest.raises(jsonschema.ValidationError):
+            jsonschema.validate({**b, "detail": {**b["detail"], "pad_m": 3500}}, schema)
