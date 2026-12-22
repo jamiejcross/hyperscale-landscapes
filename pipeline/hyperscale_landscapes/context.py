@@ -253,7 +253,7 @@ def within(osm: dict, box: BBox) -> dict:
     return {"elements": [e for e in osm.get("elements", []) if reaches(e)]}
 
 
-FAR_BUILDING_M2 = 200.0    # beyond the detail ring (3 km from the model), smaller buildings are left out
+FAR_BUILDING_M2 = 400.0    # beyond the detail ring (3 km from the model), smaller buildings are left out
 
 
 def seen_with_ring(elements: list[dict], bb: dict, plain: BBox, ring: dict) -> list[dict]:
