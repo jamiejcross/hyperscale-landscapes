@@ -101,8 +101,8 @@ def test_every_baked_section():
         s = json.loads(gzip.decompress((SITES / row["bundle"]).read_bytes())).get("night_lights")
         if not s:
             continue
-        g = s["drapes"]["lights"]["grid"]
+        g = s["drapes"]["lights"]["grid"]          # tenths of a nW; the highest is the Mossmorran flare in 2019, 2,774 nW
         assert g["years"] == list(range(2012, g["years"][-1] + 1)) and g["years"][-1] >= 2025, row["id"]
-        assert all(len(v) == g["w"] * g["h"] and all(x is None or 0 <= x < 20000 for x in v) for v in g["values"]), row["id"]
+        assert all(len(v) == g["w"] * g["h"] and all(x is None or 0 <= x < 100_000 for x in v) for v in g["values"]), row["id"]
         assert s["lights"]["last"]["value"] is not None and s["lights"]["first"]["value"] is not None, row["id"]
         assert s["lights"]["brightest"]["m"] <= 5000 and "VNP46A4" in s["attribution"]["lights"], row["id"]
