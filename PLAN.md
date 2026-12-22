@@ -341,6 +341,29 @@ FEMA flood zones (unreachable here), surficial geology (ScienceBase 403).
 - **ASSUMED.** Search radii of 5 km (nature, heritage), 15 km (grid) and 25 km (connectivity); class breaks; 300 m to join the
   buildings of one data centre.
 
+**Detail ring (decision record, 5 Dec 2026, widened 20 Dec 2026).** From `docs/claude-code-prompt-detail-ring-wide.md`; built
+22 Dec 2026. Survey terrain and the full OpenStreetMap query in a band of up to 3 km round the model, as a context view beside
+Terrain and Electricity Grid, on by default.
+
+- **Why.** At the model's edge the ground went from 4 m survey LiDAR to 30 m satellite terrain, and every small road, building and
+  field stopped. The ring carries the same data on, so the site is seen in its surroundings.
+- **Screen only.** The print never reads it: 3MF and STL files are byte-identical, and `bbox`, `osm` and `elevation` in each
+  bundle are untouched. Labelled CONTEXT in the legend and in a sources download, not on the model.
+- **Size.** Bundles are @10. The `detail` section is at most 3.5 MB gzipped, and the bundle at most 5 MB. To fit, in order: no
+  buildings under 20 m² and no paths beyond 800 m; 8 m LiDAR beyond 1,500 m; outlines simplified by 2 m beyond 1,500 m; then
+  narrower by 250 m at a time, to no less than 800 m. `detail_pad_m` in a site file sets a width, and 0 means no ring.
+- **Join.** Ring cells carry on the model's own 4 m cells, and the meshes share their edge vertices. The faded terrain beyond
+  starts at the ring's outer edge and reaches at least 1,200 m further, with its own height offset there.
+- **Ring off.** The view is the one there was before. Links made before the ring (`ctx=landscape,energy`) open with it off.
+- **Softening (default, for JC to confirm).** Land colours are greyed by 0.25 and blended into the background by 0.10 at the
+  model's edge, rising to 0.45 and 0.20 at the ring's outer edge. The model itself is never changed.
+- **Where it differs from the brief.** Schema @10, not @8, which eye level had taken. Coordinates are stored as differences in
+  millionths of a degree, to save space. In the Anthropogenic look, ground beyond 800 m is painted at a quarter of the model's
+  sharpness, to keep under 256 MB of textures.
+- **No ring.** killean-cowal, which has no LiDAR; Tier A sites in New York; and areas drawn by the user.
+- **New York.** The release gate and the Indigenous-territory rule apply to the ring's features as to the model's. NLCD land cover
+  stops at the model's edge, so the ring shows OpenStreetMap land cover only.
+
 **Commits.** One logical step per commit, with British English messages. The GitHub repo is created and pushed **only after you approve this plan** (D10). Phase 1 work happens locally first. I'll ask before the first push.
 
 **Acceptance (brief §11).** The "Auchtertool GIF in under 3 min" target depends on the curated site loading from bundled data, so the default path makes **no** Overpass call. That means the Auchtertool feature data (OSM-derived, ODbL, small) is pre-baked into `data/sites/auchtertool-cato.features.json.gz` by the Python tier and refreshed by a scheduled workflow. It also makes the phone target realistic.

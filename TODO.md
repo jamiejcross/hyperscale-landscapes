@@ -69,3 +69,11 @@ Work noted for later, not yet planned or approved. Site-record checks are in
 - Air Quality Management Areas and round 4 noise maps
 - PeeringDB, if it gives permission (request drafted, not sent)
 - Heat reuse against Local Heat and Energy Efficiency Strategies, with the CLAIMED label if confirmed
+
+## Detail ring (from docs/claude-code-prompt-detail-ring-wide.md, Dec 2026)
+
+- Trees, aerial photographs and geology in the ring
+- NLCD land cover beyond the model in New York
+- A ring for areas the user draws
+- North, south, east and west section cuts must slice the ring exactly as they slice the terrain round it
+- Softening: confirm the default (`RING_SOFTEN` in `web/js/scene/ring-math.js`)

@@ -55,6 +55,13 @@ sides and geology walls. Labels are a separate layer, off by default.
 
 ![Auchtertool in the Terrain view](docs/img/auchtertool-context.png)
 
+**Detail ring** carries the model's own survey terrain and map detail on for up
+to 3 km round it, in softer colours, so the site is seen in its surroundings.
+It is on by default at curated sites that have one, works with Terrain and
+Electricity Grid, and is never part of the 3D print files.
+
+![Auchtertool with the detail ring off and on](docs/img/detail-ring.jpg)
+
 **Eye-level views.** Press **Eye level** to stand at a public place and look at
 the site at true scale, with the proposed data centre drawn from its planning
 record. Lines are solid where the record documents an outline, dashed where it
