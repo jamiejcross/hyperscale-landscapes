@@ -5,6 +5,7 @@ import gzip
 import json
 import random
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -182,6 +183,15 @@ def test_the_prints_water_outlines_are_kept_when_the_context_widens():
     assert B.model_outlines(b) == [old]                   # carried on from one bake to the next
 
 
+def test_every_baked_ring_keeps_to_its_size():
+    """Each ring compressed again, several at a time: about 5 s each, and gzip runs outside Python's lock."""
+    def size(row):
+        return row[0], D.gz_size({**row[1]["detail"], "bytes_gzipped": 0, "fit": []})
+    with ThreadPoolExecutor() as pool:
+        got = dict(pool.map(size, [r for r in curated() if r[1].get("detail")]))
+    assert got and {i: n for i, n in got.items() if n > D.DETAIL_MAX_BYTES} == {}
+
+
 def test_every_baked_ring_keeps_to_its_limits():
     for sid, b, size in curated():
         assert size < 5_000_000, sid
@@ -189,7 +199,7 @@ def test_every_baked_ring_keeps_to_its_limits():
         if not d:
             continue
         L, E, c = b["elevation"]["lidar"], d["elevation"], b["context"]
-        assert d["label"] == "CONTEXT" and D.gz_size({**d, "bytes_gzipped": 0, "fit": []}) <= D.DETAIL_MAX_BYTES, sid
+        assert d["label"] == "CONTEXT", sid
         assert D.PAD_MIN_M <= d["pad_m"] <= D.DETAIL_PAD_MAX_M, sid
         assert (E["hole"]["col1"] - E["hole"]["col0"], E["hole"]["row1"] - E["hole"]["row0"]) == (L["w"], L["h"]), sid
         assert c["pad_m"] >= d["pad_m"] + D.APRON_BEYOND_M and c["pad_plain_m"] <= c["pad_m"] and "offset_ring_m" in c["elevation"], sid
