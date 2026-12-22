@@ -46,7 +46,7 @@ def test_curated_bundles_are_small_and_valid():
             e = b["context"]["elevation"]
             assert e["registration"] == "vertex" and len(e["data"]) * 3 // 4 >= e["w"] * e["h"] * 2, s["id"]
             assert e["w"] == e["model_cells_x"] + 2 * e["pad_cells_x"] + 1 and e["h"] == e["model_cells_y"] + 2 * e["pad_cells_y"] + 1
-            assert abs(e["x0_m"] + e["pad_cells_x"] * e["dx_m"]) < 0.01, s["id"]
+            assert abs(e["x0_m"] + e["pad_cells_x"] * e["dx_m"]) < 0.001 + e["pad_cells_x"] * 5e-5, s["id"]   # dx_m is given to 0.1 mm
             assert b["context"]["label"] == "CONTEXT" and b["context"]["osm"]["elements"] is not None
             assert "Copernicus" in e["attribution"]
         if b["schema"][-2:] in ("@3", "@4", "@5", "@6"):   # props and subsurface present and well formed
