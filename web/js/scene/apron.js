@@ -9,7 +9,7 @@
 // edge at the model's own edge vertices, and an ink line marks the border in
 // every look.
 import * as THREE from 'three';
-import { decodeContextGrid, apronMesh, contextShade, contextFeatures, distOutside, landFade, lineFade, edgeBlend, EDGE_BLEND, desaturate, mixRGB, hexRGB,
+import { decodeContextGrid, seaToZero, apronMesh, contextShade, contextFeatures, distOutside, landFade, lineFade, edgeBlend, EDGE_BLEND, desaturate, mixRGB, hexRGB,
   cullLabels, NAME_NOTES, NAME_RANK } from './apron-math.js';
 import { bandMesh, ringSoften } from './ring-math.js';
 import { paintOverlays } from './overlays.js';
@@ -37,7 +37,7 @@ const M_PER_DEG_LAT = 111320;
 export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4096, ramp, heightsM = null, within = null, ring = null }) {
   const t0 = performance.now();
   const E = context.elevation, { Wmm, Hmm, mmPerM } = grid;
-  const z = heightsM || decodeContextGrid(E);
+  const z = seaToZero(heightsM || decodeContextGrid(E), E.offset_m);
   if (ring && Number.isFinite(E.offset_ring_m)) { const d = E.offset_ring_m - E.offset_m; for (let i = 0; i < z.length; i++) if (z[i] > 0.05) z[i] = Math.max(0.06, z[i] + d); }
   const hole = ring ? ring.rect : { x0: 0, y0: 0, x1: Wmm, y1: Hmm };
   const beyond = ring ? (x, y) => Math.hypot(Math.max(0, hole.x0 - x, x - hole.x1), Math.max(0, hole.y0 - y, y - hole.y1)) : (x, y) => distOutside(x, y, Wmm, Hmm);

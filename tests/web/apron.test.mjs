@@ -104,3 +104,10 @@ test('hillshade of a flat grid is the flat grey', () => {
   assert.ok(contextShade(new Float32Array(12).fill(50), e).every(v => v === 236));
 });
 
+
+test('the sea stays at 0 m when the offset to the model is positive', async () => {
+  const { seaToZero } = await import('../../web/js/scene/apron-math.js');
+  assert.deepEqual([...seaToZero(Float32Array.of(0.5, 0.75, 12, 0), 0.53)].map(v => +v.toFixed(2)), [0, 0.75, 12, 0]);
+  assert.deepEqual([...seaToZero(Float32Array.of(0, 3), 0)], [0, 3]);
+  assert.deepEqual([...seaToZero(Float32Array.of(-1, 3), -1)], [-1, 3]);
+});

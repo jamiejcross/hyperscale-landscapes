@@ -44,6 +44,14 @@ export const mixRGB = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 export { rgb as hexRGB };
 
 // ---- the mesh ----
+// The sea is 0 m in the source, but the baked heights carry the offset that
+// joins the land to the model, which can lift it into the land's range (0.1 m
+// at Blackdog, 0.7 m at Dunbar). Puts it back to 0, in place.
+export function seaToZero(z, offsetM) {
+  if (offsetM > 0.05) for (let i = 0; i < z.length; i++) if (Math.abs(z[i] - offsetM) < 0.06) z[i] = 0;
+  return z;
+}
+
 // E: bundle.context.elevation; z: its decoded metres; mm: { mmPerM, base, zExag,
 // minM } (the model's own terrain mapping: z = base + (e - minM) * zExag * mmPerM,
 // sea clamped to 0 m as the model does); Wmm, Hmm: the model; edge: { xs, ys }
