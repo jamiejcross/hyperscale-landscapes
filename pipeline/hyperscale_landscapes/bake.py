@@ -276,20 +276,25 @@ def add_context(bundle: dict, site: dict) -> dict:
 
 def add_ring(bundle: dict, site: dict, site_id: str | None, pad_m: float | None = None) -> dict:
     """The detail ring (detail.py) and the context apron, which moves out with
-    it. The ring's budget leaves room for the apron at the widest ring."""
-    from .detail import detail_section, gz_size
+    it. The ring's budget leaves room for the apron, whose real size is known
+    only once there is a ring: a ring that leaves too little is fitted again."""
+    from .detail import budget, detail_section, gz_size
     bundle["schema"] = SCHEMA
     rest = {k: v for k, v in bundle.items() if k not in ("detail", "context")}
-    room = gz_size(rest) + CONTEXT_ROOM_BYTES
-    sec = detail_section(site, rest, room, site_id, pad_m, log=lambda m: print(f"{site_id}{m}", file=sys.stderr, flush=True))
-    bundle.pop("detail", None)
-    if sec:
-        bundle["detail"] = sec
-    held = model_outlines(bundle)
-    add_context(bundle, site)
-    if held:
-        bundle["context"]["osm"]["outlines"] = held
-    return bundle
+    held, spare = model_outlines(bundle), CONTEXT_ROOM_BYTES
+    for _ in range(3):
+        sec = detail_section(site, rest, gz_size(rest) + spare, site_id, pad_m, log=lambda m: print(f"{site_id}{m}", file=sys.stderr, flush=True))
+        bundle.pop("detail", None)
+        if sec:
+            bundle["detail"] = sec
+        add_context(bundle, site)
+        if held:
+            bundle["context"]["osm"]["outlines"] = held
+        need = gz_size(bundle["context"])
+        if not sec or sec["bytes_gzipped"] <= budget(gz_size(rest) + need):
+            return bundle
+        spare = need
+    raise RuntimeError(f"{site_id}: no detail ring leaves room for the terrain round it")
 
 
 def model_outlines(bundle: dict) -> list:

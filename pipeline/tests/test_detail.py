@@ -248,3 +248,36 @@ def test_sites_near_the_border_still_get_the_scottish_survey(tmp_path, monkeypat
     with pytest.raises(RuntimeError, match="stop"):
         D.fetch_grid(bb, D.grid_spec(3200, 1600, 800, 400, 3000), tmp_path)
     assert boxes[0] == 55.01395 and boxes[1] < 55
+
+
+def test_the_wider_context_keeps_only_what_a_view_can_show():
+    bb = {"min_lat": 56.0, "max_lat": 56.02, "min_lon": -3.05, "max_lon": -3.0}
+    _, W, H = C.projection(bb)
+    plain = C.padded_bbox(bb, C.grid_spec(W, H, 1600))
+    ring = D.spec_box(bb, D.grid_spec(W, H, 800, 556, 3000))
+    m = 1 / C.M_PER_DEG_LAT
+
+    def way(i, lat, size, **tags):
+        a = [(lat, -3.02), (lat + size * m, -3.02), (lat + size * m, -3.02 + 1.8 * size * m), (lat, -3.02 + 1.8 * size * m), (lat, -3.02)]
+        return {"type": "way", "id": i, "tags": tags, "geometry": [{"lat": p, "lon": q} for p, q in a]}
+    near, mid, past = 56.02 + 500 * m, 56.02 + 2400 * m, 56.02 + 3600 * m
+    els = [way(1, near, 8, building="yes"),            # in the plain apron: kept, whatever its size
+           way(2, mid, 40, building="yes"),            # drawn by the ring, hidden without it: left out
+           way(3, past, 40, building="yes"), way(4, past, 8, building="yes"),       # beyond the ring: the large one only
+           way(5, past, 8, natural="water"),
+           way(6, 56.02 + 2900 * m, 400, landuse="forest"),                           # crosses the ring's edge
+           {"type": "node", "id": 7, "lat": mid, "lon": -3.02, "tags": {"place": "village"}}]      # names are drawn in both
+    assert [e["id"] for e in C.seen_with_ring(els, bb, plain, ring)] == [1, 3, 5, 6, 7]
+
+
+def test_a_ring_that_leaves_too_little_room_is_fitted_again(monkeypatch):
+    rooms, noise = [], "".join(random.Random(1).choices("abcdefghijklmnopqrstuvwxyz0123456789", k=1_400_000))
+
+    def section(site, rest, rest_bytes, *a, **k):
+        rooms.append(rest_bytes)
+        return {"bytes_gzipped": min(3_500_000, 5_000_000 - rest_bytes - D.MARGIN_BYTES)}
+    monkeypatch.setattr(D, "detail_section", section)
+    monkeypatch.setattr(B, "add_context", lambda b, s: b.update(context={"osm": {}, "pad": noise}) or b)
+    out = B.add_ring({"osm": {}, "other": noise}, {}, "x")
+    assert len(rooms) == 2 and rooms[1] > rooms[0]
+    assert out["detail"]["bytes_gzipped"] + D.gz_size({k: v for k, v in out.items() if k != "detail"}) <= 5_000_000

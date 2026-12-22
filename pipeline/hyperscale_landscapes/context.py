@@ -253,6 +253,32 @@ def within(osm: dict, box: BBox) -> dict:
     return {"elements": [e for e in osm.get("elements", []) if reaches(e)]}
 
 
+FAR_BUILDING_M2 = 200.0    # beyond the detail ring (3 km from the model), smaller buildings are left out
+
+
+def seen_with_ring(elements: list[dict], bb: dict, plain: BBox, ring: dict) -> list[dict]:
+    """What the app can still draw when there is a detail ring. With the ring
+    on, it draws what lies wholly inside it; with it off, only what reaches
+    into the plain apron is drawn (web/js/scene/apron.js). Ways and relations
+    that fail both are left out, as are small buildings beyond the ring."""
+    slack = 2.0 / M_PER_DEG_LAT           # the app compares in its own frame, so keep anything on the line
+    mlon = M_PER_DEG_LAT * math.cos(math.radians((bb["min_lat"] + bb["max_lat"]) / 2))
+    out = []
+    for e in elements:
+        if e["type"] != "node" and not within({"elements": [e]}, plain)["elements"]:
+            rings = [e["geometry"]] if e["type"] == "way" else [m["geometry"] for m in e["members"]]
+            pts = [p for g in rings for p in g]
+            if all(ring["min_lat"] + slack < p["lat"] < ring["max_lat"] - slack and ring["min_lon"] + 2 * slack < p["lon"] < ring["max_lon"] - 2 * slack for p in pts):
+                continue
+            if e["tags"].get("building") and e["type"] == "way":
+                x, y = np.array([p["lon"] for p in pts]) * mlon, np.array([p["lat"] for p in pts]) * M_PER_DEG_LAT
+                x, y = x - x[0], y - y[0]
+                if abs(float(np.dot(x, np.roll(y, 1)) - np.dot(y, np.roll(x, 1)))) / 2 < FAR_BUILDING_M2:
+                    continue
+        out.append(e)
+    return out
+
+
 def _pt(p):
     return {"lat": round(p["lat"], COORD_DP), "lon": round(p["lon"], COORD_DP)}
 
@@ -333,6 +359,8 @@ def context_section(site: dict, bundle: dict, cache_dir: Path = DEFAULT_CACHE) -
     else:                                       # asked for once, at the widest, and cut to this ring's apron
         osm = within(fetch_osm(padded_bbox(bb, grid_spec(W, H, DETAIL_PAD_MAX_M + APRON_BEYOND_M)), cache_dir), box)
     stripped = strip_osm(osm, bb)
+    if edge is not None:
+        stripped["elements"] = seen_with_ring(stripped["elements"], bb, padded_bbox(bb, grid_spec(W, H, view)), bundle["detail"]["bbox"])
     return {"pad_m": pad, **({"pad_plain_m": view} if edge is not None else {}), "fetched": time.strftime("%Y-%m-%d"), "frame": "metres east and north of the bbox SW corner (web/js/geo.js makeProjection)",
             "bbox": {"min_lat": round(box.min_lat, 6), "max_lat": round(box.max_lat, 6),
                      "min_lon": round(box.min_lon, 6), "max_lon": round(box.max_lon, 6)},
