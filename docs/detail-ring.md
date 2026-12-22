@@ -33,6 +33,6 @@ Written by `tools/detail_ring_table.py` from the baked bundles; do not edit by h
 | freeport-west-calder | 3000, 3000 | no | 0.69, 3.88 | 2.83 | 0.29, 0.65 | 2300 × 1904 at 4 m | 0.0% | 21,177, 0, 20,917 | +0.69, +0.35 |  |
 | cayuga-lansing | 3000, 3000 | no | 0.73, 2.52 | 1.59 | 0.07, 0.27 | 2300 × 1900 at 4 m | 0.0% | 1,485, 0, 1,469 | +2.60, +0.35 |  |
 | lysander | 3000, 3000 | no | 1.24, 3.87 | 2.34 | 0.21, 0.51 | 2304 × 1900 at 4 m | 0.0% | 9,801, 0, 9,710 | -7.82, -2.58 | offset over 3 m |
-| tonawanda-coke | not baked yet | | | | | | | | | |
+| tonawanda-coke | 3000, 3000 | no | 1.16, 3.66 | 2.17 | 0.27, 0.59 | 2300 × 1900 at 4 m | 0.5% (copernicus-30m) | 25,594, 0, 25,160 | +0.50, -1.06 |  |
 | ilion-remington | 3000, 3000 | no | 1.49, 4.79 | 3.01 | 0.23, 0.52 | 2300 × 1900 at 4 m | 0.0% | 9,004, 0, 8,986 | -2.92, -3.64 | offset over 3 m |
 | kenwood-albany | 3000, 3000 | small buildings and paths; 8 m LiDAR | 1.45, 4.15 | 2.32 | 0.39, 0.76 | 1552 × 1152 at 4 m; 1152 × 950 at 8 m | 0.0% | 29,758, 0, 25,459 | -0.90, -2.28 |  |
