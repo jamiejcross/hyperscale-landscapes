@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { decodeContextGrid, apronMesh, contextShade, contextFeatures, distOutside, landFade, lineFade, edgeBlend, EDGE_BLEND, desaturate, mixRGB, hexRGB,
   cullLabels, NAME_NOTES, NAME_RANK } from './apron-math.js';
+import { bandMesh, ringSoften } from './ring-math.js';
 import { paintOverlays } from './overlays.js';
 import { paintWater, glyphWires } from './carto.js';
 import { createGlyphs } from './glyphs.js';
@@ -26,18 +27,47 @@ const M_PER_DEG_LAT = 111320;
 // context: bundle.context; bbox: bundle.bbox; grid: the model grid (Wmm, Hmm,
 // mmPerM, nx, ny, dx, dy); relief: { base, zExag, minM }; edgeZ(x, y): the
 // displayed model height on its edge; maxTexture: the renderer's limit.
-export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4096, ramp }) {
+// heightsM: the context grid already decoded; within: an app-metre box the
+// features must reach into (both optional: the wider section cut back, ring-math.js plainContext).
+// ring: the detail ring the apron lies outside, or null: { rect, edge, zAt,
+// pad_m } (ring.js). Then the ring's outer edge takes the model edge's place:
+// the land joins it there (with the offset taken there), fades are measured
+// from it, and features wholly inside it are left to the ring. Pylons, poles
+// and wires stand on the ring's ground.
+export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4096, ramp, heightsM = null, within = null, ring = null }) {
   const t0 = performance.now();
   const E = context.elevation, { Wmm, Hmm, mmPerM } = grid;
-  const z = decodeContextGrid(E);
+  const z = heightsM || decodeContextGrid(E);
+  if (ring && Number.isFinite(E.offset_ring_m)) { const d = E.offset_ring_m - E.offset_m; for (let i = 0; i < z.length; i++) if (z[i] > 0.05) z[i] = Math.max(0.06, z[i] + d); }
+  const hole = ring ? ring.rect : { x0: 0, y0: 0, x1: Wmm, y1: Hmm };
+  const beyond = ring ? (x, y) => Math.hypot(Math.max(0, hole.x0 - x, x - hole.x1), Math.max(0, hole.y0 - y, y - hole.y1)) : (x, y) => distOutside(x, y, Wmm, Hmm);
+  // Outside a ring the apron starts as soft as the ring ends (no colour of the
+  // ring's is carried out, as none of the model's is: EDGE_BLEND), then fades as ever.
+  const from = ring ? ringSoften(ring.pad_m, ring.pad_m) : { desat: undefined, blend: 0 };
+  const fade = (f, d) => { const v = f(d, padMm), top = f(padMm, padMm); return from.blend + v * (1 - from.blend / top); };
   const decodeMs = performance.now() - t0;
-  const padMm = context.pad_m * mmPerM;
+  const padMm = (context.pad_m - (ring ? ring.pad_m : 0)) * mmPerM;
   const xs = Array.from({ length: grid.nx }, (_, i) => Math.min(Wmm, i * grid.dx));
   const ys = Array.from({ length: grid.ny }, (_, j) => Math.max(0, Hmm - (grid.ny - 1 - j) * grid.dy));
   xs[xs.length - 1] = Wmm; ys[0] = 0; ys[ys.length - 1] = Hmm;
-  const m = apronMesh({ E, z, mm: { mmPerM, base: relief.base, zExag: relief.zExag, minM: relief.minM }, Wmm, Hmm, edge: { xs, ys }, edgeZ });
+  // Ground height on the apron (mm): bilinear on the context grid, the model's mapping.
+  const kz = relief.zExag * mmPerM;
+  const zContext = (x, y) => {
+    const fc = Math.min(E.w - 1.0001, Math.max(0, (x / mmPerM - E.x0_m) / E.dx_m)), fr = Math.min(E.h - 1.0001, Math.max(0, (E.y_top_m - y / mmPerM) / E.dy_m));
+    const c = Math.floor(fc), r = Math.floor(fr), a = fc - c, b = fr - r, v = (cc, rr) => Math.max(0, z[rr * E.w + cc]);
+    const e = (1 - a) * (1 - b) * v(c, r) + a * (1 - b) * v(c + 1, r) + (1 - a) * b * v(c, r + 1) + a * b * v(c + 1, r + 1);
+    return Math.max(0.3, relief.base + (e - relief.minM) * kz);
+  };
+  const zAt = ring ? (x, y) => (x > hole.x0 && x < hole.x1 && y > hole.y0 && y < hole.y1 ? ring.zAt(x, y) : zContext(x, y)) : zContext;
+  const m = ring ? outsideRing() : apronMesh({ E, z, mm: { mmPerM, base: relief.base, zExag: relief.zExag, minM: relief.minM }, Wmm, Hmm, edge: { xs, ys }, edgeZ });
   const ext = m.extent;
 
+  function outsideRing() {
+    const extent = { x0: E.x0_m * mmPerM, x1: (E.x0_m + (E.w - 1) * E.dx_m) * mmPerM, y0: (E.y_top_m - (E.h - 1) * E.dy_m) * mmPerM, y1: E.y_top_m * mmPerM };
+    const b = bandMesh({ outer: extent, inner: ring.edge, z: zContext, step: E.dx_m * mmPerM }), P = b.positions, uvs = new Float32Array(P.length / 3 * 2);
+    for (let i = 0, j = 0; i < P.length; i += 3, j += 2) { uvs[j] = (P[i] - extent.x0) / (extent.x1 - extent.x0); uvs[j + 1] = (P[i + 1] - extent.y0) / (extent.y1 - extent.y0); }
+    return { positions: P, uvs, indices: b.indices, inner: new Uint32Array(0), extent, stats: { triangles: b.indices.length / 3, vertices: P.length / 3, clamped: 0, edgeVertices: b.inner.length } };
+  }
   const root = new THREE.Group(); root.name = 'context-apron';
   const geo = new THREE.BufferGeometry();
   function setGeometry(g0) {
@@ -50,14 +80,6 @@ export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4
   const mesh = new THREE.Mesh(geo); mesh.name = 'context-apron-land';
   mesh.userData = { inkId: APRON_INK_ID, context: true }; mesh.receiveShadow = false;   // (the shadow map covers the model only) mesh.castShadow = false;
   root.add(mesh);
-  // Ground height on the apron (mm): bilinear on the context grid, the model's mapping.
-  const kz = relief.zExag * mmPerM;
-  const zAt = (x, y) => {
-    const fc = Math.min(E.w - 1.0001, Math.max(0, (x / mmPerM - E.x0_m) / E.dx_m)), fr = Math.min(E.h - 1.0001, Math.max(0, (E.y_top_m - y / mmPerM) / E.dy_m));
-    const c = Math.floor(fc), r = Math.floor(fr), a = fc - c, b = fr - r, v = (cc, rr) => Math.max(0, z[rr * E.w + cc]);
-    const e = (1 - a) * (1 - b) * v(c, r) + a * (1 - b) * v(c + 1, r) + (1 - a) * b * v(c, r + 1) + a * b * v(c + 1, r + 1);
-    return Math.max(0.3, relief.base + (e - relief.minM) * kz);
-  };
 
   // The ink border round the model, on the shared edge vertices.
   const loop = [];
@@ -65,17 +87,19 @@ export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4
   // order the edge vertices round the rectangle (south, east, north, west)
   const per = i => { const x = P[3 * i], y = P[3 * i + 1];
     if (y < 1e-4) return x; if (Math.abs(x - Wmm) < 1e-4) return Wmm + y; if (Math.abs(y - Hmm) < 1e-4) return Wmm + Hmm + (Wmm - x); return 2 * Wmm + Hmm + (Hmm - y); };
-  const ring = [...inner].sort((a, b) => per(a) - per(b));
-  for (const i of ring) loop.push(P[3 * i], P[3 * i + 1], P[3 * i + 2] + 0.04);
+  const edgeIds = [...inner].sort((a, b) => per(a) - per(b));
+  for (const i of edgeIds) loop.push(P[3 * i], P[3 * i + 1], P[3 * i + 2] + 0.04);
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(loop, 3));
   const border = new THREE.LineLoop(bg, new THREE.LineBasicMaterial({ color: '#221d18', fog: false }));
   border.name = 'context-border'; border.renderOrder = 3;
   border.visible = false;      // JC 26 Nov 2026: no line between the model and the context; the land runs on (kept for reference)
   root.add(border);
-  function setEdge(fn) {          // the displayed edge changed (Anthropogenic's smoothed land)
+  function setEdge(fn) {
+    if (ring) return;             // joined to the ring, not the model
+    // the displayed edge changed (Anthropogenic's smoothed land)
     const la = bg.attributes.position;
     for (const i of inner) m.positions[3 * i + 2] = fn(m.positions[3 * i], m.positions[3 * i + 1]);
-    ring.forEach((i, k) => la.setZ(k, m.positions[3 * i + 2] + 0.04));
+    edgeIds.forEach((i, k) => la.setZ(k, m.positions[3 * i + 2] + 0.04));
     la.needsUpdate = true; bg.computeBoundingSphere();
     setGeometry(m);
   }
@@ -83,7 +107,18 @@ export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4
   // ---- context features ----
   const mid = (bbox.min_lat + bbox.max_lat) / 2, mlon = M_PER_DEG_LAT * Math.cos(mid * Math.PI / 180);
   const toMm = (lon, lat) => [(lon - bbox.min_lon) * mlon * mmPerM, (lat - bbox.min_lat) * M_PER_DEG_LAT * mmPerM];
-  const { vectors: V, names } = contextFeatures(context.osm?.elements || [], toMm, Wmm, Hmm);
+  const reaches = e => {          // (context.py within)
+    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+    for (const g of e.type === 'node' ? [[e]] : e.type === 'way' ? [e.geometry] : (e.members || []).map(q => q.geometry)) for (const p of g || []) { if (!p) continue; a = Math.min(a, p.lon); c = Math.max(c, p.lon); b = Math.min(b, p.lat); d = Math.max(d, p.lat); }
+    const lon = v => (v - bbox.min_lon) * mlon, lat = v => (v - bbox.min_lat) * M_PER_DEG_LAT;
+    return lon(a) <= within.x1 && lon(c) >= within.x0 && lat(b) <= within.y1 && lat(d) >= within.y0;
+  };
+  const elements = context.osm?.elements || [];
+  const { vectors: V, names } = contextFeatures(within ? elements.filter(reaches) : elements, toMm, Wmm, Hmm);
+  if (ring) {                     // the ring draws what lies wholly inside it, at full detail
+    const inside = p => { for (let i = 0; i < p.length; i += 2) if (p[i] < hole.x0 || p[i] > hole.x1 || p[i + 1] < hole.y0 || p[i + 1] > hole.y1) return false; return true; };
+    for (const k of Object.keys(V)) V[k] = V[k].filter(f => !(f.rings || [f.p]).every(inside));
+  }
 
   // ---- the painted surface ----
   const long = Math.min(4096, maxTexture), spanX = ext.x1 - ext.x0, spanY = ext.y1 - ext.y0;
@@ -107,7 +142,7 @@ export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4
     const g = fadeMask.getContext('2d'), img = g.createImageData(fadeMask.width, fadeMask.height);
     for (let j = 0; j < fadeMask.height; j++) for (let i = 0; i < fadeMask.width; i++) {
       const x = ext.x0 + (i + 0.5) / fadeMask.width * spanX, y = ext.y1 - (j + 0.5) / fadeMask.height * spanY;
-      img.data[4 * (j * fadeMask.width + i) + 3] = Math.round(255 * lineFade(distOutside(x, y, Wmm, Hmm), padMm));
+      img.data[4 * (j * fadeMask.width + i) + 3] = Math.round(255 * fade(lineFade, beyond(x, y)));
     }
     g.putImageData(img, 0, 0);
   }
@@ -150,17 +185,17 @@ export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4
     const t1 = performance.now();
     // 1. land: the look's land colour, desaturated, blended toward the background
     const g0 = land.getContext('2d'), img = g0.createImageData(LW, LH), d = img.data;
-    const base = desaturate(C ? (C.landBase || P.landBase) : P.landBase), sea = desaturate(C ? C.water : P.water), bgc = hexRGB(bgHex);
+    const base = desaturate(C ? (C.landBase || P.landBase) : P.landBase, from.desat), sea = desaturate(C ? C.water : P.water, from.desat), bgc = hexRGB(bgHex);
     const rAlpha = C ? (C.reliefAlpha ?? 0.6) : 0;
     for (let j = 0; j < LH; j++) for (let i = 0; i < LW; i++) {
       const x = ext.x0 + (i + 0.5) / LW * spanX, y = ext.y1 - (j + 0.5) / LH * spanY;
       const c = Math.round((x / mmPerM - E.x0_m) / E.dx_m), r = Math.round((E.y_top_m - y / mmPerM) / E.dy_m);
       const q = Math.min(E.h - 1, Math.max(0, r)) * E.w + Math.min(E.w - 1, Math.max(0, c));
-      const dd = distOutside(x, y, Wmm, Hmm);
+      const dd = beyond(x, y);
       let col = bare ? bgc : z[q] <= 0.05 ? sea : base;
       if (rAlpha && !bare) { const s = shade[q] / 255; col = col.map(v => v * (1 - rAlpha + rAlpha * s)); }   // the carto look's baked relief
       if (fromEdge && EDGE_BLEND > 0) col = mixRGB(fromEdge(x, y), col, edgeBlend(dd, padMm));      // the model's land runs on, then gives way (off: EDGE_BLEND 0)
-      col = mixRGB(col, bgc, landFade(dd, padMm));
+      col = mixRGB(col, bgc, fade(landFade, dd));
       const o = 4 * (j * LW + i); d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
     }
     g0.putImageData(img, 0, 0);
@@ -194,7 +229,7 @@ export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4
     }
     L.restore();
     L.setTransform(1, 0, 0, 1, 0, 0);
-    L.clearRect((0 - ext.x0) * ppm, (ext.y1 - Hmm) * ppm, Wmm * ppm, Hmm * ppm);     // nothing inside the model
+    L.clearRect((hole.x0 - ext.x0) * ppm, (ext.y1 - hole.y1) * ppm, (hole.x1 - hole.x0) * ppm, (hole.y1 - hole.y0) * ppm);     // nothing inside the model (or the ring)
     L.globalCompositeOperation = 'destination-out'; L.imageSmoothingQuality = 'high'; L.drawImage(fadeMask, 0, 0, CW, CH);
     L.globalCompositeOperation = 'source-over';
     g.drawImage(layer, 0, 0);
@@ -220,7 +255,9 @@ export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4
   }
 
   // ---- pylons and poles (3D, Field and Guthrie) and their wires ----
-  const sup = (context.power?.supports || []);
+  const inBox = xy => { const X = xy.map(p => p[0]), Y = xy.map(p => p[1]); return !within || (Math.min(...X) <= within.x1 && Math.max(...X) >= within.x0 && Math.min(...Y) <= within.y1 && Math.max(...Y) >= within.y0); };
+  const spans = (context.power?.lines || []).filter(L => inBox(L.xy));
+  const sup = (context.power?.supports || []).filter(s => inBox([[s.x, s.y]]));
   const supXY = sup.map(o => ({ ...o, X: o.x * mmPerM, Y: o.y * mmPerM }));
   const { tower, pole } = supportGeometries();
   const props3d = new THREE.Group(); props3d.name = 'context-pylons'; root.add(props3d);
@@ -246,7 +283,7 @@ export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4
   const at = new Map(sup.map(o => [`${Math.round(o.x * 2)},${Math.round(o.y * 2)}`, o]));
   const wireAll = [];
   const outside = (a, b) => distOutside((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Wmm, Hmm) > 0;
-  for (const Ln of context.power?.lines || []) {
+  for (const Ln of spans) {
     const pts = Ln.xy.map(([xm, ym]) => { const o = at.get(`${Math.round(xm * 2)},${Math.round(ym * 2)}`), x = xm * mmPerM, y = ym * mmPerM;
       return [x, y, zAt(x, y) + (o ? o.height * 0.9 : 10) * mmPerM]; });
     for (let k = 1; k < pts.length; k++) {
@@ -269,7 +306,7 @@ export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4
   function ensureGlyphs(P, C, anisotropy) {
     if (glyphs || !sup.length) return glyphs;
     const points = supXY.map(o => ({ kind: o.kind === 'pole' ? 'pole' : 'pylon', x: o.X, y: o.Y, hMm: o.height * C.glyphScale * mmPerM }));
-    const lines = (context.power?.lines || []).map(Ln => Ln.xy.map(([x, y]) => [x * mmPerM, y * mmPerM]));
+    const lines = spans.map(Ln => Ln.xy.map(([x, y]) => [x * mmPerM, y * mmPerM]));
     const pa = i => [points[i].x, points[i].y];
     const w = glyphWires(points, lines, Math.max(0.05, 2 * mmPerM))
       .filter(([a, b]) => outside(pa(a), pa(b)));

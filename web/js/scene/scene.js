@@ -30,6 +30,8 @@ import { reliefCanvas } from './contours.js';
 import { createGlyphs } from './glyphs.js';
 import { createApron } from './apron.js';
 import { desaturate } from './apron-math.js';
+import { createRing } from './ring.js';
+import { plainContext } from './ring-math.js';
 import { createPointCloud, strataMaterial } from './pointcloud.js';
 import { metresPerPx, niceBar } from './scalebar.js';
 import { heightSampler } from './props-math.js';
@@ -248,12 +250,15 @@ export function createScene(container) {
     if (scene.fog) {               // haze follows the camera (live view, grabs and every turntable frame)
       const d = camera.position.distanceTo(controls.target);
       if (lookDef(view.look).pointcloud) { const f = PALETTES.pointcloud.pc.fade; scene.fog.near = d * f[0]; scene.fog.far = d * f[1]; }
-      else [scene.fog.near, scene.fog.far] = hazeRange(d, PALETTES.anthropogenic.carto);
+      else {
+        [scene.fog.near, scene.fog.far] = hazeRange(d, PALETTES.anthropogenic.carto);
+        if (ringShown()) { const w = ring.pad_m * modelSize.mmPerM * inner.scale.x; scene.fog.near += w * 0.5; scene.fog.far += w * 1.5; }     // room for the ring and the apron past it
+      }
     }
     if (pc && pc.group.visible) pc.update(camera, renderer, controls.target);
     renderer.render(scene, camera);
     const inked = stylisedLook(view.look) && view.ink && lookDef(view.look).inkPass !== false;
-    if (inked) ink.render(scene, camera, { hide: [ground, ...[...INKLESS, ...(painted() ? [] : POWER_AREA_MESHES)].map(id => meshes[id]).filter(Boolean), ...(props?.parts.lines || []), ...(props?.parts.trees || []), ...(pits ? [pits.group] : []), ...(supply ? [supply.group] : []), ...(spri ? [spri.group] : []), ...(records ? [records.group] : []), ...(sites ? [sites.group] : []), ...(dc ? [dc.group] : []), ...(apron ? apron.inkHide : [])], joinApron: !!apron && (apronOn || energyOn) && apron.root.visible });
+    if (inked) ink.render(scene, camera, { hide: [ground, ...[...INKLESS, ...(painted() ? [] : POWER_AREA_MESHES)].map(id => meshes[id]).filter(Boolean), ...(props?.parts.lines || []), ...(props?.parts.trees || []), ...(pits ? [pits.group] : []), ...(supply ? [supply.group] : []), ...(spri ? [spri.group] : []), ...(records ? [records.group] : []), ...(sites ? [sites.group] : []), ...(dc ? [dc.group] : []), ...(apron ? apron.inkHide : [])], joinApron: !!apron && contextActive() && apron.root.visible });
     if (inked && dc && dcOn) redrawDatacentre();
   }
 
@@ -283,6 +288,8 @@ export function createScene(container) {
   let heightsGrid = null, reliefMeta = null, layerColours = {};
   let groundAt = null;         // print terrain height (mm) at print x, y, for the camera floor
   let dc = null, dcOn = false, dcCut = null;     // proposed data centre (setDatacentre; screen only)
+  let ring = null, ringOn = true, ringJob = 0, ringSoft = null;      // the detail ring (setContext), once built; ringSoft: another RING_SOFTEN, to compare
+  let aprons = {};                                  // the apron as it is with no ring ('plain') and outside the ring ('ring'); `apron` is the one shown
   let apron = null, apronOn = true, energyOn = true, apronEdge = null;   // the context apron (setContext): Landscape and Energy context
   // With either context shown, the camera may come down to the level of the terrain
   // (JC, 26 Nov 2026; was 15°): minCameraY keeps it just above the ground, the
@@ -611,24 +618,57 @@ export function createScene(container) {
   const pointCloudInfo = () => (pc ? { ...pc.stats, drawn: pc.drawn, on: pc.group.visible } : null);
   // ---- The context apron (bundle context section; screen only) ----
   // context: bundle.context; bbox: bundle.bbox; heights, relief: as setModel.
-  function setContext(context, { bbox, grid, heights, relief, on = apronOn } = {}) {
-    apron?.dispose(); apron = null; apronEdge = null;
+  // detail: bundle.detail, the ring of survey LiDAR and full map data (ring.js),
+  // built once the model is on screen; osm: the model's parsed features (its coast).
+  function disposeContext() {
+    ringJob++; ring?.dispose(); ring = null;
+    for (const a of Object.values(aprons)) a.dispose(); aprons = {}; apron = null; apronEdge = null;
+  }
+  function setContext(context, { bbox, grid, heights, relief, on = apronOn, detail = null, osm = null } = {}) {
+    disposeContext();
     apronOn = !!on;
     if (!context?.elevation || !grid || !heights || !relief || !bbox) return null;
     const at = heightSampler(grid, heights);
-    apron = createApron({ context, bbox, grid, relief, edgeZ: at, maxTexture: renderer.capabilities.maxTextureSize, ramp: toonRamp });
+    // With the ring off the apron is the width it always was: the wider section cut back.
+    const cut = plainContext(context), common = { bbox, grid, relief, edgeZ: at, maxTexture: renderer.capabilities.maxTextureSize, ramp: toonRamp };
+    aprons.plain = apron = createApron({ ...common, context: cut.context, heightsM: cut.z || null, within: cut.box || null });
     ctxInner.add(apron.root);
     apron.setLabels(labelsOn);
     apronEdge = 'print';
+    if (detail) buildRing({ context, detail, grid, relief, at, osm, common });
     refreshApron();
-    return apron.stats;
+    return { ...apron.stats, detail: detail ? { pad_m: detail.pad_m } : null };
   }
+  // The ring, and the apron outside it, after two frames of the model.
+  let ringBuilt = Promise.resolve();
+  function buildRing({ context, detail, grid, relief, at, osm, common }) {
+    const mine = ringJob, frame = () => new Promise(r => setTimeout(r, 60));
+    ringBuilt = (async () => {
+      await frame(); await frame();
+      if (mine !== ringJob) return;
+      const kz = relief.zExag * grid.mmPerM, t0 = performance.now();
+      const { heights } = heightsGrid; let lo = Infinity, hi = -Infinity; for (const v of heights) { if (v < lo) lo = v; if (v > hi) hi = v; }
+      const r = createRing({ detail, bbox: common.bbox, grid, relief, seed, modelOSM: osm, edgeZ: at, maxTexture: renderer.capabilities.maxTextureSize, ramp: toonRamp, modelRange: (hi - lo) / kz,
+        modelM: (x, y) => (at(x * grid.mmPerM, y * grid.mmPerM) - relief.base) / kz + relief.minM,
+        landcover: (g, features, widthPx) => landcoverCanvas(g, features, { widthPx }) });
+      await frame();
+      if (mine !== ringJob) { r.dispose(); return; }
+      const outer = createApron({ ...common, context, ring: r });
+      outer.setLabels(labelsOn); outer.setVisible(false);
+      ring = r; aprons.ring = outer; ctxInner.add(r.root, outer.root); r.root.visible = false;
+      ring.stats.totalMs = Math.round(performance.now() - t0);
+      refreshApron();
+      await ring.ready;
+    })().catch(e => console.error('detail ring:', e));
+  }
+  function showDetail(on) { ringOn = !!on; refreshApron(); }            // Detail ring
+  function setRingSoften(S) { ringSoft = S || null; refreshApron(); }   // (to compare softenings; null: RING_SOFTEN)
   function showContext(on) { apronOn = !!on; refreshApron(); }          // Landscape Context
   function showEnergy(on) { energyOn = !!on; refreshApron(); }          // Energy Context: pylons, poles and lines only
   // The Labels layer: the pits' name labels and the context's place names (screen and saved images).
   let labelsOn = false;                     // off by default (JC, 26 Nov 2026)
-  function showLabels(on) { labelsOn = !!on; pits?.setLabels(labelsOn); apron?.setLabels(labelsOn); }
-  const contextActive = () => !!apron && (apronOn || energyOn) && stylised() && !lookDef(view.look).noContext;
+  function showLabels(on) { labelsOn = !!on; pits?.setLabels(labelsOn); for (const a of Object.values(aprons)) a.setLabels(labelsOn); }
+  const contextActive = () => !!apron && (apronOn || energyOn || (ringOn && !!ring)) && stylised() && !lookDef(view.look).noContext;
   // The camera's lowest elevation follows the context: above the terrain while it is shown.
   function applyCameraLimits() {
     const next = contextActive() ? CONTEXT_MIN_EL : FIELD.minEl;
@@ -656,15 +696,18 @@ export function createScene(container) {
   }
   function refreshApron() {
     if (!apron) { applyLand(); return; }
-    const on = contextActive();
+    const on = contextActive(), withRing = !!ring && ringOn;
+    if (withRing && on) refreshRing();
+    // the ring is shown once it is painted, and the apron outside it with it
+    const next = withRing && ring.painted ? aprons.ring : aprons.plain;
+    if (next !== apron) { apron.setVisible(false); apron = next; apronEdge = null; }
+    ring?.setVisible(on && withRing && ring.painted);
     apron.setVisible(on);
     applyCameraLimits();
     if (!on) { applyLand(); return; }
     const [mode, fn] = displayedEdge();
-    if (mode !== apronEdge && fn) { apron.setEdge(fn); apronEdge = mode; }
-    const P = PALETTES[view.look], C = P.carto || null, carto = cartoActive();
-    const long = Math.min(C?.drapePx || 4096, renderer.capabilities.maxTextureSize), { Wmm, Hmm } = modelSize;
-    const drapeW = carto ? (Wmm >= Hmm ? long : Math.round(long * Wmm / Hmm)) : Math.min(4096, renderer.capabilities.maxTextureSize);
+    if (mode !== apronEdge && fn) { apron.setEdge(fn); if (apron === aprons.ring) ring.setEdge(fn); apronEdge = mode; }
+    const P = PALETTES[view.look], C = P.carto || null, carto = cartoActive(), drapeW = drapeWidth();
     const show = {};
     for (const k of ['water', 'roads', 'rail', 'power', 'buildings']) show[k] = shown[k] !== false;
     show.power = shown.transmission !== false && propShown.pylons !== false;     // the grid round the model is transmission
@@ -673,6 +716,21 @@ export function createScene(container) {
     if (st) apron.stats.paint = st;
     applyLand();
   }
+  // The model's drape width in pixels, in the look shown.
+  function drapeWidth() {
+    const max = renderer.capabilities.maxTextureSize, { Wmm, Hmm } = modelSize, C = PALETTES[view.look].carto;
+    const long = Math.min(C?.drapePx || 4096, max);
+    return cartoActive() ? (Wmm >= Hmm ? long : Math.round(long * Wmm / Hmm)) : Math.min(4096, max);
+  }
+  // Paint the ring as the model's own drape is painted (only what has changed).
+  function refreshRing() {
+    const P = PALETTES[view.look], carto = cartoActive(), C = carto ? P.carto : null, W0 = PALETTES.anthropogenic.carto, show = { riverM: W0.riverM, streamM: W0.streamM };
+    for (const k of ['water', 'roads', 'rail', 'residues', 'buildings', 'receptors', 'generation', 'storage', 'substations', 'transmission']) show[k] = shown[k] !== false;
+    show.power = show.transmission;
+    ring.setLook({ look: view.look, P, C, show, drapeW: drapeWidth(), bgHex: horizonColour(), anisotropy: renderer.capabilities.getMaxAnisotropy(),
+      brushwork: view.brushwork, relief: view.relief, crowns: view.crowns && propShown.trees !== false, contours: view.contours, soften: ringSoft,
+      recolour: c => recolourCopy(c, paletteMap(P)) }, () => refreshApron());
+  }
   // The model's land colours for the apron to run on from: the look's drape
   // base (land cover or imagery, without routes), or Anthropogenic's painted land.
   function apronEdgeSource(cartoOn) {
@@ -680,7 +738,8 @@ export function createScene(container) {
     if (!lookDrape(view.look)) return null;
     return { canvas: drapes[view.look].base, key: `${view.look}|${drapeVersion}` };
   }
-  const contextInfo = () => apron ? { on: contextActive(), landscape: apronOn && stylised(), energy: energyOn && stylised(), minElevation: minElNow, ...apron.stats, pad_m: apron.pad_m, source: apron.source,
+  const ringShown = () => !!ring && ringOn && ring.painted && contextActive();
+  const contextInfo = () => apron ? { on: contextActive(), detail: ringShown() ? { ...ring.stats, pad_m: ring.pad_m, attribution: ring.attribution, osmAttribution: ring.osmAttribution } : null, landscape: apronOn && stylised(), energy: energyOn && stylised(), minElevation: minElNow, ...apron.stats, pad_m: apron.pad_m, source: apron.source,
     attribution: apron.attribution, osmAttribution: apron.osmAttribution, offset_m: apron.offset_m, names: apron.names } : null;
   // ---- Carto looks (Anthropogenic) ----
   // Active only with the painted vectors (the web app and its offline viewer)
@@ -825,8 +884,9 @@ export function createScene(container) {
   }
   // Caption small print for the look, generated from what is drawn.
   function lookNotes() {
-    const ctx = apron && apronOn && stylised() ? [`terrain round the model (context, not printed): ${apron.attribution.replace(/^Elevation: /, '')}; ${apron.osmAttribution}`]
-      : apron && energyOn && stylised() && apron.stats.supports ? [`electricity grid round the model (context, not printed): pylons, poles and lines, ${apron.osmAttribution}`] : [];
+    const rg = ringShown() ? [`detail ring round the model (context, not printed), ${(ring.pad_m / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 })} km wide: ${ring.attribution.replace(/^Elevation: /, '')}; ${ring.osmAttribution}`] : [];
+    const ctx0 = apron && apronOn && stylised() ? [`terrain round the model (context, not printed): ${apron.attribution.replace(/^Elevation: /, '')}; ${apron.osmAttribution}`]
+      : apron && energyOn && stylised() && apron.stats.supports ? [`electricity grid round the model (context, not printed): pylons, poles and lines, ${apron.osmAttribution}`] : [], ctx = [...rg, ...ctx0];
     if (!cartoActive()) {
       const cl = view.contours && drapeKind !== 'contours' && stylised() && waterCache.contours;
       return [...(cl ? [`contours every ${cl.interval} m (heavier every ${cl.indexInterval} m) from the elevation data`] : []), ...ctx];
@@ -943,7 +1003,7 @@ export function createScene(container) {
     supply?.dispose(); supply = null;
     spri?.dispose(); spri = null; records?.dispose(); records = null; sites?.dispose(); sites = null; hidePinCard();
     runoff = null; emis = null;
-    apron?.dispose(); apron = null; apronEdge = null;
+    disposeContext();
     vectors = vec; modelSize = { Wmm: grid.Wmm, Hmm: grid.Hmm, mmPerM: grid.mmPerM };
     seed = seedFrom(siteSeed ?? `${grid.Wmm.toFixed(3)}x${grid.Hmm.toFixed(3)}`);
     setDrapeTextures(landcover, kind);
@@ -1496,7 +1556,7 @@ export function createScene(container) {
   }
   function orbitEnd() { if (orbitBase) camera.position.copy(orbitBase.pos); camera.lookAt(controls.target); orbitBase = null; }
 
-  return { renderer, scene, camera, controls, view, meshes, focalMm, setContext, showContext, showEnergy, showLabels, get labelsOn() { return labelsOn; }, contextInfo, showScaleBar, setUnits, get scaleBarOn() { return scaleOn; }, get apron() { return apron; }, setModel, setDrape, setLook, setVisible, setView, setSpin, setPointBudget, pointCloudInfo, get pointBudget() { return pcBudget; },
+  return { renderer, scene, camera, controls, view, meshes, focalMm, setContext, showContext, showEnergy, showDetail, setRingSoften, get ring() { return ring; }, ringReady: () => ringBuilt.then(() => ring?.ready), get detailOn() { return ringOn && !!ring; }, showLabels, get labelsOn() { return labelsOn; }, contextInfo, showScaleBar, setUnits, get scaleBarOn() { return scaleOn; }, get apron() { return apron; }, setModel, setDrape, setLook, setVisible, setView, setSpin, setPointBudget, pointCloudInfo, get pointBudget() { return pcBudget; },
     cameraAngles, setCameraAngles, setInkWidth, setBrushwork,
     setSun, setFov, setHeightScale, setBackground, setPrintColours, setScreenColours, setShadow, grab,
     pause, resume, pickGround, renderAt, keyNudge, orbitStart, orbitTo, orbitEnd, setCarto, setMist, setContours, lookNotes, cartoInfo, electricity, setGeology, showGeology, setGeologyLabels, setPits, showPits, showPitClass, get geology() { return (geology || pits) && { walls: !!geology, panel: geology?.panel, on: geologyOn, shown: !!geology?.mesh.visible || (!!pits && pitsOn && pits.anyShown), attribution: geology?.attribution ?? pitsMeta.attribution, sub: geology?.sub ?? pitsMeta.sub, instance: geology, nonCommercial: geology ? geology.nonCommercial : pitsMeta.nonCommercial }; }, setProps, setPropsVisible, setTreeFactor, get props() { return props; }, get pits() { return pits; }, setDatacentre, showDatacentre, datacentreInfo, showBoundary, get boundaryOn() { return boundaryOn; }, setWaterSupply, showWaterSupply, get supplyOn() { return supplyOn; }, setSurfaceWater, showSurfaceWater, setSurfaceWaterOpacity, get runoffOn() { return runoffOn; }, setPollutionPins, showPollutionPins, selectPollution, setPollutionLabels, setRecordPins, showRecordLayer, setSiteLayers, showSiteLayer, setSiteOpacity, get siteShown() { return sites ? sites.shown() : new Set(); }, get siteOpacity() { return sites?.opacity ?? null; }, get recordsShown() { return records ? records.shown() : new Set(); }, get spriOn() { return spriOn; }, setEmissions, showEmissions, setEmissionsView, get emisOn() { return emisOn; }, get emissions() { return emis ? { ...emis.current, opacity: emis.opacity } : null; }, get spriSelection() { return spri?.selection ?? null; }, get spriLabelsOn() { return spri?.labelsOn ?? true; }, get runoffOpacity() { return runoff?.opacity ?? null; }, get datacentreOn() { return dcOn; } };

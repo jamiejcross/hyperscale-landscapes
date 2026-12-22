@@ -196,7 +196,7 @@ export function mountStudio(el, scene, host) {
     const G = scene.geology?.instance, c = host.caption();
     const show = legendShow();
     const items = mapKeyItems(host.layerList?.(), { elec: scene.electricity?.() || {}, redLine: c.legend || null, geology: !!G && show.bgs,
-      context: [...document.querySelectorAll('[data-context-view]:checked')].map(r => r.value).join(',') || null });
+      context: [...document.querySelectorAll('[data-context-view]:checked')].map(r => r.value).join(',') || null, detailNote: scene.contextInfo?.()?.detail?.attribution.replace(/^Elevation: /, '') || null });
     if (G) items.push(...legendItems({ geology: G, look: scene.view.look, pitsShown: scene.pits?.shown, show }));
     return items;
   }

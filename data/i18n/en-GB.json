@@ -59,6 +59,8 @@
   "context.layer.why": "The land up to {km} km beyond the model: Copernicus 30 m terrain, with the main roads, railways, water, buildings and place names from OpenStreetMap, faded with distance. Shown on screen only; it is never part of the print, and nothing inside the model area comes from it. The camera stays above the terrain, and the soil sides and geology walls are switched off.",
   "energy.layer": "Electricity Grid",
   "energy.layer.why": "The electricity network up to {km} km beyond the model: pylons, poles and overhead lines from OpenStreetMap, at recorded heights where known. The model's edge fades into the background. Shown on screen only, never printed. The camera stays above the terrain, and the soil sides and geology walls are switched off.",
+  "detail.layer": "Detail ring",
+  "detail.layer.why": "The {km} km round the model, drawn from the same kinds of data as the model itself: the survey LiDAR (Scottish Public Sector LiDAR, or USGS 3DEP in New York) and the full OpenStreetMap record of roads, buildings, water and woods, in softened colours. The dark line marks the edge of the printed model. Shown on screen only; it is never part of the print.",
   "geology.view": "Geological",
   "geology.view.why": "The model as a block of ground: the soil sides and the geology walls (BGS) on, with nothing drawn beyond the model, so the walls can be seen from low angles.",
   "views.title": "Context views",

@@ -47,7 +47,7 @@ export const ROAD_PROFILES = {
   'major-residential': new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'service', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link']),
 };
 const WATERWAY_WIDTHS = { river: 30, canal: 15, stream: 4, drain: 2, ditch: 2 };
-const POWER_AREAS = new Set(['substation', 'plant', 'generator', 'battery', 'switch', 'transformer', 'converter', 'compensator']);
+export const POWER_AREAS = new Set(['substation', 'plant', 'generator', 'battery', 'switch', 'transformer', 'converter', 'compensator']);
 // The screen's four electricity groups (JC 26 Nov 2026; substations apart
 // from transmission, JC 2 Dec 2026), from a power feature's kind (overpass.js
 // classify): generation (generators and plants by source: wind, solar,

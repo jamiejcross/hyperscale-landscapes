@@ -86,8 +86,8 @@ export function markSVGOf(kind, x, y) {
 // rows, names and swatch colours, so the two always agree). Only ticked rows.
 // elec: { pylons, turbines } counts; redLine: the caption's red-line text or null;
 // geology: true when the geology part follows (it lists the pits itself).
-// context: the context views shown ('landscape', 'energy', 'landscape,energy', 'geology') or null.
-export function mapKeyItems(list, { elec = {}, redLine = null, geology = false, context = null } = {}) {
+// context: the context views shown (urlstate.js CONTEXT_VIEWS) or null; detailNote: the detail ring's sources.
+export function mapKeyItems(list, { elec = {}, redLine = null, geology = false, context = null, detailNote = null } = {}) {
   const items = [{ head: 'On the map' }];
   const water = { DATA: [], MODELLED: [], ASSUMED: [], SCHEMATIC: [] };
   const pol = { REPORTED: [], MODELLED: [], ASSUMED: [], SCHEMATIC: [] };
@@ -153,6 +153,7 @@ export function mapKeyItems(list, { elec = {}, redLine = null, geology = false, 
   }
   const ctxOn = String(context || '').split(',');
   if (ctxOn.includes('landscape')) items.push({ swatch: '#d9d4c8', text: 'CONTEXT (not printed): the land, routes, water and place names round the model, faded with distance' });
+  if (ctxOn.includes('detail')) items.push({ swatch: '#a9b08a', text: `CONTEXT (not printed): the detail ring round the model, survey LiDAR and OpenStreetMap${detailNote ? ` (${detailNote})` : ''}` });
   if (ctxOn.includes('energy')) items.push({ mark: 'pylon', text: 'CONTEXT (not printed): pylons, poles and overhead lines round the model' });
   // The water layers last, grouped by what kind of statement each mark makes
   // (water brief, Stage 4), so no other rows fall under a water heading.

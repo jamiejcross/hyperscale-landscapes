@@ -41,6 +41,7 @@ import { mountStudio, geologyNote, lookNote } from './scene/studio.js';
 import { PALETTES, EVIDENCE } from './scene/palettes.js';
 import { buildViewer } from './export/viewer.js';
 import { waterGeoJSON, waterManifest } from './export/water.js';
+import { ringManifest } from './export/ring.js';
 import { pollutionCSV, pollutionManifest } from './export/pollution.js';
 import { recordsCSV, recordsGeoJSON, recordsManifest } from './export/records.js';
 import { computeSection, sectionSVG, svgToPNG } from './export/section.js';
@@ -314,7 +315,7 @@ $('options').onsubmit = async e => {
     const elev = await loadElevation(state.bbox, state.bundle);
     status.textContent = t('build.loading.features');
     const raw = state.bundle?.osm || await fetchOSM(state.bbox, s => { status.textContent = featureStatus(s); });
-    const osm = parseOSM(raw, { context: state.bundle?.osm ? state.bundle.context?.osm : null });
+    const osm = parseOSM(raw, { context: state.bundle?.osm ? modelOutlines(state.bundle.context?.osm) : null });
     status.textContent = t('build.loading.geometry');
     await new Promise(r => setTimeout(r, 30));
     const sources = { elevation: elev.attribution, features: OSM_ATTR };
@@ -339,6 +340,9 @@ $('options').onsubmit = async e => {
   } finally { $('build').disabled = false; }
 };
 
+// The outlines that complete water cut by the model's box: with a detail ring the
+// context is wider, and the ones the print has always used are kept apart.
+const modelOutlines = osm => (osm?.outlines ? { elements: osm.outlines } : osm);
 // The elevation credit follows the source actually used (LiDAR or Terrarium).
 const elevAttr = () => state.model?.elev?.attribution || ELEV_ATTRIBUTION;
 
@@ -405,7 +409,7 @@ function showPreview() {
   // Site extras from the bundle: 3D props, geology walls, pits (screen only; shared with the offline viewer).
   mountExtras(ul, scene, { props: state.bundle?.props, subsurface: state.bundle?.subsurface, grid: model.grid, heights: model.heights,
     zExag: opts.zExag, seed: siteSeed(), text: t, treeSlot: studio.part('modelSet'), onChange: () => { refreshCaption(); studio.renderLegend(); },
-    context: state.bundle?.context || null, bbox: state.bundle?.bbox || null, relief: reliefOf(model, opts),
+    context: state.bundle?.context || null, detail: state.bundle?.detail || null, osm, bbox: state.bundle?.bbox || null, relief: reliefOf(model, opts),
     contextSlot: $('context-slot'), contextView: pendingView?.ctx ?? state.ctxView, onContextView: v => { state.ctxView = v; writeUrl(); },
     labels: pendingView?.labels ?? scene.labelsOn, onLabels: () => writeUrl(),
     water: scotWater(), waterLayers: state.layers.water?.sublayers || null,
@@ -713,6 +717,7 @@ $('dl-viewer').onclick = async () => {
       pollution: scotPollution() ? { section: state.bundle.pollution, layers: state.layers.pollution?.sublayers || null, breaks: state.naeiBreaks } : null,
       records: usRecords(state.bundle), sites: siteSections(state.bundle) ? { sections: await embedImages(siteSections(state.bundle), fetchDataURL), registry: state.siteRegistry.map(r => ({ ...r, name: spell(r.name), why: spell(r.why) })) } : null,
       context: state.bundle?.context ? { ...state.bundle.context, model_bbox: state.bundle.bbox } : null,
+      detail: state.bundle?.detail || null, coastlines: state.model.osm.coastlines || [],
       datacentre: state.dcPlan || model.vectors?.boundary ? { plan: state.dcPlan, on: !!state.dcOn, boundaryOn: state.boundaryOn !== false,
         caption: state.dcPlan ? dcCaptionLine(state.massing, state.dcPlan, { zExag: opts.zExag, region: state.region }) : '',
         text: { toggle: t('dc.toggle'), toggleWhy: t('dc.toggle.why'), why: t('dc.why'), boundary: t('dc.boundary'), boundaryWhy: t('dc.boundary.why') } } : null,
@@ -748,8 +753,11 @@ $('dl-pollution-manifest').onclick = () => {
 function showPollutionDownloads() {
   $('pollution-downloads').hidden = !scotPollution();
   $('records-downloads').hidden = !state.records?.length;
+  $('ring-downloads').hidden = !state.bundle?.detail;
   showDataDownloads();
 }
+// Detail ring: a provenance manifest, generated from the bundle.
+$('dl-ring-manifest').onclick = () => save(new Blob([JSON.stringify(ringManifest(state.bundle.detail, { name: state.name, bbox: state.bundle.bbox, context: state.bundle.context, shown: scene.detailOn && !!scene.contextInfo?.()?.detail }), null, 2)], { type: 'application/json' }), `${slug()}-detail-ring-manifest.json`);
 // New York records (TRI, NEI, EIA-860, DEC): a CSV, a GeoJSON and a manifest, generated from the bundle.
 $('dl-records-csv').onclick = () => save(new Blob([recordsCSV(state.records)], { type: 'text/csv' }), `${slug()}-records.csv`);
 $('dl-records-geojson').onclick = () => save(new Blob([JSON.stringify(recordsGeoJSON(state.records, state.bundle, { name: state.name }))], { type: 'application/geo+json' }), `${slug()}-records.geojson`);
@@ -760,7 +768,7 @@ function showWaterDownloads() {
 }
 // Step 4, Data: the JSON, GeoJSON and CSV files, shown when the site has any.
 function showDataDownloads() {
-  const any = ['water-downloads', 'pollution-downloads', 'records-downloads', 'geology-downloads'].some(id => !$(id).hidden);
+  const any = ['water-downloads', 'pollution-downloads', 'records-downloads', 'ring-downloads', 'geology-downloads'].some(id => !$(id).hidden);
   $('data-h').hidden = $('data-downloads').hidden = $('data-hint').hidden = !any;
 }
 // Legends (step 3): geology, pollution and environmental quality; the panel shows when any has something.

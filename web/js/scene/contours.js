@@ -24,7 +24,7 @@ export function contourCanvas(grid, elev, widthPx = 2048) {
 // a point (x east, y north, from the SW corner) of a wM x hM metre area.
 // `aspect` (height / width) sets the canvas height. shade: false leaves out the
 // hillshade (contour lines on white, for multiplying over land cover).
-export function reliefCanvas(sampleM, wM, hM, widthPx = 2048, aspect = hM / wM, { shade = true } = {}) {
+export function reliefCanvas(sampleM, wM, hM, widthPx = 2048, aspect = hM / wM, { shade = true, interval: fixed = null } = {}) {
   const W = widthPx, Hc = Math.round(widthPx * aspect);
   const px = wM / W;   // metres per pixel
 
@@ -41,7 +41,7 @@ export function reliefCanvas(sampleM, wM, hM, widthPx = 2048, aspect = hM / wM, 
     }
   }
   e = blur(e, W, Hc, 2);
-  const interval = contourInterval(hi > lo ? hi - lo : 0);
+  const interval = fixed || contourInterval(hi > lo ? hi - lo : 0);
 
   const img = new ImageData(W, Hc), d = img.data;
   // Light from the north-west, 45° up; slopes exaggerated ×2 for the shading only.

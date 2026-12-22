@@ -11,7 +11,7 @@ import { ALL, MEDIUM_COLOURS, NONE_COLOUR, PIN, mediaOptions, pinLegend, polluta
 import { RAMP, legendRows as emissionLegend, unitLabel } from './emissions-drape-math.js';
 
 // Strings the extras use (keys of data/i18n); the offline viewer carries them resolved.
-export const EXTRAS_KEYS = ['preview.why', 'context.layer', 'context.layer.why', 'energy.layer', 'energy.layer.why', 'geology.view',
+export const EXTRAS_KEYS = ['preview.why', 'context.layer', 'context.layer.why', 'energy.layer', 'energy.layer.why', 'detail.layer', 'detail.layer.why', 'geology.view',
   'views.title', 'layer.labels', 'layer.labels.why', 'pits.quarries', 'pits.quarries.why', 'layer.scale', 'layer.scale.why', 'layer.generation', 'layer.generation.why', 'layer.substations', 'layer.substations.why', 'layer.transmission', 'layer.transmission.why', 'layer.power.print', 'props.trees', 'props.trees.why', 'props.trees.height', 'props.turbines', 'props.turbines.why',
   'props.pylons', 'props.pylons.why', 'pits.coal', 'pits.coal.why', 'pits.unknown', 'pits.unknown.why', 'pits.quarry', 'pits.quarry.why'];
 
@@ -21,9 +21,18 @@ export const EXTRAS_KEYS = ['preview.why', 'context.layer', 'context.layer.why',
 // Each layer row's explanation: a small ▾ button after the name (inside the
 // label, but with no text of its own, so the label's text stays the name)
 // opens the note below. wireWhy(root) is safe to call more than once.
-// Context views on at first: Terrain and Electricity Grid together (JC, 26 Nov 2026).
-export const DEFAULT_CONTEXT = 'landscape,energy';
-// The context views ticked, as 'landscape', 'energy', 'landscape,energy' or 'geology'; null if none.
+// Context views on at first: Terrain and Electricity Grid together (JC, 26 Nov 2026),
+// and the Detail ring where the site has one (detail-ring brief, Dec 2026).
+export const DEFAULT_CONTEXT = 'landscape,energy,detail';
+// The views to show for a request `v`, of those this site has (`views`):
+// Geological stands alone; one view is always on.
+export function contextViews(v, views) {
+  let on = views.filter(k => String(v || '').split(',').includes(k));
+  if (on.includes('geology')) on = ['geology'];
+  if (!on.length) on = views.filter(k => DEFAULT_CONTEXT.split(',').includes(k));
+  return on.length ? on : views.slice(0, 1);
+}
+// The context views ticked, in the order of urlstate.js CONTEXT_VIEWS; null if none.
 export const contextViewValue = () => [...document.querySelectorAll('[data-context-view]:checked')].map(r => r.value).join(',') || null;
 export const whyButton = label => `<button type="button" class="why-btn" aria-expanded="false" aria-label="${label}" title="${label}"></button>`;
 export const whyBox = html => `<div class="why" hidden>${html}</div>`;
@@ -44,7 +53,7 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
   pollution = null, pollutionLayers = null, spriOn = false, spriSelection = null, spriLabels = true, onPollution = () => {},
   naeiOn = false, naeiView = null, naeiBreaks = null, legendSlot = null, onLegend = () => {},
   records = [], bundle = null, recordsOn = [], onRecords = () => {}, envLegendSlot = null, onEnvLegend = () => {},
-  siteLayers = [], siteOn = [], siteOpacity = {}, onSiteLayers = () => {} }) {
+  detail = null, osm = null, siteLayers = [], siteOn = [], siteOpacity = {}, onSiteLayers = () => {} }) {
   treeSlot?.querySelector('[data-tree-factor]')?.parentElement.remove();   // a rebuild: drop the last model's slider
   const pc = scene.setProps(props, { grid, heights, zExag, seed });
   // Turbines, pylons and lines have no rows of their own: the electricity
@@ -327,10 +336,14 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
   //   Electricity Grid: pylons, poles and lines only, the model's edge giving way to the background;
   //   both keep the camera above the terrain and switch Soil sides and Geology walls off.
   //   Geological: Soil sides and Geology walls on, nothing beyond the model.
-  const ctx = scene.setContext(context, { bbox, grid, heights, relief, on: true });
+  // Detail ring (bundles with a detail section): survey LiDAR and the full map
+  //   round the model. If N/S/E/W cuts are ever added, they must slice the ring
+  //   (ring.js) exactly as they slice the apron: that code belongs here.
+  const ctx = scene.setContext(context, { bbox, grid, heights, relief, on: true, detail, osm });
   const VIEWS = [];
   if (ctx) VIEWS.push(['landscape', 'context.layer']);
   if (ctx?.supports) VIEWS.push(['energy', 'energy.layer']);
+  if (ctx?.detail) VIEWS.push(['detail', 'detail.layer']);
   if (ctx && scene.geology?.walls) VIEWS.push(['geology', 'geology.view']);
   let setView = () => {};
   if (VIEWS.length) {
@@ -338,17 +351,16 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
     const host = contextSlot || ul.appendChild(document.createElement('li'));
     host.innerHTML = `<h3>${text('views.title')}</h3>
       <div class="context-views" role="group" aria-label="${text('views.title')}">${VIEWS.map(([v, k]) =>
-        `<label class="check"><input type="checkbox" name="context-view" value="${v}" data-context-view>${text(k)}</label>`).join('')}</div>`;
+        `<label class="check"><input type="checkbox" name="context-view" value="${v}" data-context-view>${text(k)}${v === 'detail' ? whyButton(text('preview.why')) : ''}</label>`).join('')}</div>${ctx?.detail ? whyBox(`<p>${text('detail.layer.why', { km: (ctx.detail.pad_m / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 }) })}</p>`) : ''}`;
+    host.dataset.whyRoot = '';
+    wireWhy(host);
     const boxes = [...host.querySelectorAll('[data-context-view]')];
-    // Terrain and Electricity Grid can be on together (JC, 26 Nov 2026);
+    // Terrain, Electricity Grid and Detail ring can be on together (JC, 26 Nov 2026);
     // Geological stands alone. One view is always on.
     setView = (v, { notify = true } = {}) => {
-      let on = String(v || '').split(',').filter(k => VIEWS.some(([x]) => x === k));
-      if (on.includes('geology')) on = ['geology'];
-      if (!on.length) on = DEFAULT_CONTEXT.split(',').filter(k => VIEWS.some(([x]) => x === k));
-      if (!on.length) on = [VIEWS[0][0]];
+      const on = contextViews(v, VIEWS.map(([x]) => x));
       for (const r of boxes) r.checked = on.includes(r.value);
-      scene.showContext(on.includes('landscape')); scene.showEnergy(on.includes('energy'));
+      scene.showContext(on.includes('landscape')); scene.showEnergy(on.includes('energy')); scene.showDetail(on.includes('detail'));
       const geoOn = on.includes('geology');
       if (soil) soil.checked = geoOn; if (geo) geo.checked = geoOn;
       soil?.dispatchEvent(new Event('change'));                 // the studio applies both
@@ -362,7 +374,7 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
     };
     setView(contextView, { notify: false });
   } else {
-    scene.showContext(false); scene.showEnergy(false);
+    scene.showContext(false); scene.showEnergy(false); scene.showDetail(false);
     if (contextSlot) contextSlot.textContent = '';
   }
   // Labels: the pits' names and the context's place names.

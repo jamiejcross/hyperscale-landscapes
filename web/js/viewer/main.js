@@ -30,7 +30,7 @@ for (const id of D.screen || []) screen[id] = { positions: arr(`screen:${id}_p`)
 const json = k => (D.layout[k] ? JSON.parse(new TextDecoder().decode(new Uint8Array(buf, D.layout[k][0], D.layout[k][1]))) : null);
 const vectors = json('vectors');
 // site extras (props, geology walls, pits), as in the web app
-const heights = D.layout.heights ? arr('heights') : null, waterFill = D.layout.waterFill ? arr('waterFill') : null, propsData = json('props'), subsurface = json('subsurface'), contextData = json('context');
+const heights = D.layout.heights ? arr('heights') : null, waterFill = D.layout.waterFill ? arr('waterFill') : null, propsData = json('props'), subsurface = json('subsurface'), contextData = json('context'), detailData = json('detail');
 const waterPack = json('water'), waterData = waterPack?.section || null;
 const polPack = json('pollution'), polData = polPack?.section || null;
 const eyePack = json('eyelevel');
@@ -109,7 +109,7 @@ $('style-slot').append(studio.part('styleSet'));      // Style under the layers,
 if (heights && (propsData || subsurface || contextData || waterData || polData || siteLayerRows.length)) {
   const water0 = (v0.water ?? D.view?.water ?? '').split(',');
   mountExtras(ul, scene, { props: propsData, subsurface, grid: D.grid, heights, zExag: D.zExag, seed: D.seed ?? D.slug, text, treeSlot: studio.part('modelSet'),
-    context: contextData, bbox: contextData?.model_bbox || null, relief: D.relief || null,
+    context: contextData, detail: detailData, osm: { coastlines: detailData?.coastlines || [] }, bbox: contextData?.model_bbox || null, relief: D.relief || null,
     contextView: v0.ctx ?? D.view?.ctx ?? null, onContextView: v => { ctxView = v; writeUrl(); },
     labels: v0.labels ?? D.view?.labels ?? false, onLabels: () => writeUrl(),
     water: waterData, waterLayers: waterPack?.layers || null, supplyOn: water0.includes('supply'), runoffOn: water0.includes('runoff'),

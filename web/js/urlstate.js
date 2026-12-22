@@ -1,5 +1,5 @@
 // Shareable view state in the page URL:
-//   ?site=<id>&style=guthrie|field|anthropogenic&az=<deg>&el=<deg>&ctx=landscape|energy|landscape,energy|geology&labels=1&dc=0&water=supply
+//   ?site=<id>&style=guthrie|field|anthropogenic&az=<deg>&el=<deg>&ctx=landscape,energy,detail (any of these) or geology&labels=1&dc=0&water=supply
 // (water: the water layers shown, off by default: supply = Scottish Water supply catchments, runoff = SEPA surface-water extents)
 // (layers: the site layers shown, off by default: layers=nature,heritage; ids as in data/layers.json site_layers)
 // (naei: the NAEI drape shown, off by default: naei=<pollutant>[~site][~<opacity %>])
@@ -16,7 +16,8 @@
 // test this file directly.
 
 export const STYLES = ['guthrie', 'field', 'anthropogenic', 'pointcloud'];
-export const CONTEXT_VIEWS = ['landscape', 'energy', 'landscape,energy', 'geology'];
+const CONTEXT_ORDER = ['landscape', 'energy', 'detail'];
+export const CONTEXT_VIEWS = [...Array.from({ length: 7 }, (_, i) => CONTEXT_ORDER.filter((k, b) => (i + 1) >> b & 1).join(',')), 'geology'];
 const RETIRED = { mossmorran: 'guthrie' };
 // Water layers that can be named in ?water= (comma-separated, written in this order).
 export const WATER_LAYERS = ['supply', 'runoff'];
@@ -37,8 +38,8 @@ export function parseView(search) {
   if (Number.isFinite(az)) out.az = round1(((az % 360) + 360) % 360);
   const el = num(p.get('el'));
   if (Number.isFinite(el)) out.el = round1(Math.min(EL_MAX, Math.max(EL_MIN, el)));
-  // Terrain and Electricity Grid may be on together (written landscape,energy in either order)
-  const ctx = (p.get('ctx') || '').split(',').sort((a, b) => CONTEXT_VIEWS.indexOf(a) - CONTEXT_VIEWS.indexOf(b)).join(',');
+  // Terrain, Electricity Grid and Detail ring may be on together (in any order; written in this one)
+  const ctx = (p.get('ctx') || '').split(',').sort((a, b) => CONTEXT_ORDER.indexOf(a) - CONTEXT_ORDER.indexOf(b)).join(',');
   if (CONTEXT_VIEWS.includes(ctx)) out.ctx = ctx;
   if (p.get('labels') === '1') out.labels = true;
   else if (p.get('labels') === '0') out.labels = false;

@@ -51,6 +51,13 @@ export const MODULES = {
   'hl/legend': 'js/scene/legend.js',
   'hl/apron': 'js/scene/apron.js',
   'hl/apron-math': 'js/scene/apron-math.js',
+  'hl/ring': 'js/scene/ring.js',
+  'hl/ring-math': 'js/scene/ring-math.js',
+  'hl/data/overpass': 'js/data/overpass.js',
+  'hl/data/cache': 'js/data/cache.js',
+  'hl/config': 'js/config.js',
+  'hl/geom/model': 'js/geom/model.js',
+  earcut: 'vendor/earcut.js',
   'hl/datacentre': 'js/scene/datacentre.js',
   'hl/datacentre-math': 'js/scene/datacentre-math.js',
   'hl/nlcd-drape': 'js/scene/nlcd-drape.js',
@@ -90,7 +97,7 @@ export function rewrite(text, from) {
 }
 
 export async function buildViewer({ model, legend, colours, printColours, caption, sub, drape, drapeKind = null, zExag, slug, alt, seed = null, view = null,
-  props = null, subsurface = null, water = null, pollution = null, records = null, sites = null, context = null, text = {}, relief = null, datacentre = null, eyelevel = null }) {
+  props = null, subsurface = null, water = null, pollution = null, records = null, sites = null, context = null, detail = null, coastlines = [], text = {}, relief = null, datacentre = null, eyelevel = null }) {
   // Pack every non-empty layer into one gzipped buffer.
   const parts = [], layout = {}, ids = [];
   let offset = 0;
@@ -133,6 +140,8 @@ export async function buildViewer({ model, legend, colours, printColours, captio
   if (sites) add('sites', new TextEncoder().encode(JSON.stringify(sites)), 'json');
   // the context apron (screen only): the bundle's context section, with the model bbox it is framed on
   if (context) add('context', new TextEncoder().encode(JSON.stringify(context)), 'json');
+  // the detail ring (screen only): the bundle's detail section, and the model's coast
+  if (context && detail) add('detail', new TextEncoder().encode(JSON.stringify({ ...detail, coastlines })), 'json');
   // the proposed data centre (screen only): the plan as the web app made it
   if (datacentre) add('datacentre', new TextEncoder().encode(JSON.stringify(datacentre)), 'json');
   // the eye-level view (screen only): eyelevel-land.js eyelevelPack, with the site's curated viewpoints

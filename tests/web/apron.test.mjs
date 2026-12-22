@@ -23,7 +23,7 @@ function build(edgeZ = () => 7) {
 test('the decoded grid matches the bundle size and the stated offset range', () => {
   const z = decodeContextGrid(E);
   assert.equal(z.length, E.w * E.h);
-  const lo = Math.min(...z), hi = Math.max(...z);
+  const lo = z.reduce((a, b) => Math.min(a, b)), hi = z.reduce((a, b) => Math.max(a, b));   // (too many cells to spread, with a detail ring)
   assert.ok(lo > -5 && hi < 400 && hi > lo, `${lo}..${hi}`);
 });
 
