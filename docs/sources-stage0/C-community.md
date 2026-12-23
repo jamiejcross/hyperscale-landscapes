@@ -161,7 +161,7 @@ https://data.ny.gov/resource/2e6c-s6fp.json
 
 ## Blocked or for JC to decide
 
-1. **Spatial Hub account.** Only JC can register and accept the terms. A manual GeoPackage download once a year is enough. This blocks community councils for ravenscraig, cockenzie and killean-cowal.
+1. **Spatial Hub account.** (Done 23 Dec 2026: JC registered, accepted the terms and downloaded the GeoJSON file. It is baked at all 27 Scottish sites.) Only JC can register and accept the terms. A manual GeoPackage download once a year is enough. This blocks community councils for ravenscraig, cockenzie and killean-cowal.
 2. **SIMD timing.** Build now on 2020v2 and swap after 28 January 2027, or hold the SIMD part until then? Building now is recommended.
 3. **DAC version.** Options: use the 2023 data, labelled "Version 1.0, superseded February 2025"; or ask NYSERDA for the Version 2.0 file. A superseded designation should not be shown as current.
 4. **PEJA.** DEC's redistribution condition conflicts with a public bundle. JC's 11 December decision on DECinfo Locator layers may or may not extend to it. Recommended: leave PEJA out unless DEC agrees, since DAC covers the same purpose.

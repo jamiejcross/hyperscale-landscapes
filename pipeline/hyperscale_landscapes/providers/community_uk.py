@@ -38,7 +38,7 @@ OGL = "Open Government Licence v3.0"
 SIMD_TEXT = "Scottish Index of Multiple Deprivation 2020v2: Copyright Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2021."
 POP_TEXT = "Population: Copyright National Records of Scotland, contains Ordnance Survey data © Crown copyright and database right 2026."
 CC_TEXT = {"na": "Community councils: North Ayrshire Council. Contains OS data © Crown copyright and database right 2017.",
-           "hub": "Community councils: data provided by Improvement Service."}
+           "hub": "Community councils: Improvement Service, Open Government Licence v3.0."}
 ACTIVE = {"yes": "active", "active": "active", "1": "active", "y": "active", "no": "not active", "not active": "not active", "0": "not active", "n": "not active", "disbanded": "disbanded"}
 NO_COUNCIL = "Community council boundary: not included for this site. The national file needs a free Spatial Hub account; the local authority keeps the list of community councils."
 
