@@ -414,5 +414,19 @@ Heights, trees and terrain from the 2025 national survey are left out until its 
 - **`ravenscraig`:** moved and widened to 3.6 × 2.2 km, the main ground plus 500 m. All of the red line is now in the model (35% before). Every layer was baked again, with map data of 22 Dec 2026.
   The record keeps the old frame under `frame.previous`. Its rows in the tables above, in `site-layers.md` and in `detail-ring.md` describe the old frame. The night lights were cut from NASA files
   already saved for neighbouring sites; they cover the drawn area and the 5 km search in full.
-- **The other eight:** "main ground plus 500 m" would make several models narrower than they are now, for example 1.3 × 1.3 km at `south-gyle`. For JC to choose: that exact rule, or keep today's
-  width and extend a side only where the rule reaches farther. The second is recommended.
+- **The other eight** keep today's width and are extended only where the main ground plus 500 m reaches further, so no model gets smaller:
+
+| Site | Extended | New size, east to west × north to south | Buildings, before and after |
+|---|---|---|---|
+| chapelcross | 148 m south, 437 m north | 3.2 × 2.2 km | 195, 223 |
+| westerhill | 407 m south, 36 m north | 3.2 × 2.0 km | 1,533, 1,989 |
+| larbert | 57 m north | 3.2 × 1.7 km | 2,929, 3,003 |
+| auchtertool-cato | 362 m south | 3.2 × 2.2 km | 224, 235 |
+| greenock | 1 m south, 295 m north | 3.2 × 1.9 km | 224, 563 |
+| duns | 513 m south, 119 m north | 3.2 × 2.2 km | 10, 10 |
+| south-gyle | not needed | 3.2 × 1.6 km | no change |
+| coldstream | **waiting:** 264 m south, 59 m north | 3.2 × 1.9 km | keeps its present frame |
+
+  `coldstream` needs map data for the English side, which the Scotland extract does not hold and the public servers refused on 23 Dec 2026. `duns` still shows 72% of its red line: the rest is long access strips.
+  At `westerhill` the ring of surroundings now leaves out small buildings and paths and uses 8 m ground, to stay under the size limit; the model itself is unaffected.
+  East to west is still the longest side, so prints keep their scale and get deeper north to south.

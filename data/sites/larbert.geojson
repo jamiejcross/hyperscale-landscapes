@@ -44,17 +44,27 @@
     "notes": "Glenbervie industrial estate; previously proposed at Plean. APRS reports a full planning application has been submitted.",
     "model_bbox": {
       "min_lat": 56.02433,
-      "max_lat": 56.0387,
+      "max_lat": 56.03921,
       "min_lon": -3.87058,
       "max_lon": -3.81913
     },
-    "model_bbox_note": "3.2 × 1.6 km (east–west × north–south) centred on the APRS pin; a modelling extent, not a site boundary.",
+    "model_bbox_note": "3.2 × 1.7 km (east–west × north–south): the earlier frame, extended 57 m to the north so that it holds the main ground of application P/26/0237/FUL plus 500 m on every side; a modelling extent, not a site boundary.",
     "frame": {
-      "basis": "pin",
-      "buffer_m": null,
+      "basis": "red line",
+      "buffer_m": 500,
       "planning_ref": "P/26/0237/FUL",
       "red_line_in_frame": 1.0,
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "previous": {
+        "basis": "pin",
+        "until": "2026-12-23",
+        "model_bbox": {
+          "min_lat": 56.02433,
+          "max_lat": 56.0387,
+          "min_lon": -3.87058,
+          "max_lon": -3.81913
+        }
+      }
     },
     "turbines": {
       "hub_height": 73,

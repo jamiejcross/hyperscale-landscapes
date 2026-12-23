@@ -43,18 +43,28 @@
     "licence": "CC-BY-4.0",
     "notes": "Green Belt farmland between Bishopbriggs and Lenzie. APRS reports that an EIA is required.",
     "model_bbox": {
-      "min_lat": 55.91378,
-      "max_lat": 55.92816,
+      "min_lat": 55.91012,
+      "max_lat": 55.92848,
       "min_lon": -4.21526,
       "max_lon": -4.16396
     },
-    "model_bbox_note": "3.2 × 1.6 km (east–west × north–south) centred on the APRS pin; a modelling extent, not a site boundary.",
+    "model_bbox_note": "3.2 × 2.0 km (east–west × north–south): the earlier frame, extended 407 m to the south and 36 m to the north so that it holds the main ground of application TP/ED/25/0428 plus 500 m on every side; a modelling extent, not a site boundary.",
     "frame": {
-      "basis": "pin",
-      "buffer_m": null,
+      "basis": "red line",
+      "buffer_m": 500,
       "planning_ref": "TP/ED/25/0428",
       "red_line_in_frame": 1.0,
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "previous": {
+        "basis": "pin",
+        "until": "2026-12-23",
+        "model_bbox": {
+          "min_lat": 55.91378,
+          "max_lat": 55.92816,
+          "min_lon": -4.21526,
+          "max_lon": -4.16396
+        }
+      }
     },
     "massing": {
       "tier": "indicative",

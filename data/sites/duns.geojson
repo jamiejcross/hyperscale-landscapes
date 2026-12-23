@@ -43,18 +43,28 @@
     "licence": "CC-BY-4.0",
     "notes": "Farmland and moorland near Duns.",
     "model_bbox": {
-      "min_lat": 55.78352,
-      "max_lat": 55.79789,
+      "min_lat": 55.77891,
+      "max_lat": 55.79896,
       "min_lon": -2.55352,
       "max_lon": -2.50239
     },
-    "model_bbox_note": "3.2 × 1.6 km (east–west × north–south) centred on the APRS pin; a modelling extent, not a site boundary.",
+    "model_bbox_note": "3.2 × 2.2 km (east–west × north–south): the earlier frame, extended 513 m to the south and 119 m to the north so that it holds the main ground of application 25/01835/SCR plus 500 m on every side; a modelling extent, not a site boundary.",
     "frame": {
-      "basis": "pin",
-      "buffer_m": null,
+      "basis": "red line",
+      "buffer_m": 500,
       "planning_ref": "25/01835/SCR",
       "red_line_in_frame": 0.72,
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "previous": {
+        "basis": "pin",
+        "until": "2026-12-23",
+        "model_bbox": {
+          "min_lat": 55.78352,
+          "max_lat": 55.79789,
+          "min_lon": -2.55352,
+          "max_lon": -2.50239
+        }
+      }
     },
     "massing": {
       "tier": "indicative",

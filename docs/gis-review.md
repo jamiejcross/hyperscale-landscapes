@@ -1,7 +1,7 @@
 # GIS quality: what to review and decide
 
 **JC's answers, 23 Dec 2026:** decisions 1 to 6 approved as recommended; the smaller points answered (relief limit and 90th percentile kept, relation buildings added, printed roads flush, wording accepted, unusual buildings left to Claude).
-What was built is in "Decisions of 23 Dec 2026" in [`gis-quality.md`](gis-quality.md), on branch `gis-9-review-decisions`. **Still open:** 7 to 11, and the frames of the eight sites other than `ravenscraig`. The rest of this page is the list as it was asked.
+What was built is in "Decisions of 23 Dec 2026" in [`gis-quality.md`](gis-quality.md), on branch `gis-9-review-decisions`. **Still open:** 7 to 11, and the new frame of `coldstream`, which waits for map data. The rest of this page is the list as it was asked.
 
 **23 Dec 2026. Stages 1 to 8 are on JC's Mac only. Nothing has been pushed or published.** Results and checks are in [`gis-quality.md`](gis-quality.md).
 Each stage is a separate branch that builds on the one before. To see everything, use `gis-8-separate-trees`.

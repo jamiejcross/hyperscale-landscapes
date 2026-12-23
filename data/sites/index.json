@@ -49,7 +49,7 @@
       "site_role": "data centre",
       "file": "chapelcross.geojson",
       "bundle": "chapelcross.bundle.json.gz",
-      "bundle_fetched": "2026-11-26"
+      "bundle_fetched": "2026-12-23"
     },
     {
       "id": "hurlford",
@@ -79,7 +79,7 @@
       "site_role": "data centre",
       "file": "westerhill.geojson",
       "bundle": "westerhill.bundle.json.gz",
-      "bundle_fetched": "2026-11-24"
+      "bundle_fetched": "2026-12-23"
     },
     {
       "id": "cockenzie",
@@ -109,7 +109,7 @@
       "site_role": "data centre",
       "file": "larbert.geojson",
       "bundle": "larbert.bundle.json.gz",
-      "bundle_fetched": "2026-11-24"
+      "bundle_fetched": "2026-12-23"
     },
     {
       "id": "auchtertool-cato",
@@ -119,7 +119,7 @@
       "site_role": "data centre",
       "file": "auchtertool-cato.geojson",
       "bundle": "auchtertool-cato.bundle.json.gz",
-      "bundle_fetched": "2026-12-01"
+      "bundle_fetched": "2026-12-23"
     },
     {
       "id": "greenock",
@@ -129,7 +129,7 @@
       "site_role": "data centre",
       "file": "greenock.geojson",
       "bundle": "greenock.bundle.json.gz",
-      "bundle_fetched": "2026-11-24"
+      "bundle_fetched": "2026-12-23"
     },
     {
       "id": "hunterston",
@@ -219,7 +219,7 @@
       "site_role": "data centre",
       "file": "duns.geojson",
       "bundle": "duns.bundle.json.gz",
-      "bundle_fetched": "2026-11-24"
+      "bundle_fetched": "2026-12-23"
     },
     {
       "id": "coldstream",
