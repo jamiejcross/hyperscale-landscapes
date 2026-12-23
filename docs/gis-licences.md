@@ -1,6 +1,7 @@
 # GIS package: what can be shared
 
-**Draft, for JC's decision, 23 Dec 2026. No package has been built.** A GIS package hands over the data itself, which is a bigger step than drawing
+**Decided by JC, 23 Dec 2026: share only the cleared layers, each under its own licence.** Built as `hyperscale gis --site <id>`
+(`pipeline/hyperscale_landscapes/gis.py`); no package has been published. A GIS package hands over the data itself, which is a bigger step than drawing
 it on screen. This is a reading of each publisher's stated terms, not legal advice. Unless a link is given, the source for each row is the record in
 [`DATA_LICENCES.md`](../DATA_LICENCES.md).
 
@@ -62,7 +63,7 @@ own fields; OpenStreetMap layers are ODbL; and the project's non-commercial lice
 
 Not included. Packages would be for Scottish sites only until JC decides otherwise. The release gate and the rules on Indigenous places stay exactly as they are.
 
-## For JC to decide
+## Decided (points 1 and 2) and still open (point 3)
 
 1. Start with only the first two tables, and list everything else in the README as left out (recommended).
 2. Let each layer keep its own licence, instead of one non-commercial licence for the package (recommended; the ODbL needs it).

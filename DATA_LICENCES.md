@@ -4,19 +4,24 @@
 
 Hyperscale Landscapes is a non-commercial research and educational project
 (University of Glasgow). The source code is GPL-3.0-or-later ([LICENSE](LICENSE)).
-All exports and downloads (images, animations, offline viewers, print files,
-cross-sections and manifests) are
+Our own work in the exports and downloads (the drawing and styling of images, animations,
+offline viewers, print files and cross-sections, and the text) is
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (licence
 text: [LICENCE-CC-BY-NC-SA-4.0.txt](LICENCE-CC-BY-NC-SA-4.0.txt)). Every source
 is used under the terms of its own licence, with the attribution it requires.
-Nothing here is offered for commercial use. All exports and downloads are bound
-by non-commercial and share-alike terms for use in research, criticism and
-education, within the UK fair dealing exceptions (CDPA 1988 ss. 29, 30, 32).
+The project offers nothing for commercial use, and planning material is used for research, criticism and
+education within the UK fair dealing exceptions (CDPA 1988 ss. 29, 30, 32).
+
+**The data inside an export keeps its own licence** (JC, 23 Dec 2026; this wording: draft, for JC review).
+OpenStreetMap data, and anything measured and joined to it such as building heights, is under the Open Database License 1.0.
+The project cannot add a non-commercial limit to it. An offline viewer and a bundle contain that data.
+GIS packages (`hyperscale gis --site <id>`) hold only the layers cleared in [`docs/gis-licences.md`](docs/gis-licences.md), each under its own licence.
+
 Outputs that contain non-commercial material (BGS 50k geology, EOX 2018–2025
 imagery) carry an NC notice, and recipients are bound by it.
 
 Third-party software and fonts bundled with the app (below) keep their own
-licences; GPL-3.0 covers the project's own code and CC BY-NC-SA its exports and downloads.
+licences; GPL-3.0 covers the project's own code and CC BY-NC-SA its own work in exports and downloads.
 
 ## Sources
 
@@ -162,7 +167,7 @@ material is released.
 |---|---|---|---|---|
 | Scottish Public Sector LiDAR **DSM** (same bucket and tiles as the DTM) | canopy height = DSM − DTM: tree positions and heights | OGL v3.0 | Per programme, from each data.gov.uk record: Phase 1 "Crown copyright Scottish Government, SEPA and Scottish Water (2012)"; Phase 2 "Copyright Scottish Government and SEPA (2014)"; Phase 3 "Crown copyright Scottish Government, SEPA and Fugro (2020)"; Phases 4–6 "Crown copyright Scottish Government and Fugro (2020)" | checked; national programme 2025 record not found (404): **to verify** |
 | Scottish Public Sector LiDAR **DSM** (same bucket and tiles) | trees and buildings in **eye-level views**, 2 m grid, baked in `<site>.eyelevel.json.gz` for 26 of 27 Scottish sites (none at killean-cowal) | OGL v3.0 | Surface model: Scottish Government LiDAR. Contains public sector information licensed under the Open Government Licence v3.0 | as the row above |
-| Scottish Public Sector LiDAR **point clouds** (LAZ; same bucket), Phases 3 to 6 only | the height where each tree's crown begins, in **eye-level views** of larbert and auchtertool-cato. The points are read while baking and are not stored or redistributed | OGL v3.0 | as the LiDAR DSM row above | Phase 2 point clouds are not under the OGL and are not read |
+| Scottish Public Sector LiDAR **point clouds** (LAZ; same bucket), Phases 3 to 6 only | the height where each tree's crown begins, in **eye-level views** of the Scottish sites with a surface survey. The points are read while baking and are not stored or redistributed | OGL v3.0 | as the LiDAR DSM row above | Phase 2 point clouds are not under the OGL and are not read |
 | Copernicus DEM GLO-30, 40 m grid to about 10 km | horizon of **eye-level views**, all 32 sites | Copernicus DEM licence | as the Copernicus row under Sources | to verify, as there |
 | Landscape Institute **TGN 06/19**, *Visual Representation of Development Proposals* | guidance cited in captions, method notes and `web/method.html` | © Landscape Institute | cited by title only; no text or figure is redistributed | not data |
 | Meta / WRI High Resolution Canopy Height Maps v1 (1 m; `dataforgood-fb-data` on AWS) | canopy height **fallback only**, where no LiDAR DSM exists | CC BY 4.0 (AWS Open Data Registry entry) | "Meta and World Resources Institute (WRI) - 2024. High Resolution Canopy Height Maps (CHM). Source imagery for CHM © 2016 Maxar." | checked |

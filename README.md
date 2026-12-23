@@ -156,8 +156,9 @@ scale. The models are designed to print **without supports**.
 Map data © OpenStreetMap contributors (ODbL). Elevation, coastline and other
 sources are listed with their licences in [DATA_LICENCES.md](DATA_LICENCES.md).
 Curated site data is CC BY 4.0. The source code is GPL-3.0-or-later
-([LICENSE](LICENSE)). All exports and downloads are
-[CC BY-NC-SA 4.0](LICENCE-CC-BY-NC-SA-4.0.txt): this is a non-commercial
+([LICENSE](LICENSE)). Our images, models and text are
+[CC BY-NC-SA 4.0](LICENCE-CC-BY-NC-SA-4.0.txt); the data inside them keeps its own
+licence, and OpenStreetMap data (ODbL) carries no non-commercial limit. This is a non-commercial
 research and educational project (University of Glasgow, UK; Cornell University, USA). See the terms of use at the top of
 [DATA_LICENCES.md](DATA_LICENCES.md).
 
