@@ -193,6 +193,33 @@ class Extract:
         return out
 
 
+class Together:
+    """Two or more extracts that meet at a border, answered as one. A way in both is taken
+    where it has more of its points; a relation gets the members either file holds."""
+    def __init__(self, parts: list):
+        self.parts, self.base = parts, min(x.base for x in parts)
+
+    def ask(self, q: str) -> dict:
+        by: dict = {}
+        points = lambda e: sum(p is not None for p in e.get("geometry") or [])      # noqa: E731
+        for x in self.parts:
+            for e in x.ask(q)["elements"]:
+                k, had = (e["type"], e["id"]), by.get((e["type"], e["id"]))
+                if had is None or (e["type"] == "way" and points(e) > points(had)):
+                    by[k] = e
+                elif e["type"] == "relation" and "members" in e:
+                    got = {(m["type"], m["ref"], m["role"]): m for m in had["members"]}
+                    for m in e["members"]:
+                        i = (m["type"], m["ref"], m["role"])
+                        if i not in got or len(m["geometry"]) > len(got[i]["geometry"]):
+                            got[i] = m
+                    by[k] = {**had, "members": list(got.values())}
+                elif e["type"] == "relation" and "bounds" in e:
+                    a, b = had["bounds"], e["bounds"]
+                    by[k] = {**had, "bounds": {n: (min if n.startswith("min") else max)(a[n], b[n]) for n in a}}
+        return {"osm3s": {"timestamp_osm_base": self.base}, "via": ", ".join(x.path.name for x in self.parts), "elements": [by[k] for k in sorted(by)]}
+
+
 def outline_of(poly: Path):
     """The extract's own boundary, from Geofabrik's .poly file."""
     from shapely.geometry import Polygon

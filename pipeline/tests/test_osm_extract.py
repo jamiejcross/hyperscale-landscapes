@@ -95,3 +95,17 @@ def test_relation_buildings_and_the_visibility_maps_queries():
     assert [(e["type"], e["id"]) for e in ask("water")] == [("way", 6), ("relation", 11)]
     with pytest.raises(RuntimeError):
         x.ask('[out:json][timeout:180][bbox:56.0,-3.1,56.1,-3.0];way["shop"];out;')
+
+
+def test_two_extracts_that_meet_at_a_border():
+    a, b = [(56.01, -3.01), (56.02, -3.02)], [(56.02, -3.02), (56.03, -3.03)]
+    water = {"natural": "water"}
+    north = extract(ways=[(1, {"highway": "path"}, a), (2, {"highway": "track"}, a)], rels=[(5, water, [("w", 9, "outer"), ("w", 10, "outer")])], members={("w", 9): a, ("w", 10): []})
+    south = extract(ways=[(1, {"highway": "path"}, a + b[1:]), (3, {"highway": "track"}, b)], rels=[(5, water, [("w", 9, "outer"), ("w", 10, "outer")])], members={("w", 9): [], ("w", 10): b})
+    x = X.Together([north, south])
+    d = x.ask(detail_osm.tile_query(BOX, BOX))
+    by = {e["id"]: e for e in d["elements"]}
+    assert sorted(by) == [1, 2, 3, 5] and len(by[1]["geometry"]) == 3
+    assert (by[5]["bounds"]["minlat"], by[5]["bounds"]["maxlat"]) == (56.01, 56.03)
+    full = x.ask("[out:json][timeout:180];rel(id:5);out geom;")["elements"]
+    assert len(full) == 1 and [len(m["geometry"]) for m in full[0]["members"]] == [2, 2]

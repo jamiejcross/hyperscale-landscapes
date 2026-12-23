@@ -229,7 +229,7 @@
       "site_role": "data centre",
       "file": "coldstream.geojson",
       "bundle": "coldstream.bundle.json.gz",
-      "bundle_fetched": "2026-11-24"
+      "bundle_fetched": "2026-12-23"
     },
     {
       "id": "clydebridge",

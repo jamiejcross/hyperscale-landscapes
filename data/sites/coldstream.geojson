@@ -43,18 +43,28 @@
     "licence": "CC-BY-4.0",
     "notes": "Farmland near Coldstream. APRS reports that no EIA is required.",
     "model_bbox": {
-      "min_lat": 55.67611,
-      "max_lat": 55.69049,
+      "min_lat": 55.67374,
+      "max_lat": 55.69102,
       "min_lon": -2.38592,
       "max_lon": -2.33493
     },
-    "model_bbox_note": "3.2 × 1.6 km (east–west × north–south) centred on the APRS pin; a modelling extent, not a site boundary.",
+    "model_bbox_note": "3.2 × 1.9 km (east–west × north–south): the earlier frame, extended 264 m to the south and 59 m to the north so that it holds the main ground of application 25/00556/SCR plus 500 m on every side; a modelling extent, not a site boundary.",
     "frame": {
-      "basis": "pin",
-      "buffer_m": null,
+      "basis": "red line",
+      "buffer_m": 500,
       "planning_ref": "25/00556/SCR",
       "red_line_in_frame": 1.0,
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "previous": {
+        "basis": "pin",
+        "until": "2026-12-23",
+        "model_bbox": {
+          "min_lat": 55.67611,
+          "max_lat": 55.69049,
+          "min_lon": -2.38592,
+          "max_lon": -2.33493
+        }
+      }
     },
     "massing": {
       "tier": "indicative",

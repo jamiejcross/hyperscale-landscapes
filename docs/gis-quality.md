@@ -425,8 +425,8 @@ Heights, trees and terrain from the 2025 national survey are left out until its 
 | greenock | 1 m south, 295 m north | 3.2 × 1.9 km | 224, 563 |
 | duns | 513 m south, 119 m north | 3.2 × 2.2 km | 10, 10 |
 | south-gyle | not needed | 3.2 × 1.6 km | no change |
-| coldstream | **waiting:** 264 m south, 59 m north | 3.2 × 1.9 km | keeps its present frame |
+| coldstream | 264 m south, 59 m north | 3.2 × 1.9 km | 132, 169 |
 
-  `coldstream` needs map data for the English side, which the Scotland extract does not hold and the public servers refused on 23 Dec 2026. `duns` still shows 72% of its red line: the rest is long access strips.
+  `coldstream` lies on the border, so its map data came from two extracts, Scotland and Northumberland, both of 22 Dec 2026. `duns` still shows 72% of its red line: the rest is long access strips.
   At `westerhill` the ring of surroundings now leaves out small buildings and paths and uses 8 m ground, to stay under the size limit; the model itself is unaffected.
   East to west is still the longest side, so prints keep their scale and get deeper north to south.
