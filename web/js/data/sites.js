@@ -46,3 +46,10 @@ export async function loadEyelevel(bundle) {
   if (!r.ok) throw new Error(`terrain file ${r.status}`);
   return JSON.parse(strFromU8(gunzipSync(new Uint8Array(await r.arrayBuffer()))));
 }
+
+// The site's thinned LiDAR returns (pipeline survey_points.py), unzipped; fetched only when the Point Cloud style is shown.
+export async function loadSurveyPoints(bundle) {
+  const get = () => fetch(`data/sites/${bundle.survey_points.file}`), r = await get().catch(() => new Promise(ok => setTimeout(ok, 400)).then(get));   // one more try, as for the terrain file
+  if (!r.ok) throw new Error(`survey points ${r.status}`);
+  return gunzipSync(new Uint8Array(await r.arrayBuffer()));
+}

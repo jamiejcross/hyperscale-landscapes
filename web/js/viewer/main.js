@@ -44,6 +44,7 @@ const drape = D.drape ? await new Promise(r => { const i = new Image(); i.onload
 const landcover = drape && toCanvas(drape);
 scene.setModel({ layers, colours: D.colours, grid: D.grid, landcover, drapeKind: D.drapeKind, vectors, screen, seed: D.seed ?? D.slug,
   heights, relief: D.relief || null, waterFill });
+if (D.layout.survey) scene.setSurvey(() => new Uint8Array(buf, D.layout.survey[0], D.layout.survey[1]), () => refreshCaption());
 function toCanvas(img) { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); return c; }
 
 // ---- panel: title, layers, studio, caption
@@ -92,19 +93,20 @@ function pollutionStart() {
   return { spriOn: !!sp, spriSelection: sel, spriLabels: sp?.labels !== false,
     naeiOn: !!na, naeiView: na ? { pollutant: na.pollutant, mode: na.mode, opacity: na.opacity } : null };
 }
+function refreshCaption() {
+  if (eye?.on && eye.eye.look !== scene.view.look) eye.setLook(scene.view.look);
+  const notes = [lookNote(scene), geologyNote(scene)].filter(Boolean).join(' · ');
+  const w = [waterLine(), polLine(), siteLine()].filter(Boolean).join(' ');
+  $('attr').textContent = sources();
+  $('caption').textContent = `${exag()}. ${D.caption.heights ? `${D.caption.heights} ` : ''}${sources()}. ${D.caption.footer}${notes ? ` · ${notes}` : ''}.${w ? ` ${w}` : ''}`; writeUrl();
+  document.querySelectorAll('.swatch[data-swatch]').forEach(s => { s.style.background = layerSwatch(s.dataset.swatch, scene.view.look, s.dataset.screen); });
+}
 const studio = mountStudio($('studio'), scene, {
   caption, filename: () => `${D.slug}-${new Date().toISOString().slice(0, 10)}`,
   printColours: () => D.printColours, alt: () => D.alt, layerList: () => $('layers'),
   fontCSS: () => [...document.querySelectorAll('style')].map(s => s.textContent).filter(t => t.includes('@font-face')).join(''),
   onEyeLevel: () => (eye.on ? eye.leave() : eye.enter()),
-  onChange: () => {
-    if (eye?.on && eye.eye.look !== scene.view.look) eye.setLook(scene.view.look);
-    const notes = [lookNote(scene), geologyNote(scene)].filter(Boolean).join(' · ');
-    const w = [waterLine(), polLine(), siteLine()].filter(Boolean).join(' ');
-    $('attr').textContent = sources();
-    $('caption').textContent = `${exag()}. ${D.caption.heights ? `${D.caption.heights} ` : ''}${sources()}. ${D.caption.footer}${notes ? ` · ${notes}` : ''}.${w ? ` ${w}` : ''}`; writeUrl();
-    document.querySelectorAll('.swatch[data-swatch]').forEach(s => { s.style.background = layerSwatch(s.dataset.swatch, scene.view.look, s.dataset.screen); });
-  },
+  onChange: () => refreshCaption(),
 });
 $('style-slot').append(studio.part('styleSet'));      // Style under the layers, as in the web app
 if (heights && (propsData || subsurface || contextData || waterData || polData || siteLayerRows.length)) {

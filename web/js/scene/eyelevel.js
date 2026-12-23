@@ -34,7 +34,7 @@ export function eyePalette(look) {
   const P = PALETTES[look] || PALETTES.guthrie, pc = look === 'pointcloud';
   return { ...P, pc, veg: pc ? '#1d6f78' : P.landcover['landuse:forest'], building: pc ? '#2b8a95' : P.layers.buildings, land: P.landBase,
     waterC: P.water, road: P.overlays.roadFill, casing: P.overlays.roadCasing, rail: P.overlays.rail, line: P.ink, ridge: pc ? '#7fe9f5' : P.ink,
-    crowns: crownColours(P, pc), trunks: TREE_TYPES.map(k => (pc ? '#14525a' : P.props?.[k]?.trunk || '#5b4636')), proposal: P.roof, skyStops: pc ? [[0, '#000000'], [1, '#000000']] : P.sky || [[0, '#ffffff'], [1, '#ffffff']] };
+    crowns: crownColours(P, pc), trunks: TREE_TYPES.map(k => (pc ? '#14525a' : P.props?.[k]?.trunk || '#5b4636')), proposal: P.roof, returnLow: PALETTES.pointcloud.pc.treeLow, returnHigh: PALETTES.pointcloud.pc.treeHigh, skyStops: pc ? [[0, '#000000'], [1, '#000000']] : P.sky || [[0, '#ffffff'], [1, '#ffffff']] };
 }
 
 const VERT = `
@@ -77,6 +77,18 @@ void main() {
   float s = ambient + (1.0 - ambient) * max(dot(n, sun), 0.0) / max(sun.z, 0.35);
   gl_FragColor = vec4(c * min(s, 1.12) * bright, 1.0);
 }`;
+// A laser return: a dot that shrinks with distance.
+const RETURN_VERT = `
+attribute float up; attribute float kind; uniform vec3 eye, low, high, other; uniform float curve, px; varying vec3 vC;
+void main() {
+  vec3 p = position; float d = distance(p.xy, eye.xy); p.z -= d * d * curve;
+  vC = kind > 2.5 ? other : mix(low, high, clamp(up / 20.0, 0.0, 1.0));
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); if (d < ${NEAR_CLEAR_M.toFixed(1)}) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  gl_PointSize = clamp(420.0 / max(d, 1.0), 1.4, 5.0) * px;
+}`;
+const RETURN_FRAG = `
+uniform float bright; varying vec3 vC;
+void main() { vec2 q = gl_PointCoord - 0.5; if (dot(q, q) > 0.25) discard; gl_FragColor = vec4(vC * bright, 1.0); }`;
 const SOLID_VERT = `
 attribute float shade; uniform vec3 eye; uniform float curve; varying float vS; varying vec3 vN;
 void main() { vec3 p = position; float d = distance(p.xy, eye.xy); p.z -= d * d * curve; vN = normal; vS = shade; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
@@ -275,6 +287,7 @@ export function createEyeLevel({ container, land, base = null, recolour = null, 
   const growth = new THREE.Group(); scene.add(growth); let grown = null;
   function grow(v, P) {
     const separate = !!treeMat && v.surf === 'dsm' && v.veg !== 'surface', bare = v.leaf === 'bare'; shared.vegUp.value = separate ? 0 : 1; growth.visible = separate; bareU.value = bare ? 1 : 0;
+    if (plantReturns(v)) { growth.visible = false; return; }
     if (!separate) return;
     const proposal = v.dc !== false && pack.items?.length > 0, key = [v.x, v.y, proposal, bare].join(); if (grown === key) return;
     for (const m of growth.children) m.geometry.dispose(); growth.clear(); grown = key;
@@ -285,6 +298,27 @@ export function createEyeLevel({ container, land, base = null, recolour = null, 
       for (const [n, k, w] of names) g.setAttribute(n, new THREE.InstancedBufferAttribute(part[k].subarray(a * w, b * w), w));
       const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.userData.sector = s; growth.add(m);
     }
+  }
+
+  // ---- Point Cloud: the real survey returns above the ground, in place of drawn trees (setSurvey) ----
+  let survey = null, returns = null, returnsAt = null;
+  const returnsMat = new THREE.ShaderMaterial({ vertexShader: RETURN_VERT, fragmentShader: RETURN_FRAG, uniforms: { eye: shared.eye, curve: shared.curve, bright: shared.bright, px: { value: 1 }, low: { value: new THREE.Vector3() }, high: { value: new THREE.Vector3() }, other: shared.building } });
+  function setSurvey(S) { survey = S; returnsAt = null; land.surveyDrawn = !!S && C?.pc; }
+  function plantReturns(v) {
+    const on = !!survey && C.pc && v.surf === 'dsm' && v.veg !== 'surface'; land.surveyDrawn = on;
+    if (returns) returns.visible = on; if (!on) return false;
+    shared.vegUp.value = 0;
+    const proposal = v.dc !== false && pack.items?.length > 0; if (returnsAt === proposal) return true;
+    if (returns) { scene.remove(returns); returns.geometry.dispose(); }
+    const pos = [], up = [], kind = [];
+    for (let i = 0; i < survey.count; i++) {
+      const k = survey.cls[i], x = survey.x[i], y = survey.y[i]; if (k !== 1 && k !== 3) continue;      // ground is drawn already, and buildings as solids
+      if (proposal && land.masked[Math.min(land.A.h - 1, Math.floor((H - y) / H * land.A.h)) * land.A.w + Math.min(land.A.w - 1, Math.floor(x / W * land.A.w))]) continue;
+      pos.push(x, y, land.dtm(x, y) + survey.up[i]); up.push(survey.up[i]); kind.push(k);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('up', new THREE.Float32BufferAttribute(up, 1)); g.setAttribute('kind', new THREE.Float32BufferAttribute(kind, 1));
+    returns = new THREE.Points(g, returnsMat); returns.frustumCulled = false; scene.add(returns); returnsAt = proposal; api.returns = kind.length;
+    return true;
   }
 
   let C = null, ground = null, nearAt = null;
@@ -303,7 +337,7 @@ export function createEyeLevel({ container, land, base = null, recolour = null, 
     crownsU.value.forEach((u, i) => u.copy(vec(C.crowns[i]))); woodU.value.forEach((u, i) => u.copy(vec(C.trunks[i])));
     ground = base && recolour ? recolour(base, name) : base; paintGround(modelCanvas, [0, 0, W, H], pack.vectors, C, { base: ground, whole: [W, H] }); nearAt = null; matModel.uniforms.map.value.needsUpdate = true;
     if (ctxCanvas) { const e = land.ce; paintGround(ctxCanvas, [e.x0, e.y0, e.x1, e.y1], pack.ctxVectors, C); matCtx.uniforms.map.value.needsUpdate = true; }
-    groups.points.visible = C.pc;
+    groups.points.visible = C.pc; returnsMat.uniforms.low.value.copy(vec(C.returnLow)); returnsMat.uniforms.high.value.copy(vec(C.returnHigh));
   }
 
   // ---- what depends only on where the lens is ----
@@ -510,7 +544,7 @@ export function createEyeLevel({ container, land, base = null, recolour = null, 
     renderer.dispose(); renderer.forceContextLoss(); root.remove();
   }
   setLook(look);
-  const api = { root, over, renderer, show, place, renderAt, setLook, dispose, land, frameMs: 0, get look() { return look; }, get colours() { return C; }, get view() { return current; } };
+  const api = { root, over, renderer, show, place, renderAt, setLook, setSurvey, dispose, land, frameMs: 0, get look() { return look; }, get colours() { return C; }, get view() { return current; } };
   return api;
 }
 export { PLANAR };

@@ -33,6 +33,7 @@ import { desaturate } from './apron-math.js';
 import { createRing } from './ring.js';
 import { plainContext } from './ring-math.js';
 import { createPointCloud, strataMaterial } from './pointcloud.js';
+import { decodeSurvey } from './pointcloud-math.js';
 import { metresPerPx, niceBar } from './scalebar.js';
 import { heightSampler } from './props-math.js';
 import { decodeTrees } from '../data/props.js';
@@ -579,6 +580,7 @@ export function createScene(container) {
       if (geology?.mesh.material.isShaderMaterial) geology.setLook(view.look);   // the walls' own texture again
       return;
     }
+    if (surveyLoad && !surveyPts) wantSurvey();
     if (!pc) buildPointCloud();
     pc.group.visible = true;
     if (props) props.group.visible = false;          // wireframe glyphs and green returns stand in for the 3D props
@@ -602,7 +604,7 @@ export function createScene(container) {
     let top = 0; for (const v of heights) if (v > top) top = v;
     if (propsSection && cartoCache.trees === undefined) cartoCache.trees = decodeTrees(propsSection);
     pc = createPointCloud({ grid: { ...grid, mmPerM: modelSize.mmPerM }, heights, zAt, waterAt, vectors, props: propsSection, trees: cartoCache.trees || null,
-      buildings: meshes.buildings?.geometry || null, zTop: top, cfg: PALETTES.pointcloud.pc, budget: pcBudget, seed });
+      buildings: meshes.buildings?.geometry || null, zTop: top, cfg: PALETTES.pointcloud.pc, budget: pcBudget, seed, survey: surveyPts });
     pcBoundaryKey = null;
     inner.add(pc.group);
   }
@@ -610,11 +612,25 @@ export function createScene(container) {
     pc?.dispose(); pc = null; pcBoundaryKey = null;
     for (const m of pcGeoMats.values()) m.dispose(); pcGeoMats.clear();
   }
+  // The site's real survey returns: load() gives the unzipped file, and is first
+  // called when the look is first shown. Until then, and if it fails, the even scatter stands.
+  let surveyPts = null, surveyLoad = null, surveyJob = null, surveyDone = null;
+  function setSurvey(load, onReady = null) { surveyLoad = load; surveyPts = surveyJob = null; surveyDone = onReady; if (pcOn()) { disposePointCloud(); refreshPointCloud(); } }
+  function wantSurvey() {
+    if (!surveyLoad) return Promise.resolve(null);
+    const mine = surveyLoad;
+    return surveyJob ||= Promise.resolve().then(mine).then(raw => {
+      if (mine !== surveyLoad) return null;
+      surveyPts = decodeSurvey(raw, seed); disposePointCloud(); refreshPointCloud(); surveyDone?.(); return surveyPts;
+    }).catch(err => { console.error(err); if (mine === surveyLoad) { surveyLoad = null; surveyDone?.(); } return null; });
+  }
   // The point budget (the Point Cloud look's setting): rebuilt at once if shown.
   function setPointBudget(n) {
     pcBudget = Math.max(10000, Math.round(+n || PALETTES.pointcloud.pc.budget));
     disposePointCloud(); refreshPointCloud();
   }
+  // What the points are: the caption's note and the setting's, in every look that draws them.
+  const surveyNote = () => { const H = surveyPts?.head; return H ? `Ursula: drawn from real LiDAR survey points${H.survey_years ? `, ${H.survey_years.replace('-', '–')}` : ''}, thinned to one for each ${H.cell_m.toFixed(1)} m square and up to three in trees; open water is drawn from the model` : null; };
   const pointCloudInfo = () => (pc ? { ...pc.stats, drawn: pc.drawn, on: pc.group.visible } : null);
   // ---- The context apron (bundle context section; screen only) ----
   // context: bundle.context; bbox: bundle.bbox; heights, relief: as setModel.
@@ -727,6 +743,8 @@ export function createScene(container) {
     const P = PALETTES[view.look], carto = cartoActive(), C = carto ? P.carto : null, W0 = PALETTES.anthropogenic.carto, show = { riverM: W0.riverM, streamM: W0.streamM };
     for (const k of ['water', 'roads', 'rail', 'residues', 'buildings', 'receptors', 'generation', 'storage', 'substations', 'transmission']) show[k] = shown[k] !== false;
     show.power = show.transmission;
+    // Visibility reaches past the model: drawn on the ring too, which then keeps its full colours, so that one legend serves both.
+    const siteKey = sites?.ringKey(), under = siteKey ? { key: siteKey, paint: (g, r, K) => sites?.paintRing(g, r, K) } : null;
     ring.setLook({ look: view.look, P, C, show, drapeW: drapeWidth(), bgHex: horizonColour(), anisotropy: renderer.capabilities.getMaxAnisotropy(),
       brushwork: view.brushwork, relief: view.relief, crowns: view.crowns && propShown.trees !== false, contours: view.contours, under, soften: ringSoft || (under ? { desat: 0, blend: 0 } : null),
       recolour: c => recolourCopy(c, paletteMap(P)) }, () => refreshApron());
@@ -743,8 +761,6 @@ export function createScene(container) {
     attribution: apron.attribution, osmAttribution: apron.osmAttribution, offset_m: apron.offset_m, names: apron.names } : null;
   // ---- Carto looks (Anthropogenic) ----
   // Active only with the painted vectors (the web app and its offline viewer)
-    // Visibility reaches past the model: drawn on the ring too, which then keeps its full colours, so that one legend serves both.
-    const siteKey = sites?.ringKey(), under = siteKey ? { key: siteKey, paint: (g, r, K) => sites?.paintRing(g, r, K) } : null;
   // and with print colours off; otherwise the look falls back to its palette
   // on the ordinary meshes.
   const cartoActive = () => !!lookDef(view.look).carto && !view.print && !!vectors && !!meshes.terrain;
@@ -995,7 +1011,7 @@ export function createScene(container) {
     waterFill = fill && heights ? fill : null; waterGrid = grid; waterOrig = null; waterFilled = false; waterCache = {};
     groundAt = heights ? heightSampler(grid, heights) : null;
     heightsGrid = heights && relief ? { grid, heights } : null; reliefMeta = relief; layerColours = colours || {};
-    disposePointCloud();
+    disposePointCloud(); surveyLoad = surveyPts = surveyJob = surveyDone = null;
     for (const k of Object.keys(meshes)) { inner.remove(meshes[k]); disposeMesh(meshes[k]); delete meshes[k]; }
     for (const k of Object.keys(shown)) delete shown[k];
     props?.dispose(); props = null;
@@ -1559,7 +1575,7 @@ export function createScene(container) {
   }
   function orbitEnd() { if (orbitBase) camera.position.copy(orbitBase.pos); camera.lookAt(controls.target); orbitBase = null; }
 
-  return { renderer, scene, camera, controls, view, meshes, focalMm, setContext, showContext, showEnergy, showDetail, setRingSoften, get ring() { return ring; }, ringReady: () => ringBuilt.then(() => ring?.ready), get detailOn() { return ringOn && !!ring; }, showLabels, get labelsOn() { return labelsOn; }, contextInfo, showScaleBar, setUnits, get scaleBarOn() { return scaleOn; }, get apron() { return apron; }, setModel, setDrape, setLook, setVisible, setView, setSpin, setPointBudget, pointCloudInfo, get pointBudget() { return pcBudget; },
+  return { renderer, scene, camera, controls, view, meshes, focalMm, setContext, showContext, showEnergy, showDetail, setRingSoften, get ring() { return ring; }, ringReady: () => ringBuilt.then(() => ring?.ready), get detailOn() { return ringOn && !!ring; }, showLabels, get labelsOn() { return labelsOn; }, contextInfo, showScaleBar, setUnits, get scaleBarOn() { return scaleOn; }, get apron() { return apron; }, setModel, setDrape, setLook, setVisible, setView, setSpin, setPointBudget, setSurvey, wantSurvey, surveyNote, pointCloudInfo, get pointBudget() { return pcBudget; },
     cameraAngles, setCameraAngles, setInkWidth, setBrushwork,
     setSun, setFov, setHeightScale, setBackground, setPrintColours, setScreenColours, setShadow, grab,
     pause, resume, pickGround, renderAt, keyNudge, orbitStart, orbitTo, orbitEnd, setCarto, setMist, setContours, lookNotes, cartoInfo, electricity, setGeology, showGeology, setGeologyLabels, setPits, showPits, showPitClass, get geology() { return (geology || pits) && { walls: !!geology, panel: geology?.panel, on: geologyOn, shown: !!geology?.mesh.visible || (!!pits && pitsOn && pits.anyShown), attribution: geology?.attribution ?? pitsMeta.attribution, sub: geology?.sub ?? pitsMeta.sub, instance: geology, nonCommercial: geology ? geology.nonCommercial : pitsMeta.nonCommercial }; }, setProps, setPropsVisible, setTreeFactor, get props() { return props; }, get pits() { return pits; }, setDatacentre, showDatacentre, datacentreInfo, showBoundary, get boundaryOn() { return boundaryOn; }, setWaterSupply, showWaterSupply, get supplyOn() { return supplyOn; }, setSurfaceWater, showSurfaceWater, setSurfaceWaterOpacity, get runoffOn() { return runoffOn; }, setPollutionPins, showPollutionPins, selectPollution, setPollutionLabels, setRecordPins, showRecordLayer, setSiteLayers, showSiteLayer, setSiteOpacity, repaintSites, get siteShown() { return sites ? sites.shown() : new Set(); }, get siteOpacity() { return sites?.opacity ?? null; }, get recordsShown() { return records ? records.shown() : new Set(); }, get spriOn() { return spriOn; }, setEmissions, showEmissions, setEmissionsView, get emisOn() { return emisOn; }, get emissions() { return emis ? { ...emis.current, opacity: emis.opacity } : null; }, get spriSelection() { return spri?.selection ?? null; }, get spriLabelsOn() { return spri?.labelsOn ?? true; }, get runoffOpacity() { return runoff?.opacity ?? null; }, get datacentreOn() { return dcOn; } };

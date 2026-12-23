@@ -21,7 +21,7 @@ export function geologyNote(scene) {
 // The look's caption small print: the palette's note, then what the look
 // itself drew (Anthropogenic: crowns, glyph heights, terrain smoothing).
 export function lookNote(scene) {
-  return [PALETTES[scene.view.look]?.captionNote, ...(scene.lookNotes?.() || [])].filter(Boolean).join('; ');
+  return [(scene.view.look === 'pointcloud' && scene.surveyNote?.()) || PALETTES[scene.view.look]?.captionNote, ...(scene.lookNotes?.() || [])].filter(Boolean).join('; ');
 }
 const escHTML = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

@@ -7,7 +7,7 @@ import { allCoords, bboxOfCoords, bboxSizeKm, makeProjection, polygonsOf, printe
 import { createPicker } from './picker.js';
 import { scotWater as bundleWater, scotPollution as bundlePollution, siteSections, usRecords, embedImages, fetchDataURL } from './data/sections.js';
 import { REGIONS, DEFAULT_REGION, region as regionInfo, regionOf, formatDate, formatArea } from './region.js';
-import { listSites, loadEyelevel, loadSite } from './data/sites.js';
+import { listSites, loadEyelevel, loadSite, loadSurveyPoints } from './data/sites.js';
 import { fetchOSM, parseOSM } from './data/overpass.js';
 import { loadElevation, ATTRIBUTION as ELEV_ATTRIBUTION } from './data/elevation.js';
 import { readBoundary } from './data/upload.js';
@@ -435,6 +435,7 @@ function showPreview() {
   state.drape = landcoverCanvas(model.grid, osm.features, { nlcd: nlcdGround() });
   scene.setModel({ layers: model.layers, colours, grid: model.grid, landcover: state.drape, drapeKind: 'landcover', vectors: model.vectors, screen: model.screen, seed: siteSeed(),
     heights: model.heights, relief: reliefOf(model, opts), waterFill: model.waterFill });
+  const pts = state.bundle?.survey_points ? state.bundle : null; scene.setSurvey(pts && (() => loadSurveyPoints(pts)), () => refreshCaption());
   const ul = $('layer-list'); ul.textContent = '';
   const shown = ['terrain', 'water', 'buildings', 'roads', 'rail', ...electricityRows(model), 'residues', 'receptors'];
   for (const id of shown) {
@@ -812,6 +813,7 @@ $('dl-viewer').onclick = async () => {
       datacentre: state.dcPlan || model.vectors?.boundary ? { plan: state.dcPlan, on: !!state.dcOn, boundaryOn: state.boundaryOn !== false,
         caption: state.dcPlan ? dcCaptionLine(state.massing, state.dcPlan, { zExag: opts.zExag, region: state.region }) : '',
         text: { toggle: t('dc.toggle'), toggleWhy: t('dc.toggle.why'), why: t('dc.why'), boundary: t('dc.boundary'), boundaryWhy: t('dc.boundary.why') } } : null,
+      survey: state.bundle?.survey_points ? await loadSurveyPoints(state.bundle) : null,
       eyelevel: await eyePack(), text: { ...Object.fromEntries([...EXTRAS_KEYS, ...GEOLOGY_TEXT_KEYS].map(k => [k, t(k)])), ...(state.bundle?.eyelevel ? Object.fromEntries(Object.entries(stringsWith('eye.')).map(([k, v]) => [k, spell(v)])) : {}) },
       sub: `${state.bbox.minLat.toFixed(3)}–${state.bbox.maxLat.toFixed(3)}°N, ${Math.abs(state.bbox.maxLon).toFixed(3)}–${Math.abs(state.bbox.minLon).toFixed(3)}°W · ${regionInfo(state.region).units === 'us' ? `${(w / 1.609344).toFixed(1)} × ${(h / 1.609344).toFixed(1)} mi (${w.toFixed(1)} × ${h.toFixed(1)} km)` : `${w.toFixed(1)} × ${h.toFixed(1)} km`} · from the ${opts.printSize} mm print model`,
       drape: state.drape, drapeKind: state.surface === 'landcover' ? 'landcover' : state.surface,

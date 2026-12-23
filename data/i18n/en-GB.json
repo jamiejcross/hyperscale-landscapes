@@ -202,6 +202,7 @@
   "eye.dsm.cap": "Trees and buildings from the LiDAR surface model, surveyed {y}.",
   "eye.near": "Within 4 m of the lens the surface model is drawn as bare ground.",
   "eye.trees.cap": "Tree positions, heights and widths measured by LiDAR, {y}. Leaves and crown shapes are illustrative.",
+  "eye.trees.points": "Trees and other raised things are drawn as real LiDAR survey points, {y}, thinned.",
   "eye.trees.in": "Trees shown in leaf.",
   "eye.trees.bare": "Broadleaved trees shown with bare branches; conifers do not change.",
   "eye.trees.sight": "What is out of sight is worked out from the survey surface, not from the drawn trees, and does not change with the season.",

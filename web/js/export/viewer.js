@@ -100,7 +100,7 @@ export function rewrite(text, from) {
 }
 
 export async function buildViewer({ model, legend, colours, printColours, caption, sub, drape, drapeKind = null, zExag, slug, alt, seed = null, view = null,
-  props = null, subsurface = null, water = null, pollution = null, records = null, sites = null, context = null, detail = null, coastlines = [], text = {}, relief = null, datacentre = null, eyelevel = null }) {
+  props = null, subsurface = null, water = null, pollution = null, records = null, sites = null, context = null, detail = null, coastlines = [], text = {}, relief = null, datacentre = null, eyelevel = null, survey = null }) {
   // Pack every non-empty layer into one gzipped buffer.
   const parts = [], layout = {}, ids = [];
   let offset = 0;
@@ -149,6 +149,8 @@ export async function buildViewer({ model, legend, colours, printColours, captio
   if (datacentre) add('datacentre', new TextEncoder().encode(JSON.stringify(datacentre)), 'json');
   // the eye-level view (screen only): eyelevel-land.js eyelevelPack, with the site's curated viewpoints
   if (eyelevel) add('eyelevel', new TextEncoder().encode(JSON.stringify(eyelevel)), 'json');
+  // the site's thinned LiDAR returns, for the Point Cloud style (screen only)
+  if (survey) add('survey', survey, 'bytes');
   const raw = new Uint8Array(offset);
   let o = 0; for (const p of parts) { raw.set(p, o); o += p.byteLength; }
   const geom = b64(gzipSync(raw, { level: 9 }));

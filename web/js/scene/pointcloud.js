@@ -15,7 +15,7 @@
 //
 // All colours, sizes and budgets come from PALETTES.pointcloud.pc (cfg).
 import * as THREE from 'three';
-import { samplePoints, lodCount, niceStep, contourSegments, drapeLine, pointsAlong, latticeTower, poleGlyph, turbineGlyph,
+import { samplePoints, surveyPoints, lodCount, niceStep, contourSegments, drapeLine, pointsAlong, latticeTower, poleGlyph, turbineGlyph,
   placeGlyph, tubeGlyph, treePoints, hexRGB } from './pointcloud-math.js';
 import { spanPoints, clipSegment, yawForBearing } from './props-math.js';
 
@@ -70,16 +70,25 @@ function flatPoints(pos, colour, px, alpha, opts) {
 // and open water), vectors (painted-route vectors), props (bundle props
 // section), trees (decodeTrees) or null, buildings: the buildings mesh's
 // geometry or null, zTop: the model's highest point (mm).
-export function createPointCloud({ grid, heights, zAt, waterAt = null, vectors = null, props = null, trees = null, buildings = null, zTop, cfg, budget = cfg.budget, seed = 1 }) {
+export function createPointCloud({ grid, heights, zAt, waterAt = null, vectors = null, props = null, trees = null, survey = null, heightK = 1, buildings = null, zTop, cfg, budget = cfg.budget, seed = 1 }) {
   const t0 = performance.now();
   const group = new THREE.Group(); group.name = 'pointcloud';
   const { Wmm, Hmm, mmPerM } = grid, parts = {};
   const add = (k, o, order = 0) => { o.name = `pc-${k}`; o.renderOrder = order; o.frustumCulled = k !== 'terrain' && k !== 'trees'; group.add(o); parts[k] = o; return o; };
 
   // terrain returns (any prefix is an even sample: the LOD draws a prefix)
-  const P = samplePoints({ grid, z: heights, zAt, waterAt, count: budget, seed, cfg });
+  // With the site's survey returns (decodeSurvey), those are the points, and the even scatter
+  // is kept only for open water and for places the survey files leave out.
+  const R = survey ? surveyPoints(survey, { grid, z: heights, zAt, mmPerM, heightK, cfg, max: budget, seed }) : null;
+  const P = R ? R.ground : samplePoints({ grid, z: heights, zAt, waterAt, count: budget, seed, cfg });
   // (normal blending: dense returns must not add up to white; the glow is kept for the corridor)
   const terrain = add('terrain', new THREE.Points(pointGeo(P.pos, P.col, P.aux), pointsMaterial({ additive: false })), 2);
+
+  if (R) {
+    const rest = samplePoints({ grid, z: heights, zAt, waterAt, count: Math.min(budget, survey.count), seed, cfg, keep: (x, y) => survey.empty(x / mmPerM, y / mmPerM) });
+    if (rest.pos.length) add('rest', new THREE.Points(pointGeo(rest.pos, rest.col, rest.aux), pointsMaterial({ additive: false })), 2);
+    if (R.raised.pos.length) add('raised', new THREE.Points(pointGeo(R.raised.pos, R.raised.col, R.raised.aux), pointsMaterial({ additive: false })), 3);
+  }
 
   // contour filaments
   const step = niceStep(Math.max(1e-3, zTop - Math.min(...sampleMin(heights))), cfg.contours);
@@ -88,7 +97,10 @@ export function createPointCloud({ grid, heights, zAt, waterAt = null, vectors =
 
   // vegetation
   let treeTotal = 0;
-  if (trees?.count) {
+  if (R) {
+    treeTotal = R.trees.pos.length / 3;
+    if (treeTotal) add('trees', new THREE.Points(pointGeo(R.trees.pos, R.trees.col, R.trees.aux), pointsMaterial({ additive: false })), 3);
+  } else if (trees?.count) {
     const T = treePoints(trees, { mmPerM, zAt, Wmm, Hmm, seed, cfg, max: Math.round(budget * cfg.treeShare) });
     treeTotal = T.pos.length / 3;
     if (treeTotal) {
@@ -168,7 +180,7 @@ export function createPointCloud({ grid, heights, zAt, waterAt = null, vectors =
     show = s;
     const v = (k, on) => { if (parts[k]) parts[k].visible = on; };
     v('terrain', s.terrain !== false); v('contours', s.terrain !== false && !!s.contours);
-    v('trees', s.trees !== false);
+    v('trees', s.trees !== false); v('rest', s.terrain !== false); v('raised', s.buildings !== false);
     v('roadsMajor', s.roads !== false); v('roadsMinor', s.roads !== false); v('rail', s.rail !== false);
     v('wires', s.transmission !== false); v('pylons', s.transmission !== false && s.pylons !== false);
     v('turbines', s.generation !== false && s.turbines !== false);
@@ -188,8 +200,10 @@ export function createPointCloud({ grid, heights, zAt, waterAt = null, vectors =
     const dist = camera.position.distanceTo(target) || 1;
     const pxPerMm = hPx / (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     drawn = lodCount({ Wmm, Hmm, pxPerMm, spacingPx: cfg.spacingPx, min: cfg.minPoints, max: budget });
-    terrain.geometry.setDrawRange(0, drawn);
-    if (parts.trees) parts.trees.geometry.setDrawRange(0, Math.max(Math.min(treeTotal, 2000), Math.round(treeTotal * drawn / budget)));
+    const share = drawn / budget;
+    if (R) for (const k of ['terrain', 'trees', 'rest', 'raised']) { if (parts[k]) parts[k].geometry.setDrawRange(0, Math.ceil(parts[k].geometry.attributes.position.count * share)); }
+    else terrain.geometry.setDrawRange(0, drawn);
+    if (parts.trees && !R) parts.trees.geometry.setDrawRange(0, Math.max(Math.min(treeTotal, 2000), Math.round(treeTotal * drawn / budget)));
     group.traverse(o => { if (o.material?.uniforms?.dpr) o.material.uniforms.dpr.value = dpr; });
   }
 
@@ -197,7 +211,7 @@ export function createPointCloud({ grid, heights, zAt, waterAt = null, vectors =
     group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
     group.removeFromParent();
   }
-  const stats = { points: budget, trees: treeTotal, contourStepMm: step, wireSegments: wires.length / 6, pylonGlyphs: sup.length, buildMs: Math.round(performance.now() - t0) };
+  const stats = { points: R ? Math.min(budget, survey.count) : budget, survey: !!R, trees: treeTotal, contourStepMm: step, wireSegments: wires.length / 6, pylonGlyphs: sup.length, buildMs: Math.round(performance.now() - t0) };
   return { group, parts, update, setShown, setBoundary, dispose, stats, get drawn() { return drawn; }, budget };
 }
 function sampleMin(z) { let m = Infinity; for (const v of z) if (v < m) m = v; return [m]; }

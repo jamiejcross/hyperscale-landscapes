@@ -27,14 +27,17 @@ export function groundLight(grid, z, { slopeGain = 2.2, ridgeGain = 9, floor = 0
 // any prefix of the list is an even, thinner sample: the LOD draws a prefix),
 // on the displayed surface, coloured by groundLight, with size and alpha
 // jitter. zAt(x, y): ground (mm); waterAt(x, y): true over open water.
-export function samplePoints({ grid, z, zAt, waterAt = null, count, seed = 1, cfg }) {
+// keep(x, y), where given: only the points it accepts (the places without survey returns).
+export function samplePoints({ grid, z, zAt, waterAt = null, count, seed = 1, cfg, keep = null }) {
   const r = prng(seed), light = groundLight(grid, z, cfg);
   const lo = hexRGB(cfg.terrainLow), hi = hexRGB(cfg.terrainHigh), wet = hexRGB(cfg.water);
   const pos = new Float32Array(count * 3), col = new Float32Array(count * 3), aux = new Float32Array(count * 2);
   const { nx, ny, dx, dy, Wmm, Hmm } = grid;
   const [s0, s1] = cfg.pointPx, [a0, a1] = cfg.alpha;
-  for (let k = 0; k < count; k++) {
+  let k = 0;
+  for (let tries = 0; tries < count; tries++) {
     const x = r() * Wmm, y = r() * Hmm;
+    if (keep && !keep(x, y)) continue;
     const i = Math.min(nx - 1, Math.round(x / dx)), j = Math.min(ny - 1, Math.max(0, Math.round((Hmm - y) / dy)));
     const water = waterAt ? waterAt(x, y) : false;
     pos[3 * k] = x; pos[3 * k + 1] = y; pos[3 * k + 2] = zAt(x, y) + cfg.lift;
@@ -43,8 +46,9 @@ export function samplePoints({ grid, z, zAt, waterAt = null, count, seed = 1, cf
     col[3 * k] = c[0] * glint; col[3 * k + 1] = c[1] * glint; col[3 * k + 2] = c[2] * glint;
     aux[2 * k] = s0 + (s1 - s0) * (water ? 0.2 : 0.35 * r() + 0.65 * b);       // size (px)
     aux[2 * k + 1] = water ? cfg.waterAlpha : a0 + (a1 - a0) * (0.4 * r() + 0.6 * b);   // alpha
+    k++;
   }
-  return { pos, col, aux };
+  return keep ? { pos: pos.slice(0, 3 * k), col: col.slice(0, 3 * k), aux: aux.slice(0, 2 * k) } : { pos, col, aux };
 }
 
 // How many of the points to draw: about one per `spacingPx` device pixels over
@@ -204,4 +208,57 @@ export function treePoints(trees, { mmPerM, zAt, Wmm, Hmm, seed = 1, cfg, max = 
     }
   }
   return { pos: Float32Array.from(pos), col: Float32Array.from(col) };
+}
+
+// ---- Real survey returns (pipeline survey_points.py; <site>.points.bin.gz, unzipped) ----
+// A header, then for every cell of the model one laser return, with up to two
+// more where it came from a tree. Returned in a random order, so that any
+// prefix is an even, thinner sample. x, y: metres in the model's frame; up:
+// metres above the survey's ground; cls: 0 ground or low growth, 1 tree,
+// 2 building, 3 other. empty: 1 for each block of BLOCK x BLOCK cells that
+// sent back nothing (open water, or no survey).
+export const SURVEY = { GROUND: 0, TREE: 1, BUILDING: 2, OTHER: 3, BLOCK: 8 };
+export function decodeSurvey(raw, seed = 1) {
+  const n = new DataView(raw.buffer, raw.byteOffset, 4).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n)));
+  if (head.schema !== 'hyperscale-landscapes/survey-points@1') throw new Error('survey points: unknown file');
+  let o = 4 + n; const A = {};
+  for (const [k, size] of head.arrays) { A[k] = raw.subarray(o, o + size); o += size; }
+  const { w, h, none, step_m, raised_code, returns: count } = head, dx = head.W_m / w, dy = head.H_m / h, B = SURVEY.BLOCK, bw = Math.ceil(w / B), bh = Math.ceil(h / B);
+  const x = new Float32Array(count), y = new Float32Array(count), up = new Float32Array(count), cls = new Uint8Array(count), empty = new Uint8Array(bw * bh).fill(1);
+  const r = prng(seed), order = new Uint32Array(count); for (let i = 0; i < count; i++) order[i] = i;
+  for (let i = count - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
+  const sub = i => (A.sub[i >> 1] >> (i & 1 ? 4 : 0)) & 15;
+  let k = 0, q = 0, s = 0; const trees = [];
+  const put = (cell, code, c, at) => { const i = order[k++]; x[i] = (cell % w + ((at & 3) + 0.5) / 4) * dx; y[i] = head.H_m - (Math.floor(cell / w) + ((at >> 2) + 0.5) / 4) * dy; up[i] = code * step_m; cls[i] = c; };
+  for (let c = 0; c < w * h; c++) {
+    const code = A.up[c]; if (code === none) continue;
+    const kind = code >= raised_code ? A.cls[q++] : 0; if (kind === SURVEY.TREE) trees.push(c);
+    empty[Math.floor(c / w / B) * bw + Math.floor(c % w / B)] = 0; put(c, code, kind, sub(s++));
+  }
+  for (let i = 0; i < trees.length; i++) for (let j = 0; j < 2; j++) { const code = A.more[2 * i + j], at = sub(s++); if (code !== none) put(trees[i], code, SURVEY.TREE, at); }
+  if (k !== count) throw new Error('survey points: count does not match');
+  return { head, count, x, y, up, cls, empty: (xm, ym) => empty[Math.min(bh - 1, Math.max(0, Math.floor((head.H_m - ym) / dy / B))) * bw + Math.min(bw - 1, Math.max(0, Math.floor(xm / dx / B)))] === 1 };
+}
+
+// The returns as points on the model, at their surveyed height above the
+// displayed ground (heightK: the model's own height exaggeration), in three sets: ground,
+// trees, and raised (buildings and other structures). Ground returns are lit as the sampled ones are.
+export function surveyPoints(S, { grid, z, zAt, mmPerM, heightK = 1, cfg, max = Infinity, seed = 1 }) {
+  const n = Math.min(S.count, max), num = [0, 0, 0], setOf = [0, 1, 2, 2], r = prng(seed ^ 0x51ed270b), light = groundLight(grid, z, cfg);
+  for (let i = 0; i < n; i++) num[setOf[S.cls[i]]]++;
+  const out = num.map(m => ({ pos: new Float32Array(m * 3), col: new Float32Array(m * 3), aux: new Float32Array(m * 2) })), at = [0, 0, 0];
+  const lo = hexRGB(cfg.terrainLow).map(v => v * (cfg.dimFlat ?? 1)), hi = hexRGB(cfg.terrainHigh), t0 = hexRGB(cfg.treeLow), t1 = hexRGB(cfg.treeHigh), [s0, s1] = cfg.pointPx, [a0, a1] = cfg.alpha;
+  for (let i = 0; i < n; i++) {
+    const g = setOf[S.cls[i]], k = at[g]++, o = out[g], x = S.x[i] * mmPerM, y = S.y[i] * mmPerM, ground = g === 0, u = r();
+    o.pos[3 * k] = x; o.pos[3 * k + 1] = y; o.pos[3 * k + 2] = zAt(x, y) + cfg.lift + (ground ? 0 : S.up[i] * mmPerM * heightK);
+    let c, size, alpha;
+    if (ground) {
+      const b = light[Math.min(grid.ny - 1, Math.max(0, Math.round((grid.Hmm - y) / grid.dy))) * grid.nx + Math.min(grid.nx - 1, Math.round(x / grid.dx))] ** (cfg.lightGamma ?? 1);
+      c = mix(lo, hi, b); size = s0 + (s1 - s0) * (0.35 * u + 0.65 * b); alpha = a0 + (a1 - a0) * (0.4 * r() + 0.6 * b);
+    } else if (g === 1) { c = mix(t0, t1, clamp01(S.up[i] / 20)); size = cfg.treePx * (0.7 + 0.6 * u); alpha = cfg.treeAlpha; } else { c = hi; size = s1; alpha = a1; }
+    const glint = 0.75 + 0.5 * r();
+    for (let j = 0; j < 3; j++) o.col[3 * k + j] = c[j] * glint;
+    o.aux[2 * k] = size; o.aux[2 * k + 1] = alpha;
+  }
+  return { ground: out[0], trees: out[1], raised: out[2] };
 }

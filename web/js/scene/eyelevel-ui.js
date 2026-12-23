@@ -93,6 +93,11 @@ export function mountEyeLevel(host) {
     S = fullState({ ...S, ...fallback, labels: S?.labels, ...o }, land);
     draw(moving); sync(); host.onChange?.();
   }
+  // Point Cloud draws the site's real survey returns once they have loaded.
+  function survey() {
+    if (eye?.look !== 'pointcloud' || !host.scene.wantSurvey) return;
+    const at = eye; host.scene.wantSurvey().then(R => { if (R && eye === at) { at.setSurvey(R); if (S) draw(); } });
+  }
   function draw(moving = false) {
     const P = eye.show(toView(S, land), { moving });
     facts = eyeFacts(S, land, P, t);
@@ -190,7 +195,7 @@ export function mountEyeLevel(host) {
       await new Promise(r => setTimeout(r, 20));
       land = createLand(pack); fallback.dc = host.showProposal?.() !== false;
       scene.pause(); eye = createEyeLevel({ container, land, base: host.base(), recolour: host.recolour, look: host.look() });
-      container.classList.add('eye-on'); build(); wire(eye.root);
+      container.classList.add('eye-on'); build(); wire(eye.root); survey();
       const V = pack.viewpoints; S = null; busy = null;
       if (start && standable(start.E, start.N)) { const v = V.find(p => Math.hypot(p.coords[0] - start.E, p.coords[1] - start.N) < 1); go({ ...start, name: v?.name ?? null, id: v?.id ?? null, kind: v?.kind ?? 'placed' }); }
       else if (V.length) goCurated(V[0]);
@@ -205,7 +210,7 @@ export function mountEyeLevel(host) {
     if (was) { scene.resume(); host.onToggle?.(false); host.onChange?.(); }
   }
   return { enter, leave, set: o => set(o), save, image, get on() { return !!eye; }, get state() { return S && { ...S }; }, get facts() { return facts; }, get eye() { return eye; }, get land() { return land; },
-    setLook: look => { if (eye) { eye.setLook(look); draw(); } }, setProposal: on => { fallback.dc = on; if (eye) set({ dc: on }); } };
+    setLook: look => { if (eye) { eye.setLook(look); draw(); survey(); } }, setProposal: on => { fallback.dc = on; if (eye) set({ dc: on }); } };
 }
 // With no curated viewpoint: a point on a public road, about 500 m from the site.
 function defaultPoint(land) {
