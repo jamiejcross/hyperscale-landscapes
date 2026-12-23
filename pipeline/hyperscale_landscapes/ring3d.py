@@ -1,4 +1,4 @@
-"""Buildings and trees in 3D across the detail ring (trial at Auchtertool and South Gyle, Dec 2026).
+"""Buildings and trees in 3D across the detail ring (trial, 26 Scottish sites, Dec 2026).
 
 Writes ``data/sites/<site>.ring3d.json.gz``, a file of its own that the page
 loads after the model and the ring are on screen, and a ``ring3d`` note in the

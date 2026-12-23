@@ -474,3 +474,43 @@ JC said yes to South Gyle after seeing Auchtertool. The other sites are not deci
 - **Speed** (as measured above): opening view 7.6 ms a frame with, 7.3 ms without; close view 7.5 ms with, 7.0 ms without. Building the shapes takes about 0.7 s.
 - **Print:** STL and 3MF contents are the same with and without.
 - **Tower blocks:** tops within 6 m of a building over 15 m, and at least 70% as tall, were mostly the towers' own edges read as trees. They are now left out at both sites (258 here, 60 at Auchtertool). A few real tall trees beside such buildings may go with them.
+
+### The other Scottish sites (23 Dec 2026)
+
+JC asked for every other Scottish site with LiDAR, and for wider rings where possible. 26 of the 27 Scottish sites now have the ring in 3D. `killean-cowal` has no LiDAR, so it has no ring.
+
+| Site | Ring (m) | Buildings drawn | With an assumed height | Tree symbols | File (MB) | Survey years |
+|---|---|---|---|---|---|---|
+| blackdog | 3000 | 5,653 | 1,041 | 8,509 | 0.07 | 2011-2012 |
+| south-gyle | 3000 | 37,906 | 1,036 | 54,329 | 0.59 | 2011-2012, 2017-2019, 2020-2021 |
+| wester-hermiston | 3000 | 23,265 | 548 | 49,246 | 0.46 | 2011-2012, 2020-2021 |
+| chapelcross | 3000 | 3,783 | 184 | 29,568 | 0.22 | 2025 |
+| hurlford | 3000 | 12,077 | 595 | 28,146 | 0.26 | 2011-2012, 2017-2019, 2021-2022 |
+| ochiltree | 3000 | 1,855 | 81 | 22,215 | 0.16 | 2011-2012, 2017-2019 |
+| westerhill | 3000 | 27,637 | 1,359 | 50,326 | 0.48 | 2020-2021 |
+| cockenzie | 3000 | 17,012 | 1,060 | 13,549 | 0.18 | 2011-2012, 2015-2016, 2020-2021 |
+| dunbar | 3000 | 3,577 | 459 | 22,987 | 0.18 | 2011-2012, 2015-2016 |
+| larbert | 3000 | 22,526 | 738 | 47,836 | 0.45 | 2020-2021 |
+| auchtertool-cato | 3000 | 7,351 | 300 | 40,395 | 0.31 | 2020-2021 |
+| greenock | 3000 | 8,655 | 291 | 32,219 | 0.27 | 2011-2012, 2012-2014, 2015-2016, 2021-2022 |
+| hunterston | 3000 | 2,863 | 144 | 14,981 | 0.12 | 2011-2012, 2012-2014, 2017-2019, 2021-2022 |
+| irvine-i3 | 3000 | 13,499 | 397 | 40,656 | 0.34 | 2011-2012, 2017-2019, 2021-2022 |
+| data-vita-fortis | 3000 | 22,212 | 1,149 | 54,175 | 0.48 | 2020-2021 |
+| data-vita-lancaster-road | 3000 | 18,680 | 954 | 49,494 | 0.43 | 2020-2021 |
+| data-vita-south-lanridge | 3000 | 14,532 | 752 | 46,922 | 0.39 | 2020-2021 |
+| drumshangie | 3000 | 13,800 | 531 | 50,451 | 0.41 | 2020-2021 |
+| newhouse | 3000 | 16,405 | 832 | 47,610 | 0.41 | 2020-2021 |
+| ravenscraig | 3000 | 30,003 | 1,266 | 73,640 | 0.66 | 2011-2012, 2012-2014, 2015-2016, 2020-2021 |
+| duns | 3000 | 188 | 10 | 8,684 | 0.06 | 2015-2016 |
+| coldstream | 3000 | 1,024 | 292 | 19,032 | 0.14 | 2015-2016, 2017-2019 |
+| clydebridge | 2750 | 41,988 | 1,753 | 54,030 | 0.60 | 2020-2021, 2021-2022 |
+| haspielaw | 3000 | 20,527 | 2,165 | 32,562 | 0.33 | 2011-2012, 2012-2014, 2015-2016, 2020-2021 |
+| plean | 3000 | 12,339 | 618 | 46,170 | 0.37 | 2011-2012, 2017-2019, 2020-2021 |
+| freeport-west-calder | 3000 | 12,206 | 871 | 48,567 | 0.39 | 2020-2021 |
+
+- **Together:** 391,563 buildings, 366,870 with a LiDAR height and 19,426 with an assumed one; the rest use mapped heights or storeys. The files add 8.8 MB over the 26 sites, and one page loads one of them.
+- **Processing:** 2 to 6 minutes a site, with three running at once. Peak memory 5 to 8.4 GB each.
+- **Wider rings:** `south-gyle` went from 2,750 to 3,000 m and `clydebridge` from 2,500 to 2,750 m. The other 24 were already at 3,000 m, the agreed maximum. `clydebridge` cannot reach 3,000 m within the 5 MB bundle limit (its ring would be 3.12 MB, with room for 2.91 MB).
+- **How they fit:** a new last thinning step, used only at these two sites, rounds outlines more than 1,500 m from the model to 0.00001 degree (at most about 0.6 m out). The room kept spare in a bundle went from 200 kB to 50 kB. Both bundles are now 4.85 and 4.89 MB, so there is little room for new layers there. The visibility layer at `south-gyle` was made again for the wider ring.
+- **Partial surveys:** `blackdog` has survey for 39% of the area and `cockenzie` for 56%, partly because of the sea. There are no trees outside the survey.
+- **Speed at the largest site** (`clydebridge`, M3 Max, measured with other work running): 7.3 ms a frame with, 5.2 ms without.

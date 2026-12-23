@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pipeline"))
 OUT = ROOT / "docs/detail-ring.md"
-STEPS = {"small_buildings_and_paths": "small buildings and paths", "lidar_8m": "8 m LiDAR", "simplify_2m": "simpler outlines"}
+STEPS = {"small_buildings_and_paths": "small buildings and paths", "lidar_8m": "8 m LiDAR", "simplify_2m": "simpler outlines", "round_1m": "points to 1 m"}
 
 
 def old(rev: str, name: str) -> bytes | None:

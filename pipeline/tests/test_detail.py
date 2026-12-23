@@ -101,17 +101,28 @@ def test_thinning_spares_the_first_800_m():
     assert len(D.osm_elements(feats, BB, (3000, 3000), False, False)) == 4
 
 
+def test_rounding_moves_far_points_by_under_a_metre_and_near_ones_not_at_all():
+    m = 1 / C.M_PER_DEG_LAT
+    ring = lambda north: [(BB["max_lat"] + (north + a) * m, -3.25 + b * m) for a, b in ((0, 0), (11.3, 0), (11.3, 17.7), (0, 17.7), (0, 0))]
+    feats, _ = D.prepare([way(1, ring(500), building="yes"), way(2, ring(2000), building="yes")], BB)
+    exact, moved = (D.decode_elements(D.osm_elements(feats, BB, (3000, 3000), False, False, r)) for r in (False, True))
+    assert exact[0] == moved[0] and exact[1] != moved[1]
+    for p, q in zip(exact[1]["geometry"], moved[1]["geometry"], strict=True):
+        assert abs(p["lat"] - q["lat"]) < 5.1e-6 and abs(p["lon"] - q["lon"]) < 5.1e-6
+    assert moved[1]["geometry"][0] == moved[1]["geometry"][-1]
+
+
 def test_the_fit_takes_each_step_in_order_and_stops_at_the_first_that_fits():
     noise = lambda n: "".join(random.Random(n).choices("0123456789abcdef", k=n))
     size = lambda w, steps: int(400 * w / 3000) - 60 * len(steps)
     build = lambda w, steps: {"w": w, "x": noise(100 * max(1, size(w, steps)))}
     got = []
-    for limit_at in ((3000.0, 0), (3000.0, 1), (3000.0, 2), (3000.0, 3), (2750.0, 3), (2500.0, 3)):
+    for limit_at in ((3000.0, 0), (3000.0, 1), (3000.0, 2), (3000.0, 3), (3000.0, 4), (2750.0, 4), (2500.0, 4)):
         sec = build(limit_at[0], D.STEPS[:limit_at[1]])
         out, tried = D.fit(build, 3000.0, D.gz_size(sec), log=lambda m: None)
         assert (tried[-1]["pad_m"], len(tried[-1]["steps"])) == limit_at and out == sec
         got.append(len(tried))
-    assert got == [1, 2, 3, 4, 5, 6]
+    assert got == [1, 2, 3, 4, 5, 6, 7]
     with pytest.raises(D.RingTooBig):
         D.fit(build, 3000.0, 10, log=lambda m: None)
     assert [w for w, _ in D.attempts(3000.0)][-1] == D.PAD_MIN_M

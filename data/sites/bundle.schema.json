@@ -295,7 +295,8 @@
             "enum": [
               "small_buildings_and_paths",
               "lidar_8m",
-              "simplify_2m"
+              "simplify_2m",
+              "round_1m"
             ]
           },
           "description": "steps taken to fit the size limit, in order"

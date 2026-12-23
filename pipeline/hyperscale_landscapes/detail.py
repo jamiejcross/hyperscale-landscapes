@@ -36,16 +36,17 @@ from .providers import elevation as elev_provider
 from .provenance import lookup as lookup_source
 
 DETAIL_MAX_BYTES = 3_500_000
-MARGIN_BYTES = 200_000
+MARGIN_BYTES = 50_000
 PAD_MIN_M = 800.0
 SHRINK_M = 250.0
 THIN_FROM_M = 800.0             # beyond this: no very small buildings, no paths
 FAR_FROM_M = 1500.0             # beyond this: 8 m LiDAR and simplified outlines
 SMALL_BUILDING_M2 = 20.0
 SIMPLIFY_M = 2.0
+ROUND_UDEG = 10                 # points to the nearest 0.00001 degree: at most about 0.6 m out
 APRON_BEYOND_M = 1200.0         # fading apron kept past the ring
 PATHS = {"path", "footway", "track", "steps"}
-STEPS = ("small_buildings_and_paths", "lidar_8m", "simplify_2m")
+STEPS = ("small_buildings_and_paths", "lidar_8m", "simplify_2m", "round_1m")
 # What web/js/data/overpass.js parseOSM reads (KEEP, classify and status).
 TAGS = {"voltage", "operator", "start_date", "height", "building:levels", "railway", "usage", "historic", "man_made", "landuse",
         "natural", "amenity", "social_facility", "healthcare", "generator:source", "plant:source", "plant:storage", "highway",
@@ -188,9 +189,10 @@ def prepare(elements: list[dict], bb: dict) -> tuple[list[dict], int]:
     return out, dropped
 
 
-def _coded(run: list, mlon: float, simplify: bool) -> list:
+def _coded(run: list, mlon: float, simplify: bool, rounded: bool = False) -> list:
     """Points as whole micro-degrees [lat, lon], each after the first as its
-    difference from the last; null marks a cut in the geometry."""
+    difference from the last; null marks a cut in the geometry. ``rounded``:
+    to ROUND_UDEG, which packs smaller, with points that fall together left out."""
     if simplify and len(run) > 2 and all(run):
         from shapely.geometry import LineString
         s = LineString([(p["lon"] * mlon, p["lat"] * M_PER_DEG_LAT) for p in run]).simplify(SIMPLIFY_M, preserve_topology=False)
@@ -199,6 +201,12 @@ def _coded(run: list, mlon: float, simplify: bool) -> list:
             run = [{"lon": x / mlon, "lat": y / M_PER_DEG_LAT} for x, y in s.coords]
             if closed:
                 run[-1] = run[0]
+    if rounded:
+        at = lambda p: p and {k: round(p[k] * 1e6 / ROUND_UDEG) * ROUND_UDEG / 1e6 for k in ("lat", "lon")}
+        q = [at(p) for p in run]
+        q = [p for i, p in enumerate(q) if not i or p != q[i - 1]]
+        if len(q) >= (4 if run[0] == run[-1] else 2):
+            run = q
     out, la, lo = [], 0, 0
     for p in run:
         if not p:
@@ -211,7 +219,7 @@ def _coded(run: list, mlon: float, simplify: bool) -> list:
     return out
 
 
-def osm_elements(feats: list[dict], bb: dict, pad: tuple[float, float], thin: bool, simplify: bool) -> list[dict]:
+def osm_elements(feats: list[dict], bb: dict, pad: tuple[float, float], thin: bool, simplify: bool, rounded: bool = False) -> list[dict]:
     """The features of a ring ``pad`` = (east-west, north-south) metres wide, coded for the bundle."""
     mlon = M_PER_DEG_LAT * math.cos(math.radians((bb["min_lat"] + bb["max_lat"]) / 2))
     out = []
@@ -220,16 +228,17 @@ def osm_elements(feats: list[dict], bb: dict, pad: tuple[float, float], thin: bo
             continue
         if thin and f["near"] > THIN_FROM_M and (f["path"] or (f["area"] is not None and f["area"] < SMALL_BUILDING_M2)):
             continue
-        key = simplify and f["near"] > FAR_FROM_M
+        far = f["near"] > FAR_FROM_M
+        key = (simplify and far, rounded and far)
         coded = f.setdefault("coded", {})
         if key not in coded:
             e = f["e"]
             el = {"t": e["type"][0], "id": e["id"], "tags": f["tags"]}
             if e["type"] == "relation":
                 ms = [m for m in e.get("members") or [] if m.get("geometry")]
-                el["m"] = [[m.get("role", ""), _coded(m["geometry"], mlon, key)] for m in ms]
+                el["m"] = [[m.get("role", ""), _coded(m["geometry"], mlon, *key)] for m in ms]
             else:
-                el["g"] = _coded(f["runs"][0], mlon, key)
+                el["g"] = _coded(f["runs"][0], mlon, *key)
             coded[key] = el
         out.append(coded[key])
     return out
@@ -352,7 +361,7 @@ def detail_section(site: dict, bundle: dict, rest_bytes: int, site_id: str | Non
         els = elevation_sections(z, full, spec, model, "lidar_8m" in steps and width > FAR_FROM_M)
         b = spec_box(bb, spec)
         items = osm_elements(feats, bb, (spec["pad_w"] * spec["dx"], spec["pad_n"] * spec["dy"]),
-                             STEPS[0] in steps, STEPS[2] in steps)
+                             STEPS[0] in steps, STEPS[2] in steps, STEPS[3] in steps)
         for e in els.values():
             e.update(meta)
         return {"label": "CONTEXT", "pad_requested_m": asked, "pad_m": width, "bbox": {k: round(v, 7) for k, v in b.items()},
