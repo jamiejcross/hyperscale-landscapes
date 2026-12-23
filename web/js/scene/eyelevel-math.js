@@ -18,9 +18,9 @@ export const CYL = { hfov: 90, min: 40, max: 180 };
 export const TILT_MAX = 10;
 // The 100 % frame: 390 x 260 mm on A3, viewed at about 542 mm.
 export const SHEET = { widthMm: 390, heightMm: 260, viewMm: 390 / 2 / Math.tan(rad(39.6) / 2) };
-// Earth curvature and refraction: the brief's fallback values, to confirm
-// against the LI's TIN 09/19 (which could not be obtained; PLAN.md).
-export const CURVATURE = { R: 6371000, k: 0.075, note: 'to confirm against LI TIN 09/19' };
+// Earth curvature and refraction: h = d^2 (1 - 2k) / 2r, from NatureScot, Visual
+// Representation of Wind Farms (v2.2, 2017), Annex D. The LI's TIN 09/19 could not be obtained.
+export const CURVATURE = { R: 6367000, k: 0.075, note: 'NatureScot, Visual Representation of Wind Farms (v2.2, 2017), Annex D' };
 
 // The lens height, or an error: outside 1.5-1.65 m a reason must be stated.
 export function checkLens(h = LENS.default, reason = null) {
@@ -30,7 +30,7 @@ export function checkLens(h = LENS.default, reason = null) {
 }
 export const hfovFromLens = (focalMm, sensorWidthMm = 36) => deg(2 * Math.atan(sensorWidthMm / (2 * focalMm)));
 export const vfovFromHfov = (hfov, aspect = PLANAR.aspect) => deg(2 * Math.atan(Math.tan(rad(hfov) / 2) / aspect));
-export const curvatureDrop = (d, { R, k } = CURVATURE) => d * d / (2 * R) * (1 - k);
+export const curvatureDrop = (d, { R, k } = CURVATURE) => d * d / (2 * R) * (1 - 2 * k);
 
 // The camera at ground + lens height. ground(x, y) -> { z, source } from the
 // best terrain at that point, or null off the data.

@@ -101,3 +101,20 @@ def fill_water_relations(elements: list[dict], bb: dict, fetch) -> tuple[list[di
                         "tags": e.get("tags") or {}, "members": members,
                         "filled": "whole outline fetched and clipped to the model (osm_relations.py)"})
     return out, report
+
+
+def building_polygons(el: dict, drawn=()) -> list[list[list[tuple[float, float]]]]:
+    """[[outer, courtyard, ...], ...] as (lon, lat) rings for a building mapped as a
+    relation, its member ways joined end to end. An outer way already drawn as a
+    building of its own (``drawn``: way ids) is left out, so nothing stands twice.
+    web/js/data/overpass.js buildingPolygons() is the same rule."""
+    from shapely.geometry import LineString
+    from shapely.ops import linemerge, polygonize
+    def rings(role):
+        ls = [LineString([(p["lon"], p["lat"]) for p in m["geometry"] if p]) for m in el.get("members", [])
+              if (m.get("role") or "outer") == role and m.get("geometry") and sum(bool(p) for p in m["geometry"]) >= 2 and not (role == "outer" and m.get("ref") in drawn)]
+        if not ls:
+            return []
+        return list(polygonize(linemerge(ls) if len(ls) > 1 else ls))
+    inner = rings("inner")
+    return [[list(o.exterior.coords), *[list(i.exterior.coords) for i in inner if o.contains(i.representative_point())]] for o in rings("outer")]

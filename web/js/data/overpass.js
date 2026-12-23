@@ -6,12 +6,15 @@
 // Keep the two in step; tests/web/classify.test.mjs checks the shared cases.
 import { OVERPASS_MIRRORS } from '../config.js';
 import { cacheGet, cacheSet } from './cache.js';
+import { chooseHeight } from '../geom/building-height.js';
 
-export const QUERY_VERSION = 'web-v2';   // v2 adds natural=coastline
+export const QUERY_VERSION = 'web-v3';   // v2 adds natural=coastline; v3 buildings mapped as relations
 let lastRequest = 0;
 
 export async function loadQuery(bbox) {
-  const ql = await (await fetch('data/overpass/web.ql')).text();
+  // web.ql's "out tags" gives relations without members; buildings need theirs, so they are asked for after it
+  const [main, rel] = await Promise.all(['web', 'building_relations'].map(async n => (await fetch(`data/overpass/${n}.ql`)).text()));
+  const ql = `${main}\n${rel.replace(/^\[out:json\].*;\s*/, '')}`;
   const b = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
   return ql.replaceAll('{{bbox}}', b);
 }
@@ -151,6 +154,31 @@ function geometryOf(el, linear) {
   return null;
 }
 
+// A building mapped as a relation -> [[outer, courtyard, ...], ...], its member ways
+// joined end to end. An outer way already drawn as a building of its own (drawn: way
+// ids) is left out. osm_relations.py building_polygons() is the same rule.
+export function buildingPolygons(el, drawn = new Set()) {
+  const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+  const rings = role => {
+    const open = [], out = [];
+    for (const m of el.members || []) {
+      if ((m.role || 'outer') !== role || !m.geometry || (role === 'outer' && drawn.has(m.ref))) continue;
+      const c = m.geometry.filter(Boolean).map(p => [p.lon, p.lat]); if (c.length >= 2) open.push(c);
+    }
+    while (open.length) {
+      let c = open.shift();
+      while (!same(c[0], c.at(-1))) {
+        const i = open.findIndex(o => same(o[0], c.at(-1)) || same(o.at(-1), c.at(-1))); if (i < 0) break;
+        const [o] = open.splice(i, 1); c = c.concat((same(o[0], c.at(-1)) ? o : o.slice().reverse()).slice(1));
+      }
+      if (c.length >= 4 && same(c[0], c.at(-1))) out.push(c);
+    }
+    return out;
+  };
+  const holds = (r, [x, y]) => { let k = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) k = !k; return k; };
+  const inner = rings('inner'); return rings('outer').map(o => [o, ...inner.filter(i => holds(o, i[0]))]);
+}
+
 // `out geom(bbox)` leaves nulls where a way leaves the box, so a loch across
 // the model's edge arrives as an open line and would be lost. The context
 // fetch (a wider box) usually holds the whole outline: use it when it does.
@@ -167,15 +195,31 @@ function whole(el, full) {
 export function parseOSM(osm, { context, heights = null } = {}) {
   const out = { buildings: [], roads: [], waterways: [], water: [], coastlines: [], features: [] };
   const full = context?.elements ? new Map(context.elements.map(e => [`${e.type}/${e.id}`, e])) : null;
+  const ways = new Set((osm.elements || []).filter(e => e.type === 'way' && e.tags?.building).map(e => e.id)), doneRel = new Set();
+  // The outline, then any much taller part as a block of its own (building_heights.py).
+  const building = (id, coordinates, t, receptor, part) => {
+    const measured = heights?.get(id) || null, tags = cleanTags(t, 'buildings');
+    out.buildings.push({ osm: id, geometry: { type: 'Polygon', coordinates }, tags, receptor, measured, ...(part ? { part: true } : {}) });
+    if (!part && measured?.parts && chooseHeight(tags, measured).source === 'lidar') for (const p of measured.parts)
+      out.buildings.push({ osm: id, part: true, geometry: { type: 'Polygon', coordinates: [p.ring] }, tags, receptor, measured: { ...measured, p90: p.p90, med: p.p90, parts: null } });
+  };
   for (const el of osm.elements || []) {
     const t = el.tags || {};
+    if (t.building && el.type === 'relation' && el.members?.some(m => m.geometry) && !doneRel.has(el.id)) {
+      doneRel.add(el.id); const c = classify(t);
+      buildingPolygons(el, ways).forEach((rings, i) => {
+        building(`r${el.id}`, rings, t, c?.[0] === 'receptors', i > 0);
+        if (c && c[0] !== 'landcover') out.features.push({ layer: c[0], kind: c[1], status: status(t), osm: `r${el.id}`, geometry: { type: 'Polygon', coordinates: rings }, tags: cleanTags(t, c[0]) });
+      });
+      continue;
+    }
     if (t.building && el.type === 'way') {
       const g = geometryOf(el, false);
       if (g?.type === 'Polygon') {
         const c = classify(t);
         const receptor = c?.[0] === 'receptors';
         const id = `w${el.id}`;
-        out.buildings.push({ osm: id, geometry: g, tags: cleanTags(t, 'buildings'), receptor, measured: heights?.get(id) || null });
+        building(id, g.coordinates, t, receptor);
         // A building can also be a feature (a church, a works, a storage
         // tank): record it as one too, as the Python tier does.
         if (c && c[0] !== 'landcover') out.features.push({ layer: c[0], kind: c[1], status: status(t),

@@ -180,7 +180,7 @@ export function createEyeLevel({ container, land, base = null, recolour = null, 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(); camera.up.set(0, 0, 1); camera.matrixAutoUpdate = false;
   scene.matrixWorldAutoUpdate = true;
 
-  const shared = { eye: { value: new THREE.Vector3() }, curve: { value: (1 - CURVATURE.k) / (2 * CURVATURE.R) }, sun: { value: new THREE.Vector3(0, 0, 1) }, ambient: { value: 0.6 }, bright: { value: 1 },
+  const shared = { eye: { value: new THREE.Vector3() }, curve: { value: curvatureDrop(1) }, sun: { value: new THREE.Vector3(0, 0, 1) }, ambient: { value: 0.6 }, bright: { value: 1 },
     surfOn: { value: 1 }, vegUp: { value: 1 }, propOn: { value: 1 }, nearClear: { value: NEAR_CLEAR_M }, land: { value: vec('#bba886') }, veg: { value: vec('#5d5e3f') }, building: { value: vec('#d9d1bd') }, water: { value: vec('#8a98a0') },
     nearMap: { value: null }, nearBox: { value: new THREE.Vector4() }, hasNear: { value: 0 } };
   const material = (o, defines = {}) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, defines,

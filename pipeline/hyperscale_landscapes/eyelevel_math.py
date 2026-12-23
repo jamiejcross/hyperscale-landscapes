@@ -11,9 +11,9 @@ import math
 
 LENS_DEFAULT_M, LENS_MIN_M, LENS_MAX_M = 1.6, 1.5, 1.65    # TGN 06/19 Appendix 10
 PLANAR_HFOV, PLANAR_ASPECT = 39.6, 1.5                      # 50 mm on full frame
-# Earth curvature and refraction. The LI's TIN 09/19 could not be obtained, so
-# these are the brief's fallback values: to confirm against TIN 09/19 (PLAN.md).
-EARTH_R_M, REFRACTION_K = 6_371_000.0, 0.075
+# Earth curvature and refraction: NatureScot, Visual Representation of Wind Farms
+# (v2.2, 2017), Annex D. The LI's TIN 09/19 could not be obtained.
+EARTH_R_M, REFRACTION_K = 6_367_000.0, 0.075
 
 
 def check_lens(h: float = LENS_DEFAULT_M, reason: str | None = None) -> float:
@@ -34,8 +34,8 @@ def vfov_from_hfov(hfov: float, aspect: float = PLANAR_ASPECT) -> float:
 
 
 def curvature_drop(d: float, r: float = EARTH_R_M, k: float = REFRACTION_K) -> float:
-    """How far a point d metres away appears lowered: d^2 / 2R x (1 - k)."""
-    return d * d / (2 * r) * (1 - k)
+    """How far a point d metres away appears lowered: d^2 / 2R x (1 - 2k)."""
+    return d * d / (2 * r) * (1 - 2 * k)
 
 
 def place_camera(x: float, y: float, ground, h: float = LENS_DEFAULT_M, reason: str | None = None) -> dict:

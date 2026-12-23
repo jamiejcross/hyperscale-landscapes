@@ -131,6 +131,59 @@ def _fetch_scottish_lidar(bbox: BBox, cache_dir: Path, res_m: float = 2.0, force
     return dst, extent, programmes
 
 
+SMALL_GAP_HA = 5.0
+
+
+def gap_text(meta: dict) -> str:
+    """What stands where there is no survey, with its share of the area, to follow a grid's attribution."""
+    from ..provenance import lookup as lookup_source
+    out, gap, src, small = "", meta.get("gap_fraction") or 0, meta.get("gap_fill_source"), meta.get("gap_interpolated") or 0
+    share = lambda f: f"{100 * f:.1f}%" if f >= 0.0005 else "under 0.1%"
+    if gap and src:
+        out += f"; {share(gap)} of the area, with no LiDAR survey, from " + lookup_source(src)["attribution"].removeprefix("Elevation: ")
+    if small:
+        out += f"; {share(small)} of the area, in small gaps with no LiDAR survey, drawn level with the surveyed ground around it"
+    return out
+
+
+def _fill_small_gaps(elev: np.ndarray, res_m: float, limit_ha: float = SMALL_GAP_HA) -> tuple[np.ndarray, float]:
+    """Close each unsurveyed patch of up to ``limit_ha`` hectares with a smooth
+    surface drawn between the surveyed cells around it (Laplace's equation), so
+    it can stand neither above nor below them. Copernicus is not used there: it is a
+    surface model, and shows buildings, trees and since-demolished structures
+    as ground. Larger patches are left for _fill_gaps. Returns (grid, fraction filled)."""
+    from scipy import ndimage as ndi
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.linalg import spsolve
+    gaps = np.isnan(elev)
+    lab, n = ndi.label(gaps)
+    out, done = elev.copy(), 0
+    for i, box in enumerate(ndi.find_objects(lab), 1):
+        size = int((lab[box] == i).sum())
+        if size * res_m ** 2 / 1e4 > limit_ha or size == elev.size:
+            continue
+        win = tuple(slice(max(0, s.start - 1), s.stop + 1) for s in box)
+        hole, z = lab[win] == i, elev[win].astype(np.float64)
+        idx = np.full(hole.shape, -1)
+        idx[hole] = np.arange(size)
+        rows, cols, vals, b, count = [], [], [], np.zeros(size), np.zeros(size)
+        for axis, step in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            here = [slice(None)] * 2
+            there = [slice(None)] * 2
+            here[axis], there[axis] = (slice(None, -1), slice(1, None)) if step == 1 else (slice(1, None), slice(None, -1))
+            here, there = tuple(here), tuple(there)
+            known = hole[here] & ~hole[there] & np.isfinite(z[there])
+            inside = hole[here] & hole[there]
+            np.add.at(b, idx[here][known], z[there][known])
+            np.add.at(count, idx[here][known | inside], 1)
+            rows.append(idx[here][inside]); cols.append(idx[there][inside]); vals.append(-np.ones(int(inside.sum())))
+        k = np.arange(size)
+        A = coo_matrix((np.concatenate([*vals, count]), (np.concatenate([*rows, k]), np.concatenate([*cols, k]))), shape=(size, size)).tocsr()
+        out[win][hole] = spsolve(A, b)
+        done += size
+    return out, done / elev.size
+
+
 def _fill_gaps(elev: np.ndarray, bbox: BBox, cache: Path,
                label: str = "Scottish LiDAR") -> tuple[np.ndarray, float, str | None]:
     """Fill NaN cells from Copernicus (or SRTM), resampled to the same grid.
@@ -489,7 +542,8 @@ def fetch(bbox: BBox, cache_dir: Path = DEFAULT_CACHE, **kwargs) -> ProviderResu
             raise RuntimeError("no survey DEM for this region")
         if first == "usgs3dep" or prefer_key == "survey":
             prefer_key = first
-    version = "v3" if prefer_key in ("auto", "lidar", "usgs3dep") else "v2"
+    # v4 (Scottish LiDAR only): small gaps closed from the survey around them.
+    version = "v4" if prefer_key == "lidar" or (prefer_key == "auto" and first == "lidar") else "v3" if prefer_key in ("auto", "usgs3dep") else "v2"
     result_cache = cache / f"elev_{version}_{prefer_key}_{bbox_key}.npz"
     if result_cache.exists() and not kwargs.get("force"):
         try:
@@ -544,14 +598,18 @@ def fetch(bbox: BBox, cache_dir: Path = DEFAULT_CACHE, **kwargs) -> ProviderResu
             bare = np.isnan(elev)
             if bare.mean() > 0.5 and not kwargs.get("sea_ok"):
                 raise RuntimeError(f"surveys cover only {100 * (1 - bare.mean()):.0f}% of the area")
+            level, small = _fill_small_gaps(elev, 2.0)
             elev, gap, gap_src = _fill_gaps(elev, bbox, cache)
             if gap > 0.5:              # sea_ok (the detail ring): no survey is expected over the sea
                 land = float((~bare).sum() / max(1, (~bare | (elev > 1.0)).sum()))
                 if land < 0.5:
                     raise RuntimeError(f"surveys cover only {100 * land:.0f}% of the land in the area")
+            if small:                  # small gaps follow the survey around them, not the wider dataset
+                elev, gap = np.where(np.isnan(level), elev, level), max(0.0, gap - small)
+                gap_src = gap_src if gap > 1e-9 else None
             source = "scottish-lidar-" + "+".join(programmes)
             meta_extra = {"resolution_m": 2.0, "programmes": programmes,
-                          "gap_fraction": round(gap, 4), "gap_fill_source": gap_src}
+                          "gap_fraction": round(gap, 4), "gap_fill_source": gap_src, "gap_interpolated": round(small, 4)}
             np.savez_compressed(str(result_cache), elev=elev, extent=np.array(extent, dtype=object),
                                 source=source, meta=np.array(meta_extra, dtype=object))
             return ProviderResult(

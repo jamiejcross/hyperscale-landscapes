@@ -95,8 +95,9 @@ def _build_parser() -> argparse.ArgumentParser:
     b.add_argument("--roads", default="major-residential",
                    choices=list(ROAD_TYPES_BY_PROFILE))
     b.add_argument("--base", type=float, default=5.0, help="Base thickness mm (default 5)")
-    b.add_argument("--road_raise", type=float, default=0.2,
-                   help="How far roads stand above the ground in mm (default 0.2, one layer; 0 = flush)")
+    b.add_argument("--road_raise", type=float, default=0.0,
+                   help="How far roads stand above the ground in mm (default 0 = flush, seen only where roads have "
+                        "their own colour; 0.2 = one layer, which shows in a one-colour print)")
     b.add_argument("--building_heights", default="lidar", choices=["lidar", "osm"],
                    help="lidar: measured heights where Scotland has a LiDAR survey (default); "
                         "osm: OpenStreetMap heights and estimates only")
@@ -133,6 +134,9 @@ def _build_parser() -> argparse.ArgumentParser:
                         "a curated site they are baked once into --out_dir; slow the first time)")
     b.add_argument("-q", "--quiet", action="store_true")
 
+    g = sub.add_parser("gis", help="A GIS package of the layers cleared for sharing (Scottish sites)")
+    g.add_argument("--site", required=True)
+    g.add_argument("--out", type=Path, default=Path("output/gis"))
     s = sub.add_parser("sites", help="Curated sites")
     s.add_argument("action", choices=["list"])
     return p
@@ -140,6 +144,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main(argv=None) -> int:
     args = _build_parser().parse_args(argv)
+    if args.cmd == "gis":
+        from .gis import build as build_gis
+        print(build_gis(args.site, args.out))
+        return 0
     if args.cmd == "sites":
         sites = load_sites()
         if not sites:

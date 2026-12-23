@@ -18,7 +18,8 @@ def test_the_measured_table():
     r = {s: C.check(p)["red_lines"][0] for s, p in SITES.items() if C.check(p)["red_lines"]}
     assert len(r) == 9
     assert r["chapelcross"]["pin_m"] == pytest.approx(540, abs=5) and r["greenock"]["pin_m"] == pytest.approx(7, abs=2)
-    assert r["ravenscraig"]["share_in_frame"] == pytest.approx(0.35, abs=0.01) and r["duns"]["share_in_frame"] == pytest.approx(0.72, abs=0.01)
+    assert r["duns"]["share_in_frame"] == pytest.approx(0.72, abs=0.01)
+    assert all(v["share_in_frame"] > 0.999 for s, v in r.items() if s != "duns" and SITES[s]["frame"]["basis"] == "red line")
     assert all(v["share_in_frame"] > 0.999 for s, v in r.items() if s not in ("ravenscraig", "duns"))
 
 
@@ -30,7 +31,7 @@ def test_main_ground_leaves_out_access_strips():
 @pytest.mark.parametrize("sid", SITES)
 def test_frame_record_matches_the_check(sid):
     f, red = SITES[sid]["frame"], C.check(SITES[sid])["red_lines"]
-    assert f["basis"] == "pin" and f["planning_ref"] == (red[0]["ref"] if red else None)
+    assert f["basis"] in ("pin", "red line") and f["planning_ref"] == (red[0]["ref"] if red else None)
     assert f["red_line_in_frame"] == (pytest.approx(red[0]["share_in_frame"], abs=0.006) if red else None)
     jsonschema = pytest.importorskip("jsonschema")
     schema = json.loads((data_dir() / "sites/schema.json").read_text())

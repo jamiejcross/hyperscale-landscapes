@@ -127,7 +127,7 @@ def _fetch_osm(bbox: BBox, cache_dir: Path) -> dict:
     {"buildings": [...], "structures": [Overpass elements]}."""
 
     cache_file = cache_dir / (
-        f"osm_buildings_v3_{bbox.min_lat:.4f}_{bbox.max_lat:.4f}"
+        f"osm_buildings_v4_{bbox.min_lat:.4f}_{bbox.max_lat:.4f}"
         f"_{bbox.min_lon:.4f}_{bbox.max_lon:.4f}.json"
     )
 
@@ -149,6 +149,8 @@ def _fetch_osm(bbox: BBox, cache_dir: Path) -> dict:
     out skel qt;
     nwr["power"]({bbox_str});
     out tags geom({bbox_str});
+    relation["building"]({bbox_str});
+    out geom;
     """
     out = parse_osm(overpass_query(query, timeout=180))
     log.info("OSM returned %d buildings", len(out["buildings"]))
@@ -178,6 +180,17 @@ def parse_osm(osm_data: dict) -> dict:
                           "tags": {k: tags[k] for k in ("height", "building:levels") if k in tags},
                           "kind": tags.get("building", "yes"),
                           "amenity": tags.get("amenity")})
+    # Buildings mapped as relations: one block for each outer ring, less its courtyards.
+    from ..osm_relations import building_polygons
+    for el in els:
+        tags = el.get("tags", {})
+        if el["type"] != "relation" or "building" not in tags or not any(m.get("geometry") for m in el.get("members", [])):
+            continue
+        for i, rings in enumerate(building_polygons(el, seen)):
+            buildings.append({"osm": f"r{el['id']}", "coords": rings[0], "holes": rings[1:], **({"part": True} if i else {}),
+                              "tags": {k: tags[k] for k in ("height", "building:levels") if k in tags},
+                              "kind": tags.get("building", "yes"), "amenity": tags.get("amenity"),
+                              "members": [{"type": "way", "role": m.get("role"), "geometry": m["geometry"]} for m in el["members"] if m.get("geometry")]})
     return {"buildings": buildings, "structures": structures}
 
 
@@ -192,7 +205,9 @@ def _with_heights(bbox: BBox, osm: dict, cache_root: Path, measure: bool) -> tup
         why = "no LiDAR surface model for this region"
     else:
         els = [{"type": "way", "id": int(b["osm"][1:]), "tags": {"building": b["kind"]},
-                "geometry": [{"lon": x, "lat": y} for x, y in b["coords"]]} for b in osm["buildings"]]
+                "geometry": [{"lon": x, "lat": y} for x, y in b["coords"]]} for b in osm["buildings"] if b["osm"][0] == "w"]
+        els += [{"type": "relation", "id": int(b["osm"][1:]), "tags": {"building": b["kind"]}, "members": b["members"]}
+                for b in osm["buildings"] if b["osm"][0] == "r" and not b.get("part")]
         bb = dict(min_lat=bbox.min_lat, max_lat=bbox.max_lat, min_lon=bbox.min_lon, max_lon=bbox.max_lon)
         try:
             got = BH.measure(bb, els + osm["structures"], cache_root)
@@ -204,14 +219,17 @@ def _with_heights(bbox: BBox, osm: dict, cache_root: Path, measure: bool) -> tup
     for b in osm["buildings"]:
         m = M.get(b["osm"])
         h, src = BH.choose(b["tags"], m)
-        rec = {**b, "height": h, "height_source": src}
+        rec = {**{k: v for k, v in b.items() if k != "members"}, "height": h, "height_source": src}
         if m:
-            rec["lidar"] = m
+            rec["lidar"] = {k: v for k, v in m.items() if k != "parts"}
             if "check" in m:
                 rec["lidar_check"] = m["check"]
                 checks[m["check"]] = checks.get(m["check"], 0) + 1
-        counts[src] = counts.get(src, 0) + 1
+        if not b.get("part"):
+            counts[src] = counts.get(src, 0) + 1
         data.append(rec)
+        if src == "lidar" and not b.get("part"):          # a much taller part stands as a block of its own
+            data += [{**rec, "coords": [tuple(c) for c in p["ring"]], "holes": [], "height": p["p90"], "part": True} for p in m.get("parts", [])]
     return data, {"sources": counts, "checks": checks, "programmes": (got or {}).get("programmes", {}), "not_measured": why}
 
 

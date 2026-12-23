@@ -72,6 +72,9 @@ def _tick(msg: str):
         print("\r" + msg, end="", file=sys.stderr, flush=True)
 
 
+ROAD_FLUSH_MM = 0.02             # "flush": far under one printed layer; keeps the two surfaces from coinciding
+
+
 @dataclass
 class BuildOptions:
     min_lat: float
@@ -87,7 +90,7 @@ class BuildOptions:
     base: float = 5.0
     building_heights: str = "lidar" # lidar (measured, where there is a survey) | osm (tags and estimates only)
     building_min: float = 0.0       # raise lower buildings to this height in metres, and say so; 0 = never
-    road_raise: float = 0.2         # one 0.2 mm layer (was 0.5: 10.7 m on the ground at 150 mm)
+    road_raise: float = 0.0         # flush with the land (JC, 23 Dec 2026); one 0.2 mm layer is 4.3 m on the ground at 150 mm
     river_width: float = 45.0
     sea_level: float = 3.0
     no_buildings: bool = False
@@ -578,7 +581,7 @@ def _build_core(opts, out_dir: Path, cache_dir: Path, hook=None):
         if len(coords) >= 4 and coords[0] == coords[-1]:
             coords = coords[:-1]
         coords_xy = project_arr(coords)
-        poly = Polygon(coords_xy)
+        poly = Polygon(coords_xy, [project_arr(h) for h in b.get("holes") or []])
         if not poly.is_valid:
             poly = make_valid(poly)
             if poly.geom_type == "MultiPolygon":
@@ -656,7 +659,7 @@ def _build_core(opts, out_dir: Path, cache_dir: Path, hook=None):
 
     # ---- 12. Roads ----
     _progress(15, "Building roads")
-    ROAD_VISIBLE = opts.road_raise / WORLD_TO_MM
+    ROAD_VISIBLE = max(opts.road_raise, ROAD_FLUSH_MM) / WORLD_TO_MM
     ROAD_BURY = 3.0 / WORLD_TO_MM
     # Interior Steiner-point spacing and boundary simplification, both in
     # world metres but pinned to print resolution: points denser than
@@ -893,11 +896,13 @@ def _build_core(opts, out_dir: Path, cache_dir: Path, hook=None):
             log.info("  %s: %d verts, %d faces, extents %s",
                      name, len(m.vertices), len(m.faces), m.extents)
 
-    counts = {"buildings": len(bld_meshes), "roads": len(road_meshes),
+    counts = {"buildings": len(bld_meshes) - sum(bool(b.get("part") and not b.get("receptor")) for _, b in bld_info), "roads": len(road_meshes),
               "water": len(water_meshes)}
     # Where the heights of the buildings in the model came from (not those left out).
     drawn, no_roof = {}, []
     for _, b in bld_info:
+        if b.get("part"):          # the taller part of a building already counted
+            continue
         s = b.get("height_source", "overture")
         drawn[s] = drawn.get(s, 0) + 1
         if b.get("lidar_check") == "no roof found":

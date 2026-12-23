@@ -19,7 +19,7 @@ function terrain(reg, ctx) {
     rec.captured = rows.map(([s, n]) => years(s) + (n == null || (rows.length === 1 && !sh.filled_pct) ? '' : `: ${pct(n)} of the area`)).join('; ') || null;
     const res = [...new Set(rows.map(([s]) => s.source_resolution_m).filter(Boolean))].sort((a, b) => a - b);
     rec.source_resolution_m = res.length === 1 ? res[0] : res.length ? `${res[0]} to ${res.at(-1)}` : null;
-    if (sh?.filled_pct) rec.completeness_note = `${rec.completeness_note} ${pct(sh.filled_pct)} has no survey and is filled from Copernicus satellite radar. ${sh.filled_note || ''}`.trim();
+    if (sh?.filled_pct) rec.completeness_note = `${rec.completeness_note} ${pct(sh.filled_pct)} has no survey and is filled from ${sh.filled_from || 'Copernicus satellite radar'}. ${sh.filled_note || ''}`.trim();
   }
   return rec;
 }

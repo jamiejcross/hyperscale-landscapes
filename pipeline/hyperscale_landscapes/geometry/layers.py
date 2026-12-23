@@ -274,7 +274,7 @@ def build_layers(ctx, features, bld_meshes, bld_info, *, pegs=True, screen=False
                       and poly.intersection(receptor_areas).area > 0.5 * poly.area)
                   or any(poly.contains(p) for p in receptor_points))
         if is_rec:
-            layers["receptors"].append(mesh); n_receptors += 1
+            layers["receptors"].append(mesh); n_receptors += not rec.get("part"); rec["receptor"] = True
         else:
             keep.append(mesh)
         if screen:

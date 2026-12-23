@@ -28,7 +28,8 @@ import { heightOf, heightsText } from './building-height.js';
 // Print-millimetre constants, matching the Python tier where they overlap.
 export const MM = {
   base: 5.0, bury: 1.5, minStrip: 0.8, minRoad: 0.6,
-  raise: { water: 0.3, roads: 0.2, power: 0.4, powerLine: 0.35, rail: 0.4, railDisused: 0.25, residues: 0.3 },
+  // roads are flush: 0.02 mm is far under one layer, and only keeps the two surfaces apart on screen
+  raise: { water: 0.3, roads: 0.02, power: 0.4, powerLine: 0.35, rail: 0.4, railDisused: 0.25, residues: 0.3 },
   peg: 1.2, turbinePeg: 1.4, outline: 0.6, pointDisc: 1.6,
   buildingBury: 1.0,
   edge: 0.5,            // terrain-only margin round the model: no layer reaches the sides
@@ -528,7 +529,7 @@ export function buildModel({ bbox, elev, osm, opts }) {
       || receptorPoints.some(([px, py]) => pointInPolygon(px, py, rings));
     for (const piece of pieces) {
       const own = holes.filter(h => pointInPolygon(h[0][0], h[0][1], [piece]));
-      footprints.push({ rings: [piece, ...own], osm: b.osm, tags: t, measured: b.measured, receptor, centre: [cxm, cym] });
+      footprints.push({ rings: [piece, ...own], osm: b.osm, part: b.part, tags: t, measured: b.measured, receptor, centre: [cxm, cym] });
     }
     fillPolys(bCanvas, grid, { type: 'Polygon', coordinates: b.geometry.coordinates });
   }
@@ -740,11 +741,13 @@ export function buildModel({ bbox, elev, osm, opts }) {
   // ---- Buildings and receptors ----
   // Every building at its true height, on screen and in print. A lower limit
   // applies only when asked for (opts.buildingMinM, metres), and is stated.
+  let parts = 0;                                    // the taller part of a building is a second block, not a second building
   const bl = [], rl = [], from = {}, tall = [], years = new Set(), counted = new Set();
   for (const f of footprints) {
     const { mesh: m, source, h } = buildingBlock(f, zAt, mmPerM, opts);
     if (!m) continue;
     (f.receptor ? rl : bl).push(m);
+    if (f.part) { if (!f.receptor) parts++; continue; }
     if (f.osm && counted.has(f.osm)) continue;      // a building cut in two by the edge counts once
     counted.add(f.osm); tall.push(h); from[source] = (from[source] || 0) + 1;
     if (source === 'lidar') years.add(f.measured.years);
@@ -801,7 +804,7 @@ export function buildModel({ bbox, elev, osm, opts }) {
   report.powerGroups = Object.fromEntries(POWER_GROUPS.map(id => [id, 0]));
   for (const f of osm.features) if (f.layer === 'power') report.powerGroups[powerGroup(f.kind)]++;
 
-  report.counts = { buildings: bl.length, receptors: rl.length, roads: nRoads, pegs: pegMeshes.filter(Boolean).length };
+  report.counts = { buildings: bl.length - parts, receptors: rl.length, roads: nRoads, pegs: pegMeshes.filter(Boolean).length };
   report.buildingHeights = { sources: from, heights: tall, years: [...years].filter(Boolean).sort(), raisedM: opts.buildingMinM || 0, text: heightsText(from, [...years], opts.buildingMinM) };
   report.grid = { cols: nx, rows: grid.ny, cellMm: +grid.dx.toFixed(3) };
   report.elevation = { minM: H.elevMin, maxM: H.elevMax };

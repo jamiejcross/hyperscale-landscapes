@@ -160,12 +160,22 @@ def bake(site_id: str, reuse: bool = False) -> dict:
             "elements": len(bundle["osm"].get("elements", []))}
 
 
+def with_building_relations(elements: list, relations: list) -> list:
+    """Buildings mapped as relations, with their members' outlines, in place of any copy without them."""
+    got = {r["id"]: {"type": "relation", "id": r["id"], "tags": r["tags"],
+                     "members": [{k: m[k] for k in ("type", "ref", "role", "geometry")} for m in r["members"] if m.get("geometry")]} for r in relations}
+    return [e for e in elements if not (e["type"] == "relation" and e["id"] in got)] + list(got.values())
+
+
 def base_bundle(bb: dict, site_id: str | None) -> dict:
     """OSM (the shared web query) and elevation for a model bbox: the part of
     a bundle the print model is built from."""
     q = (data_dir() / "overpass" / "web.ql").read_text().replace(
         "{{bbox}}", f"{bb['min_lat']},{bb['min_lon']},{bb['max_lat']},{bb['max_lon']}")
     osm = overpass_query(q, timeout=240)
+    q = (data_dir() / "overpass" / "building_relations.ql").read_text().replace(
+        "{{bbox}}", f"{bb['min_lat']},{bb['min_lon']},{bb['max_lat']},{bb['max_lon']}")
+    osm["elements"] = with_building_relations(osm["elements"], overpass_query(q, timeout=240)["elements"])
     lidar = lidar_grid(bb)
     elevation, elev_attr = {}, "elevation: Mapzen Terrain Tiles"
     if lidar:
@@ -179,7 +189,7 @@ def base_bundle(bb: dict, site_id: str | None) -> dict:
                 tiles[f"{z}/{x}/{y}"] = base64.b64encode(r.read()).decode()
         elevation.update({"zoom": ZOOM, "tiles": tiles})
     return {"schema": SCHEMA, "site": site_id,
-            "query": "web-v2", "fetched": time.strftime("%Y-%m-%d"),
+            "query": "web-v3", "fetched": time.strftime("%Y-%m-%d"),
             "bbox": bb,   # the app ignores a bundle whose area differs from the site's
             "attribution": f"© OpenStreetMap contributors; {elev_attr}",
             "osm": osm, "elevation": elevation}
@@ -750,12 +760,12 @@ def lidar_grid(bb: dict) -> dict | None:
     delta = np.diff(dm, axis=1, prepend=0).astype(np.int16)
     attribution = lookup_source(r.source)["attribution"]
     gap, gap_src = r.metadata.get("gap_fraction") or 0, r.metadata.get("gap_fill_source")
-    if gap and gap_src:     # name the fill source too, with its share of the area
-        attribution += f"; {100 * gap:.1f}% of the area, with no LiDAR survey, from " + lookup_source(gap_src)["attribution"].removeprefix("Elevation: ")
+    attribution += elev_provider.gap_text(r.metadata)
     return {"format": "int16-dm-rowdelta", "w": int(dm.shape[1]), "h": int(dm.shape[0]),
             "res_m": LIDAR_RES_M, "data": base64.b64encode(delta.tobytes()).decode(),
             "source": r.source, "programmes": r.metadata.get("programmes"),
-            "gap_fraction": gap, "gap_fill_source": gap_src, "attribution": attribution}
+            "gap_fraction": gap, "gap_fill_source": gap_src, "attribution": attribution,
+            **({"gap_interpolated": r.metadata["gap_interpolated"]} if r.metadata.get("gap_interpolated") else {})}
 
 
 if __name__ == "__main__":

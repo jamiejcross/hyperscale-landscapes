@@ -1,5 +1,5 @@
 {
- "note": "Share of each Scottish model's area taken from each LiDAR survey, in per cent, on a 5 m grid; filled_pct is the share with no survey, filled from Copernicus. Measured 23 Dec 2026 by the same rule the model uses (newest survey first).",
+ "note": "Share of each Scottish model's area taken from each LiDAR survey, in per cent, on a 5 m grid; filled_pct is the share with no survey: gaps over 5 ha are filled from Copernicus, and smaller ones from the surveyed ground around them. Measured 23 Dec 2026 by the same rule the model uses (newest survey first).",
  "sites": {
   "auchtertool-cato": {
    "surveys": [
@@ -49,7 +49,8 @@
     ]
    ],
    "filled_pct": 22.18,
-   "filled_note": "Most of the filled area is sea. About 2 ha is land at the former power station, where the filled ground stands up to 26 m above its edges."
+   "filled_from": "Copernicus satellite radar and, in small gaps, the surveyed ground around them",
+   "filled_note": "Most of the filled area is sea. About 2 ha is land at the former power station, drawn level with the surveyed ground around it."
   },
   "coldstream": {
    "surveys": [
@@ -169,7 +170,8 @@
     ]
    ],
    "filled_pct": 0.24,
-   "filled_note": "1.2 ha of land is filled, and stands up to 18 m above its edges."
+   "filled_from": "the surveyed ground around it",
+   "filled_note": "1.2 ha is filled, inside the reactor building at Hunterston B, and drawn level with the surveyed ground around it."
   },
   "hurlford": {
    "surveys": [

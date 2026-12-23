@@ -233,6 +233,7 @@ def test_a_coastal_ring_is_judged_on_its_land(tmp_path, monkeypatch, filled, ok)
     z[:, :4] = 5.0
     monkeypatch.setattr(E, "_fetch_scottish_lidar", lambda *a, **k: (z.copy(), {}, ["phase-1"]))
     monkeypatch.setattr(E, "_fill_gaps", lambda e, *a, **k: (np.where(np.isnan(e), filled, e), 0.6, "copernicus-30m"))
+    monkeypatch.setattr(E, "_fill_small_gaps", lambda e, *a, **k: (e, 0.0))       # these ten cells stand for a wide area
     bb = BBox(57.2, 57.25, -2.1, -2.0)
     if ok:
         assert E.fetch(bb, tmp_path, prefer="lidar", sea_ok=True, force=True).metadata["gap_fraction"] == 0.6
@@ -291,3 +292,18 @@ def test_a_ring_that_leaves_too_little_room_is_fitted_again(monkeypatch):
     out = B.add_ring({"osm": {}, "other": noise}, {}, "x")
     assert len(rooms) == 2 and rooms[1] > rooms[0]
     assert out["detail"]["bytes_gzipped"] + D.gz_size({k: v for k, v in out.items() if k != "detail"}) <= 5_000_000
+
+
+def test_small_gaps_are_drawn_level_with_the_ground_around_them():
+    """No mound where the survey has a hole: a slope carries on across it; a large gap is left for the wider dataset."""
+    from hyperscale_landscapes.providers import elevation as E
+    slope = np.tile(np.arange(300.0), (300, 1)) / 10
+    z = slope.copy()
+    z[100:140, 100:150] = np.nan                     # 0.8 ha at 2 m
+    z[0:10, 0:10] = np.nan                           # in the corner of the area
+    z[160:300, 160:300] = np.nan                     # 7.8 ha
+    got, share = E._fill_small_gaps(z, 2.0)
+    assert np.abs(got - slope)[100:140, 100:150].max() < 0.01
+    assert np.nanmin(got[:10, :10]) >= 0 and np.nanmax(got[:10, :10]) <= 1.0
+    assert np.isnan(got[160:, 160:]).all() and share == pytest.approx(2100 / 90000)
+    assert "level with the surveyed ground" in E.gap_text({"gap_interpolated": share}) and E.gap_text({}) == ""

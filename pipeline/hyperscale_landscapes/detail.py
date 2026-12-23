@@ -105,9 +105,7 @@ def fetch_grid(bb: dict, spec: dict, cache_dir: Path = DEFAULT_CACHE) -> tuple[n
             z += sample(*to_ll(X, Y)) / 4
     gap, gap_src = r.metadata.get("gap_fraction") or 0, r.metadata.get("gap_fill_source")
     attribution = lookup_source(r.source)["attribution"]
-    if gap and gap_src:
-        attribution += (f"; {100 * gap:.1f}% of the area, with no LiDAR survey, from "
-                        + lookup_source(gap_src)["attribution"].removeprefix("Elevation: "))
+    attribution += elev_provider.gap_text(r.metadata)
     meta = {"source": r.source, "programmes": r.metadata.get("programmes"), "gap_fraction": gap, "gap_fill_source": gap_src,
                "gap_area": "the widest ring, with the model", "attribution": attribution}
     f.parent.mkdir(parents=True, exist_ok=True)

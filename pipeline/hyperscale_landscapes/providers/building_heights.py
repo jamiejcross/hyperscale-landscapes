@@ -15,8 +15,14 @@ median, the number of 1 m cells, the survey programme, and any doubt:
                       and wind turbines (the buffers in canopy.py). Not used.
   possible tree       a small building whose 90th percentile stands well above
                       its median. Used, and listed.
-  part much taller    a larger building with one part over 8 m above the rest,
-                      such as a reactor hall. Used, and listed.
+  part much taller    a building with one part over 8 m above the rest, such as
+                      a reactor hall. Where the taller part covers 100 m2 or
+                      more in one piece it is drawn as a block of its own, and
+                      the rest at its own 90th percentile. A smaller one is a
+                      tree, a mast or a chimney: the building keeps its median.
+  partly surveyed     as above, but the survey misses over half of the outline
+                      (Hunterston B's reactor building), so its parts cannot be
+                      told apart: one block at the 90th percentile of what was seen.
 
 The height of a building is chosen by ``choose()``, in this order: the height
 in OpenStreetMap; LiDAR (DATA); storeys x 3 m (ASSUMED); 6 m (ASSUMED). The
@@ -53,13 +59,15 @@ ASSUMED_M = 6.0
 PAD_M = 30.0
 STAT = "p90"                 # the measurement used as the height
 UNEVEN_M = 8.0
+PARTIAL = "partly surveyed"
+PART_M2 = 100.0
 CACHE_VERSION = "v1"
 
 NO_ROOF = "no roof found"
 POWER_LINE = "under a power line"
 TREE = "possible tree"
 UNEVEN = "part much taller"
-CHECKS = ["", NO_ROOF, POWER_LINE, TREE, UNEVEN]
+CHECKS = ["", NO_ROOF, POWER_LINE, TREE, UNEVEN, PARTIAL]
 NOT_USED = {NO_ROOF, POWER_LINE}
 
 
@@ -128,6 +136,28 @@ def outline(el: dict, project):
 # Measuring
 # ---------------------------------------------------------------------------
 
+def _taller(win, m, cut):
+    """(masks of the pieces of ``m`` over ``cut`` that cover PART_M2 or more, the rest)."""
+    from scipy import ndimage as ndi
+    lab, n = ndi.label(ndi.binary_opening(m & (np.nan_to_num(win) > cut)))
+    high = [lab == i for i in range(1, n + 1) if (lab == i).sum() * RES_M ** 2 >= PART_M2]
+    if not high:
+        return [], m
+    rest = m & ~ndi.binary_dilation(np.any(high, axis=0), iterations=2)
+    return (high, rest) if rest.any() else ([], m)
+
+
+def _part_outline(mask, t, geom):
+    """One piece's outline, straightened by up to 1.5 m and kept just inside the building's."""
+    from rasterio.features import shapes
+    from shapely.geometry import Polygon, shape
+    from shapely.ops import unary_union
+    g = unary_union([shape(s) for s, v in shapes(mask.astype(np.uint8), mask, transform=t) if v])
+    g = g.buffer(1.0, join_style=2).simplify(1.5).intersection(geom.buffer(-0.3))      # +1 m: the outline was shrunk before measuring
+    g = max(g.geoms, key=lambda p: p.area) if hasattr(g, "geoms") and len(g.geoms) else g
+    return Polygon(g.exterior) if g.geom_type == "Polygon" and g.area >= PART_M2 / 2 else None
+
+
 def measure_one(geom, above: np.ndarray, transform, blocked: np.ndarray | None = None) -> dict | None:
     """p90, median and cell count of ``above`` (metres above the ground, NaN
     where there is no survey) inside one outline; None if it cannot be measured."""
@@ -146,6 +176,7 @@ def measure_one(geom, above: np.ndarray, transform, blocked: np.ndarray | None =
     m = inside(geom.buffer(-SHRINK_M))
     if m.sum() * res * res < MIN_CELLS:
         m = inside(geom)
+    whole = int(m.sum())
     m &= np.isfinite(win)
     if m.sum() < MIN_CELLS_ANY:
         return None
@@ -163,8 +194,14 @@ def measure_one(geom, above: np.ndarray, transform, blocked: np.ndarray | None =
             out["check"] = NO_ROOF
         elif geom.area < TREE_AREA_M2 and p90 - med > TREE_SPREAD_M:
             out["check"] = TREE
+        elif p90 - med > UNEVEN_M and m.sum() < whole / 2:
+            out["check"] = PARTIAL
         elif p90 - med > UNEVEN_M:
             out["check"] = UNEVEN
+            high, rest = _taller(win, m, (p90 + med) / 2)
+            p90 = float(np.percentile(np.maximum(win[rest], 0), 90)) if high else med
+            if high:
+                out["parts"] = [{"p90": round(float(np.percentile(win[k], 90)), 1), "geom": g} for k in high if (g := _part_outline(k, t, geom)) is not None]
     return {"p90": round(p90, 1), "med": round(med, 1), "n": int(m.sum()), "area": round(float(geom.area), 1), "_at": at, **out}
 
 
@@ -212,6 +249,7 @@ def measure(bb: dict, elements: list, cache_dir: Path = DEFAULT_CACHE, surface=N
         return None
     above, src, transform = s
     project = Transformer.from_crs(4326, 27700, always_xy=True).transform
+    back = Transformer.from_crs(27700, 4326, always_xy=True).transform
     blocked = _mask(elements, _structure_buffer, transform, above.shape)
     out, progs = {}, {}
     for el in elements:
@@ -225,6 +263,8 @@ def measure(bb: dict, elements: list, cache_dir: Path = DEFAULT_CACHE, surface=N
         idx = np.bincount(src[r0:r0 + mask.shape[0], c0:c0 + mask.shape[1]][mask]).argmax()
         prog = lidar.PRIORITY[idx] if idx < len(lidar.PRIORITY) else None
         m["programme"] = prog
+        for p in m.get("parts", []):
+            p["ring"] = [[round(x, 7), round(y, 7)] for x, y in zip(*back(*p.pop("geom").exterior.xy))]
         progs[prog] = (lidar.PROGRAMME_CAPTURE.get(prog) or {}).get("years")
         out[f"{el['type'][0]}{el['id']}"] = m
     return {"buildings": out, "programmes": progs} if out else None
@@ -243,11 +283,13 @@ def section(r: dict | None) -> dict | None:
     if not r:
         return None
     progs = sorted(r["programmes"], key=str)
+    parts = {k: [[round(p["p90"] * 10), p["ring"]] for p in m["parts"]] for k, m in r["buildings"].items() if m.get("parts")}
     return {"res_m": RES_M, "height_is": STAT, "evidence": "DATA",
             "programmes": [{"id": p, "years": r["programmes"][p]} for p in progs],
             "checks": CHECKS, "fields": FIELDS,
             "rows": {k: [round(m["p90"] * 10), round(m["med"] * 10), m["n"], progs.index(m["programme"]), CHECKS.index(m.get("check", ""))]
                      for k, m in r["buildings"].items()},
+            **({"parts": parts} if parts else {}),
             "attribution": "Building heights: " + " ".join(lidar_credit(p) for p in progs)}
 
 

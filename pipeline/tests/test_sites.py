@@ -83,7 +83,7 @@ def test_curated_bundles_are_small_and_valid():
         if L:   # LiDAR grid: complete, credited, and any gap fill recorded
             assert len(L["data"]) * 3 // 4 >= L["w"] * L["h"] * 2
             assert "Open Government Licence" in L["attribution"]
-            assert not L["gap_fraction"] or "no LiDAR survey" in L["attribution"]
+            assert not (L["gap_fraction"] or L.get("gap_interpolated")) or "no LiDAR survey" in L["attribution"]
         # A bundle must cover exactly the site's model area (the app ignores
         # mismatched bundles and falls back to live requests).
         site = json.loads((DATA / s["file"]).read_text())["properties"]

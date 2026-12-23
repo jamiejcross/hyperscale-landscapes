@@ -25,7 +25,8 @@ export const heightOf = (b, stat) => chooseHeight(b.tags, b.measured, stat);
 export function decodeHeights(section) {
   const out = new Map(); if (!section?.rows) return out;
   for (const [id, [p90, med, cells, prog, check]] of Object.entries(section.rows))
-    out.set(id, { p90: p90 / 10, med: med / 10, cells, years: section.programmes[prog]?.years ?? null, check: section.checks[check] || null });
+    out.set(id, { p90: p90 / 10, med: med / 10, cells, years: section.programmes[prog]?.years ?? null, check: section.checks[check] || null,
+      parts: section.parts?.[id]?.map(([h, ring]) => ({ p90: h / 10, ring })) ?? null });
   return out;
 }
 

@@ -157,3 +157,40 @@ def test_heights_read_back_from_the_3mf(offline_cache, tmp_path, monkeypatch):
     # each block also goes 10 m into the ground, and spans the slope under it
     slope = got[0] - 10 - 4.0
     assert 0 <= slope < 3 and got[1] - got[0] == pytest.approx(4.0, abs=2) and got[2] - got[1] == pytest.approx(12.0, abs=2)
+
+
+def test_a_large_taller_part_is_a_block_of_its_own():
+    """A 30 m hall on a 10 m building: the rest keeps 10 m and the hall's outline comes back."""
+    a = put(put(grid(), 5, 5, 55, 45, 10.0), 10, 10, 25, 25, 30.0)
+    m = BH.measure_one(box(5, 5, 55, 45), a, T)
+    assert m["check"] == BH.UNEVEN and m["p90"] == 10.0 and [p["p90"] for p in m["parts"]] == [30.0]
+    assert m["parts"][0]["geom"].symmetric_difference(box(10, 10, 25, 25)).area < 80
+
+
+def test_a_small_taller_part_is_left_out():
+    """A tree or a mast over a larger building: the building keeps its median."""
+    a = put(put(grid(), 10, 10, 25, 20, 4.0), 10, 10, 13, 20, 18.0)
+    m = BH.measure_one(box(10, 10, 25, 20), a, T)
+    assert m["check"] == BH.UNEVEN and "parts" not in m and m["p90"] == m["med"] == 4.0
+
+
+def test_buildings_mapped_as_relations():
+    """The same cases as tests/web/relations.test.mjs."""
+    from hyperscale_landscapes.osm_relations import building_polygons
+    for c in json.loads((Path(__file__).parent / "fixtures" / "building_relations.json").read_text())["cases"]:
+        got = building_polygons(c["relation"], set(c["drawn"]))
+        assert [[len(r) for r in p] for p in got] == c["points"], c["why"]
+
+
+def test_relations_are_kept_with_their_courtyards():
+    from hyperscale_landscapes.providers.buildings import parse_osm
+    c = json.loads((Path(__file__).parent / "fixtures" / "building_relations.json").read_text())["cases"][0]["relation"]
+    b, = parse_osm({"elements": [{**c, "tags": {"building": "yes"}}, c | {"members": [{"role": "outer"}]}]})["buildings"]
+    assert b["osm"] == f"r{c['id']}" and len(b["holes"]) == 1
+
+
+def test_a_building_mostly_missing_from_the_survey_is_not_split():
+    a = put(put(grid(), 5, 5, 55, 45, 10.0), 10, 10, 25, 25, 30.0)
+    a[:, 26:] = np.nan
+    m = BH.measure_one(box(5, 5, 55, 45), a, T)
+    assert m["check"] == BH.PARTIAL and "parts" not in m and m["p90"] == 30.0

@@ -313,7 +313,8 @@
             "buffer_m": { "type": ["number", "null"] },
             "planning_ref": { "type": ["string", "null"] },
             "red_line_in_frame": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
-            "checked": { "type": ["string", "null"], "format": "date" }
+            "checked": { "type": ["string", "null"], "format": "date" },
+            "previous": { "type": "object", "description": "The frame this one replaced." }
           }
         },
         "model_bbox_wide": {

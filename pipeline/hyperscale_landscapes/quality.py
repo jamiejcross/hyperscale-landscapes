@@ -55,7 +55,7 @@ def _terrain(reg: dict, ctx: dict) -> dict:
         res = sorted({s["source_resolution_m"] for s, _ in rows if s["source_resolution_m"]})
         rec["source_resolution_m"] = res[0] if len(res) == 1 else (f"{res[0]:g} to {res[-1]:g}" if res else None)
         if sh and sh["filled_pct"]:
-            rec["completeness_note"] += f" {_pct(sh['filled_pct'])} has no survey and is filled from Copernicus satellite radar. " + sh.get("filled_note", "")
+            rec["completeness_note"] += f" {_pct(sh['filled_pct'])} has no survey and is filled from {sh.get('filled_from', 'Copernicus satellite radar')}. " + sh.get("filled_note", "")
             rec["completeness_note"] = rec["completeness_note"].strip()
     return rec
 
