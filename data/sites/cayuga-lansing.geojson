@@ -149,9 +149,9 @@
       }
     },
     "viewpoints": [
-      {"id": "milliken-station-road", "name": "Milliken Station Road, by the plant", "kind": "road", "coords": [365784, 4718108], "direction": null, "why": "The public road that ends beside the former power plant.", "why_status": "draft, for JC review", "source": "project team"},
-      {"id": "starks-road", "name": "Starks Road", "kind": "road", "coords": [366062, 4718718], "direction": null, "why": "A town road north of the plant, about 820 m from the middle of the model.", "why_status": "draft, for JC review", "source": "project team"},
-      {"id": "milliken-road-upper", "name": "Milliken Station Road, upper end", "kind": "road", "coords": [367035, 4718307], "direction": null, "why": "The road above the lake, about 1.3 km east of the plant.", "why_status": "draft, for JC review", "source": "project team"}
+      {"id": "milliken-station-road", "name": "Milliken Station Road, by the plant", "kind": "road", "coords": [365784, 4718108], "direction": null, "why": "The public road that ends beside the former power plant.", "why_status": "reviewed by JC, 23 Dec 2026", "source": "project team"},
+      {"id": "starks-road", "name": "Starks Road", "kind": "road", "coords": [366062, 4718718], "direction": null, "why": "A town road north of the plant, about 820 m from the middle of the model.", "why_status": "reviewed by JC, 23 Dec 2026", "source": "project team"},
+      {"id": "milliken-road-upper", "name": "Milliken Station Road, upper end", "kind": "road", "coords": [367035, 4718307], "direction": null, "why": "The road above the lake, about 1.3 km east of the plant.", "why_status": "reviewed by JC, 23 Dec 2026", "source": "project team"}
     ]
   }
 }
