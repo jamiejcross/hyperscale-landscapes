@@ -231,6 +231,10 @@ def write_tif(path: Path, v: np.ndarray, origin, tags: dict) -> None:
 
 PATHS = "footway|path|cycleway|bridleway|track|steps|pedestrian"
 
+MAPPED = {"buildings": 'way["building"];out ids bb;',
+          "paths": f'(way["highway"~"^({PATHS})$"]["foot"~"^(yes|designated|permissive)$"];way["highway"~"^({PATHS})$"]["access"~"^(yes|permissive)$"];way["designation"~"core_path|public_footpath|public_bridleway"];);out tags geom;',
+          "water": '(way["natural"="water"];relation["natural"="water"];);out geom;'}
+
 
 def mapped(box, cache_dir: Path = DEFAULT_CACHE) -> dict | None:
     """OpenStreetMap buildings (bounds only), paths tagged for public access or
@@ -242,12 +246,9 @@ def mapped(box, cache_dir: Path = DEFAULT_CACHE) -> dict | None:
     lon, lat = inv(np.array([e0, e1, e0, e1]), np.array([n0, n0, n1, n1]))
     b = f"{lat.min():.5f},{lon.min():.5f},{lat.max():.5f},{lon.max():.5f}"
     head = f"[out:json][timeout:180][bbox:{b}];"
-    ask = {"buildings": 'way["building"];out ids bb;',
-           "paths": f'(way["highway"~"^({PATHS})$"]["foot"~"^(yes|designated|permissive)$"];way["highway"~"^({PATHS})$"]["access"~"^(yes|permissive)$"];way["designation"~"core_path|public_footpath|public_bridleway"];);out tags geom;',
-           "water": '(way["natural"="water"];relation["natural"="water"];);out geom;'}
     out = {}
     try:
-        for k, q in ask.items():
+        for k, q in MAPPED.items():
             d = cached_query(head + q, cache_dir)
             out[k], out["base"] = d["elements"], d["osm3s"]["timestamp_osm_base"]
     except (RuntimeError, OSError):
@@ -462,7 +463,8 @@ def sheet(path: Path, r: dict, kind: str, summary: dict, years: str, osm: dict |
         k = c[f"{kind}_stated"]
         say("In that area", face(9.5, True), 0.6)
         say(f"{k['mapped_buildings']:,} of {c['mapped_buildings']:,} mapped buildings stand at or within 10 m of a place from which a proposed building could be seen. Mapped buildings are not all homes.", face(8.5), 1)
-        say(f"{k['public_path_km']:g} km of {c['public_path_km']:g} km of public path. This means OpenStreetMap paths tagged for public access or as core paths, and that record is incomplete.", face(8.5))
+        hid = k["path_not_assessed_km"]
+        say(f"{k['public_path_km']:g} km of the {c['public_path_km'] - hid:.1f} km of public path assessed." + (f" Another {hid:g} km is under trees or a building and is not assessed." if hid else "") + " Public path means OpenStreetMap paths tagged for public access or as core paths, and that record is incomplete.", face(8.5))
     say(f"Method: LiDAR terrain averaged to {RES_M:g} m" + ("; the highest surveyed surface in each cell as the screen. A power line is treated as solid, which can hide too much" if kind == "screened" else "") + f". Eye {EYE_M} m above the ground. Reach 10 km from each building. Curvature and refraction as NatureScot, Visual Representation of Wind Farms (2017), Annex D. Points every {EDGE_STEP_M:g} m round each roof edge, its corners and its centre."
         + ("" if osm else " Open water is not marked, so the area assessed includes it."), face(8), 1.5)
     say("This map shows where the buildings could be seen from. It does not show how they would look, or what effect they would have.", face(8), 1.5)

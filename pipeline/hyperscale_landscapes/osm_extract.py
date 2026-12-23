@@ -3,7 +3,8 @@
 For when the public Overpass servers are full. An extract (.osm.pbf, from
 download.geofabrik.de) is read once; everything the queries could want near
 the named sites is kept, and ``Extract.ask(query)`` then returns what Overpass
-would for web.ql, context.ql and ``rel(id:...);out geom``. A site that reaches
+would for web.ql, context.ql, building_relations.ql, ``rel(id:...);out geom`` and
+the visibility map's three queries (ztv.MAPPED). A site that reaches
 over the edge of the extract is refused, not answered in part.
 
     python -m hyperscale_landscapes.osm_extract scotland.osm.pbf scotland.poly larbert plean
@@ -23,6 +24,23 @@ from .providers import DEFAULT_CACHE
 
 QUERIES = ("web.ql", "context.ql")
 STATEMENT = re.compile(r'^\s*(way|node|nwr)\["([^"]+)"(?:(~|=)"([^"]*)")?\]\(\{\{bbox\}\}\);', re.M)
+
+
+RELATIONS = "building_relations.ql"
+
+
+def ways_and_water() -> dict:
+    """What each of ztv.MAPPED's queries keeps, as a test of (type, tags)."""
+    from .ztv import PATHS
+    path = re.compile(f"^({PATHS})$").search
+    return {"buildings": lambda k, t: k == "way" and "building" in t,
+            "paths": lambda k, t: k == "way" and bool(
+                path(t.get("highway", "")) and (t.get("foot") in ("yes", "designated", "permissive") or t.get("access") in ("yes", "permissive"))
+                or DESIGNATED(t.get("designation", ""))),
+            "water": lambda k, t: k in ("way", "relation") and t.get("natural") == "water"}
+
+
+DESIGNATED = re.compile("core_path|public_footpath|public_bridleway").search
 
 
 def rules(name: str) -> list[tuple]:
@@ -83,7 +101,7 @@ class Extract:
         from osmium.filter import EntityFilter, IdFilter, KeyFilter
         from osmium.osm import NODE, RELATION, WAY
         self.path, self.rules = Path(pbf), {q: rules(q) for q in QUERIES}
-        every = [r for rs in self.rules.values() for r in rs]
+        every = [r for rs in self.rules.values() for r in rs] + [(("relation",), "building", lambda v: True), (("way",), "designation", DESIGNATED)]
         keys = sorted({k for _, k, _ in every})
         self.base = osmium.io.Reader(str(pbf)).header().get("osmosis_replication_timestamp")
         near = lambda b: any(_touches(b, x) for x in boxes)      # noqa: E731
@@ -121,7 +139,7 @@ class Extract:
 
     def ask(self, q: str) -> dict:
         ids = re.search(r"rel\(id:([\d,]+)\);out geom;", q)
-        els = self._outlines([int(i) for i in ids[1].split(",")]) if ids else self._query(q)
+        els = self._outlines([int(i) for i in ids[1].split(",")]) if ids else self._mapped(q) if "[bbox:" in q else self._query(q)
         return {"osm3s": {"timestamp_osm_base": self.base}, "via": self.path.name, "elements": els}
 
     def _outlines(self, ids) -> list[dict]:
@@ -130,9 +148,31 @@ class Extract:
                  "members": [{"type": "way", "ref": r, "role": role, "geometry": geom("w", r)} for t, r, role in self.rels[i]["members"] if t == "w"]}
                 for i in ids if i in self.rels]
 
+    def _reaches(self, i: int, box) -> bool:
+        """A relation is found by a box when one of its members touches it."""
+        r = self.rels[i]
+        return _touches(r["b"], box) and any(any(shown(self.members.get((t, m)) or [], box)) for t, m, _ in r["members"])
+
+    def _mapped(self, q: str) -> list[dict]:
+        from .ztv import MAPPED
+        head, box = re.match(r"\[out:json\]\[timeout:\d+\]\[bbox:([-\d.,]+)\];", q), None
+        name = next((k for k, v in MAPPED.items() if head and q[head.end():] == v), None)
+        if not name:
+            raise RuntimeError("not a query this extract can answer")
+        box, keep = tuple(float(v) for v in head[1].split(",")), ways_and_water()[name]
+        pt = lambda p: {"lat": round(p[0], 7), "lon": round(p[1], 7)}      # noqa: E731
+        out = []
+        for i, w in self.ways.items():
+            if w["b"] and _touches(w["b"], box) and keep("way", w["tags"]) and any(shown(w["p"], box)):
+                e = {"type": "way", "id": i, "bounds": dict(zip(("minlat", "minlon", "maxlat", "maxlon"), (round(v, 7) for v in w["b"])))}
+                out.append(e if name == "buildings" else {**e, "tags": w["tags"], "geometry": [pt(p) for p in w["p"]]})
+        return out + self._outlines([i for i, r in self.rels.items() if keep("relation", r["tags"]) and self._reaches(i, box)])
+
     def _query(self, q: str) -> list[dict]:
         boxes = [tuple(float(v) for v in b.split(",")) for b in re.findall(r"\((-?[\d.]+(?:,-?[\d.]+){3})\)", q)]
         body = re.sub(r"\(-?[\d.]+(?:,-?[\d.]+){3}\)", "({{bbox}})", q)
+        if body.strip() == (data_dir() / "overpass" / RELATIONS).read_text().strip():
+            return self._outlines([i for i, r in self.rels.items() if "building" in r["tags"] and self._reaches(i, boxes[0])])
         name = next((n for n in QUERIES if (data_dir() / "overpass" / n).read_text().strip() == body.strip()), None)
         if not name or len(set(boxes[:-1])) != 1:
             raise RuntimeError("not a query this extract can answer")
@@ -148,7 +188,7 @@ class Extract:
                 out.append({"type": "way", "id": i, "bounds": bounds(_bounds([p for p, k in zip(w["p"], on) if k] or w["p"])), "tags": w["tags"],
                             "geometry": [{"lat": r7(p[0]), "lon": r7(p[1])} if k else None for p, k in zip(w["p"], on)]})
         for i, r in self.rels.items():
-            if _touches(r["b"], box) and wanted("relation", r["tags"], rs) and any(any(shown(self.members.get((t, m)) or [], box)) for t, m, _ in r["members"]):
+            if wanted("relation", r["tags"], rs) and self._reaches(i, box):
                 out.append({"type": "relation", "id": i, "bounds": bounds(r["b"]), "tags": r["tags"]})
         return out
 

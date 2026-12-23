@@ -432,4 +432,4 @@ Terrain and Electricity Grid, on by default.
   site frames of the main ground plus 500 m, `ravenscraig` first; GIS packages with cleared layers only, each under its own licence; the false mounds fixed; relation buildings added; roads flush.
 - **Licences.** A download as a whole is no longer described as CC BY-NC-SA throughout: the data inside keeps its own licence (`DATA_LICENCES.md`).
 - **Left to Claude:** how to draw buildings with no roof in the survey or one much taller part. The table and reasons are in `docs/gis-quality.md`.
-- **Waiting:** the `ravenscraig` frame and the counts on the visibility maps need OpenStreetMap data that the public servers refused.
+- **OpenStreetMap data** for the `ravenscraig` frame and the visibility counts came from Geofabrik's Scotland extract of 22 Dec 2026 (approved by JC), because the public servers refused requests. `osm_extract.py` now answers those queries too.

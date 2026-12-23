@@ -95,4 +95,4 @@ Never "will be seen from", "impact" or "homes".
 ## As built, 23 Dec 2026
 
 - Results, checks and limits are in "Visibility maps" in [`gis-quality.md`](gis-quality.md). Only `larbert` and `auchtertool-cato` are done.
-- **Differs from the note:** open water is not left blank, and mapped buildings and public paths are not counted, because the OpenStreetMap servers refused the requests that day. The sheets say that open water is not marked.
+- Open water is left blank, and mapped buildings and public paths are counted, from OpenStreetMap data of 22 Dec 2026.

@@ -43,18 +43,28 @@
     "licence": "CC-BY-4.0",
     "notes": "Former Ravenscraig steelworks site. APRS reports that no Environmental Impact Assessment (EIA) is required.",
     "model_bbox": {
-      "min_lat": 55.7842,
-      "max_lat": 55.79858,
-      "min_lon": -4.00105,
-      "max_lon": -3.94992
+      "min_lat": 55.77761,
+      "max_lat": 55.79835,
+      "min_lon": -3.98909,
+      "max_lon": -3.93018
     },
-    "model_bbox_note": "3.2 × 1.6 km (east–west × north–south) centred on the APRS pin; a modelling extent, not a site boundary.",
+    "model_bbox_note": "3.6 × 2.2 km (east–west × north–south): the main ground of application 25/00838/PAN plus 500 m on every side; a modelling extent, not a site boundary.",
     "frame": {
-      "basis": "pin",
-      "buffer_m": null,
+      "basis": "red line",
+      "buffer_m": 500,
       "planning_ref": "25/00838/PAN",
-      "red_line_in_frame": 0.35,
-      "checked": "2026-12-23"
+      "red_line_in_frame": 1.0,
+      "checked": "2026-12-23",
+      "previous": {
+        "basis": "pin",
+        "until": "2026-12-23",
+        "model_bbox": {
+          "min_lat": 55.7842,
+          "max_lat": 55.79858,
+          "min_lon": -4.00105,
+          "max_lon": -3.94992
+        }
+      }
     },
     "massing": {
       "tier": "indicative",

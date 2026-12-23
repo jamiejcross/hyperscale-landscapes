@@ -392,21 +392,27 @@ Heights, trees and terrain from the 2025 national survey are left out until its 
 
 | | larbert, bare ground | larbert, with trees and buildings | auchtertool-cato, bare ground | auchtertool-cato, with trees and buildings |
 |---|---|---|---|---|
-| Stated height | 138.1 km² (43.2%) | 10.7 km² (4.8%) | 38.1 km² (13.2%) | 6.4 km² (3.0%) |
-| 25% lower | 126.6 km² | 7.5 km² | 25.9 km² | 5.6 km² |
-| 25% higher | 146.9 km² | 14.2 km² | 48.8 km² | 7.2 km² |
-| Eye at 2 m, not 1.6 m | 143.1 km² | 11.5 km² | 40.0 km² | 6.8 km² |
-| Assessed | 320.1 km² | 222.8 km² | 289.6 km² | 210.3 km² |
+| Stated height | 137.6 km² (43.4%) | 10.7 km² (4.8%) | 38.0 km² (13.4%) | 6.3 km² (3.1%) |
+| 25% lower | 126.1 km² | 7.5 km² | 25.8 km² | 5.5 km² |
+| 25% higher | 146.2 km² | 14.2 km² | 48.7 km² | 7.2 km² |
+| Eye at 2 m, not 1.6 m | 142.5 km² | 11.5 km² | 39.9 km² | 6.7 km² |
+| Assessed | 317.1 km² | 220.2 km² | 284.4 km² | 205.4 km² |
+| Mapped buildings at the stated height | 35,640 of 57,778 | 1,208 of 57,778 | 6,438 of 47,972 | 156 of 47,972 |
+| Public path at the stated height | 150.1 of 261.5 km | 3.2 of 100.7 km assessed | 20.1 of 271.5 km | 1.6 of 138.2 km assessed |
 
-- **Not assessed:** ground under trees or buildings, 97.2 km² at Larbert and 79.3 km² at Auchtertool. At Auchtertool 38.4 km² has no survey, mostly the Firth of Forth.
+- **Mapped buildings** are OpenStreetMap buildings of any kind, not homes. One counts where a proposed building could be seen from any point under it or within 10 m of it.
+- **Public path** means OpenStreetMap paths tagged for public access or as core paths, which is an incomplete record. With trees and buildings, 160.8 km at Larbert and 133.3 km at Auchtertool
+  could not be assessed, because the 5 m cell holds a tree or a building.
+- **Not assessed:** open water, and ground under trees or buildings (96.9 km² at Larbert, 79.0 km² at Auchtertool). At Auchtertool 37.0 km² has no survey, mostly the Firth of Forth.
 - **Checks:** flat ground, one ridge, curvature at 10 km, and a sample of cells against the eye-level sight-line code (over 98% the same). All eight listed viewpoints agree on
   whether anything could be seen: six yes, and two no (Kinnaird Primary School and Forth Valley Royal Hospital, both in Larbert).
-- **Limits:** a power line in the surface model is treated as solid, which can hide too much. Open water is not marked, so the area assessed includes it.
-- **Not done yet:** counts of mapped buildings and public paths. The code is written, but the public OpenStreetMap servers refused the requests on 23 Dec 2026.
+- **Limits:** a power line in the surface model is treated as solid, which can hide too much.
 - **Where:** two layers in the app under "Data centres", drawn only on the model; A3 sheets and GeoTIFFs in `output/ztv/`. The maps are not in the GIS packages, because they are worked out from the proposed outlines.
 
 ### Site frames
 
-- **`ravenscraig`:** the new frame (3.6 × 2.2 km, all of the red line) is worked out but not in place, for the same reason. It still has its old frame, with measured heights, woodland and separate trees.
+- **`ravenscraig`:** moved and widened to 3.6 × 2.2 km, the main ground plus 500 m. All of the red line is now in the model (35% before). Every layer was baked again, with map data of 22 Dec 2026.
+  The record keeps the old frame under `frame.previous`. Its rows in the tables above, in `site-layers.md` and in `detail-ring.md` describe the old frame. The night lights were cut from NASA files
+  already saved for neighbouring sites; they cover the drawn area and the 5 km search in full.
 - **The other eight:** "main ground plus 500 m" would make several models narrower than they are now, for example 1.3 × 1.3 km at `south-gyle`. For JC to choose: that exact rule, or keep today's
   width and extend a side only where the rule reaches farther. The second is recommended.

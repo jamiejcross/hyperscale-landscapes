@@ -77,3 +77,21 @@ def test_a_site_past_the_edge_is_refused(tmp_path, monkeypatch):
     monkeypatch.setattr(X, "data_dir", lambda: tmp_path)
     monkeypatch.setattr(X, "Extract", None)          # must not be reached
     assert X.fill(tmp_path / "a.osm.pbf", poly, ["near", "far"], tmp_path, log=lambda m: None) == ["near", "far"]
+
+
+def test_relation_buildings_and_the_visibility_maps_queries():
+    from hyperscale_landscapes.ztv import MAPPED
+    a, far = [(56.01, -3.01), (56.02, -3.02)], [(57.0, -3.0), (57.1, -3.0)]
+    x = extract(ways=[(1, {"building": "yes"}, a), (2, {"highway": "path", "foot": "yes"}, a), (3, {"highway": "path"}, a), (4, {"highway": "primary", "foot": "yes"}, a),
+                      (5, {"designation": "core_path"}, a), (6, {"natural": "water"}, a), (7, {"building": "yes"}, far), (8, {"highway": "track", "access": "private"}, a)],
+                rels=[(10, {"building": "yes"}, [("w", 90, "outer")]), (11, {"natural": "water"}, [("w", 90, "outer")]), (12, {"building": "yes"}, [("w", 91, "outer")])],
+                members={("w", 90): a, ("w", 91): far})
+    q = (X.data_dir() / "overpass" / X.RELATIONS).read_text().replace("{{bbox}}", "56.0,-3.1,56.1,-3.0")
+    got = x.ask(q)["elements"]
+    assert [e["id"] for e in got] == [10] and got[0]["members"][0]["geometry"][0] == {"lat": 56.01, "lon": -3.01}
+    ask = lambda k: x.ask("[out:json][timeout:180][bbox:56.0,-3.1,56.1,-3.0];" + MAPPED[k])["elements"]      # noqa: E731
+    assert [e["id"] for e in ask("buildings")] == [1] and ask("buildings")[0]["bounds"]["maxlat"] == 56.02
+    assert [e["id"] for e in ask("paths")] == [2, 5]
+    assert [(e["type"], e["id"]) for e in ask("water")] == [("way", 6), ("relation", 11)]
+    with pytest.raises(RuntimeError):
+        x.ask('[out:json][timeout:180][bbox:56.0,-3.1,56.1,-3.0];way["shop"];out;')
