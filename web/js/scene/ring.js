@@ -99,7 +99,7 @@ export function createRing({ detail, bbox, grid, relief, seed, landcover, modelM
     fake.getContext = () => ctx;
     return { ctx, fake };
   }
-  function paintTile(t, i, { P, C, drapeW, show, bgHex, brushwork, relief: shade, crowns, contours, recolour, soften }) {
+  function paintTile(t, i, { P, C, drapeW, show, bgHex, brushwork, relief: shade, crowns, contours, recolour, soften, under }) {
     const r = grow(t, GUTTER_M * mmPerM), w = r.x1 - r.x0, h = r.y1 - r.y0, K = drapeW / Wmm, scale = t.pxPerMm / K, wM = w / mmPerM, hM = h / mmPerM;
     const canvas = t.canvas; canvas.width = Math.round(w * t.pxPerMm); canvas.height = Math.round(h * t.pxPerMm);
     const { ctx: g, fake } = framed(canvas, w, h, K), v = tileVectors(V, r, 12 * mmPerM + 0.5), local = (x, y) => metres(r.x0 / mmPerM + x, r.y0 / mmPerM + y);
@@ -109,11 +109,12 @@ export function createRing({ detail, bbox, grid, relief, seed, landcover, modelM
     const water = show.water !== false ? seaCanvas(local, wM, hM, C ? C.water : P.water, 0.25) : null;
     if (C) {
       paintCarto(fake, { base, baseKind: 'landcover', landBase: P.landBase, relief: shade ? reliefCanvas(local, wM, hM, lineWork, hM / wM, { interval }).canvas : null, sea: water, vectors: v, Wmm: w, Hmm: h, mmPerM,
-        C: { ...C, drapePx: K * w }, ink: P.ink, trees: null, seed: S, show: { ...show, brushwork, relief: shade, crowns } });
+        underWater: under ? q => under.paint(q, r, K) : null, C: { ...C, drapePx: K * w }, ink: P.ink, trees: null, seed: S, show: { ...show, brushwork, relief: shade, crowns } });
     } else {
       g.imageSmoothingQuality = 'high'; g.drawImage(base, 0, 0, fake.width, fake.height);
       if (P.brushwork && brushwork) paintBrushwork(g, brushStrokes(fake.width, fake.height, S));
       if (contours) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.55; g.drawImage(reliefCanvas(local, wM, hM, lineWork, hM / wM, { shade: false, interval }).canvas, 0, 0, fake.width, fake.height); g.restore(); }
+      under?.paint(g, r, K);                  // a site layer that reaches past the model, as on the model's own drape
       if (show.water !== false) paintWater(g, { vectors: v, sea: water, Wmm: w, mmPerM, colour: P.water, riverM: show.riverM, streamM: show.streamM });
       if (show.buildings !== false || show.receptors !== false) for (const f of v.footprints) {          // in plan: the ring has no 3D buildings
         if (show[f.r ? 'receptors' : 'buildings'] === false) continue;
@@ -167,7 +168,7 @@ export function createRing({ detail, bbox, grid, relief, seed, landcover, modelM
   // Paint for a look. Nothing is repainted unless what it shows has changed;
   // the page is let through between tiles. The first painting is shown whole.
   function setLook(o, onDone = () => {}) {
-    const k = JSON.stringify([o.look, o.drapeW, !!o.C, o.show, o.bgHex, o.brushwork, o.relief, o.crowns, o.contours, o.soften || null]);
+    const k = JSON.stringify([o.look, o.drapeW, !!o.C, o.show, o.bgHex, o.brushwork, o.relief, o.crowns, o.contours, o.soften || null, o.under?.key || null]);
     border.material.color.set(o.P.ink);
     if (k === key) return ready;
     fresh = fresh || !plan || plan.sig !== `${o.drapeW}|${!o.C}`;

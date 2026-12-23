@@ -784,30 +784,30 @@
       "why_status": "draft, for JC review"
     },
     {
-      "id": "visibility-bare",
-      "section": "visibility",
-      "group": "dc",
-      "name": "Where the buildings could be seen from: bare ground",
-      "label": "MODELLED",
-      "kind": "drape",
-      "print": false,
-      "region": "GB-SCT",
-      "drape": "bare",
-      "why": "Places from which the proposed buildings could be seen, worked out from the shape of the land. Trees and buildings are not included, so it shows the widest area. It does not show how the buildings would look. Worked out to 10 km; only the part on the model is drawn. Screen only.",
-      "why_status": "reviewed by JC, 23 Dec 2026"
-    },
-    {
       "id": "visibility-screened",
       "section": "visibility",
       "group": "dc",
-      "name": "Where the buildings could be seen from: with trees and buildings",
+      "name": "Visibility",
       "label": "MODELLED",
       "kind": "drape",
       "print": false,
       "region": "GB-SCT",
       "drape": "screened",
-      "why": "The same, with trees and buildings as the laser survey found them. Trees are felled, planted and lose their leaves, so this is not a permanent screen. Places under trees or buildings are not assessed. Screen only.",
-      "why_status": "reviewed by JC, 23 Dec 2026"
+      "why": "Places from which the proposed buildings could be seen, worked out from the shape of the land, with trees and buildings as the laser survey found them. Trees are felled, planted and lose their leaves, so this is not a permanent screen. Places under trees or buildings are not assessed. It does not show how the buildings would look. Drawn on the model and on the Detail ring round it. Screen only.",
+      "why_status": "reviewed by JC, 23 Dec 2026; name and extent changed at JC's request the same day"
+    },
+    {
+      "id": "visibility-bare",
+      "section": "visibility",
+      "group": "dc",
+      "name": "Visibility: bare ground only",
+      "label": "MODELLED",
+      "kind": "drape",
+      "print": false,
+      "region": "GB-SCT",
+      "drape": "bare",
+      "why": "Places from which the proposed buildings could be seen, worked out from the shape of the land. Trees and buildings are not included, so it shows the widest area. It does not show how the buildings would look. Drawn on the model and on the Detail ring round it. Screen only.",
+      "why_status": "reviewed by JC, 23 Dec 2026; name and extent changed at JC's request the same day"
     },
     {
       "id": "historic-usgs",

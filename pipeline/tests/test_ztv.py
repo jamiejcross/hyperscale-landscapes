@@ -14,6 +14,8 @@ MID = N * RES / 2
 flat = lambda v=0.0: np.full((N, N), v, np.float32)
 xs = (np.arange(N) + 0.5) * RES
 
+HAVE = {"larbert", "auchtertool-cato", "south-gyle", "chapelcross", "greenock"}
+
 
 def dist():
     x, y = np.meshgrid(xs, ORG[1] - xs)
@@ -97,7 +99,7 @@ def test_counts_of_buildings_and_paths():
     assert out["public_path_km"] == pytest.approx(0.8, abs=0.05) and got["public_path_km"] == pytest.approx(0.4, abs=0.05)
 
 
-@pytest.mark.parametrize("site", ["larbert", "auchtertool-cato"])
+@pytest.mark.parametrize("site", sorted(HAVE))
 def test_screen_layer_in_the_bundle(site):
     import gzip
     import json
@@ -106,14 +108,37 @@ def test_screen_layer_in_the_bundle(site):
     v = json.loads(gzip.decompress(raw))["visibility"]
     share = {k: {c["c"]: c["share"] for c in d["classes"]} for k, d in v["drapes"].items()}
     assert set(share) == {"bare", "screened"} and 9 not in share["bare"] and share["screened"][9] > 0
-    seen = {k: sum(x for c, x in d.items() if c != 9) for k, d in share.items()}
+    seen = {k: sum(x for c, x in d.items() if c not in (Z.NONE_SEEN, 9)) for k, d in share.items()}
     assert 0 < seen["screened"] < seen["bare"] <= 1
     for d in v["drapes"].values():
         assert {c["c"] for c in d["classes"]} <= {c["c"] for c in d["legend"]}
+        x0, y0, x1, y1 = d["raster"]["app"]
+        assert min(-x0, -y0) >= 2700 and (Z.data_dir() / "sites" / d["raster"]["file"]).stat().st_size == d["raster"]["bytes"] < 1_000_000
 
 
-def test_no_other_site_has_a_visibility_map():
+def test_picture_lies_where_the_map_does():
+    """A cell of the National Grid map comes back at its own place in the model's frame."""
+    from PIL import Image
+    ring = Z.ring_box({"bbox": {"min_lat": 56.0, "max_lat": 56.01, "min_lon": -3.8, "max_lon": -3.78}, "detail": {"elevation": {"x0_m": -500, "y_top_m": 1600, "w": 200, "h": 210, "dx_m": 10, "dy_m": 10}}})
+    e, n = (float(v) for v in ring["to_bng"](302.5, 807.5))
+    org = (math.floor(e / 5) * 5 - 2000.0, math.floor(n / 5) * 5 + 2005.0)
+    v = np.zeros((900, 900), np.uint8)
+    v[401 - 1:401 + 1, 400 - 1:400 + 2] = 1
+    v[:, :100] = 255
+    lay = {(k, "stated"): v for k in ("bare", "screened")}
+    r = {"site": "t", "origin": org, "ground": v, "layers": lay, "targets": [{"kind": "building"}]}
+    import tempfile
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as d:
+        Z.section(r, {"bbox": {"min_lat": 56.0, "max_lat": 56.01, "min_lon": -3.8, "max_lon": -3.78}, "detail": {"elevation": {"x0_m": -500, "y_top_m": 1600, "w": 200, "h": 210, "dx_m": 10, "dy_m": 10}}}, {}, "2020", Path(d))
+        k = np.array(Image.open(Path(d) / "t.visibility.bare.png"))
+    rows, cols = np.nonzero(k == 1)
+    assert abs(cols.mean() * 5 + 2.5 - 500 - 302.5) < 8 and abs(1600 - (rows.mean() * 5 + 2.5) - 807.5) < 8
+
+
+def test_every_scottish_site_with_an_outline_and_a_height_has_the_layer_and_no_other():
     import gzip
     import json
     have = {p.name.split(".")[0] for p in (Z.data_dir() / "sites").glob("*.bundle.json.gz") if "visibility" in json.loads(gzip.decompress(p.read_bytes()))}
-    assert have == {"larbert", "auchtertool-cato"}
+    could = {p.stem for p in (Z.data_dir() / "sites").glob("*.geojson") if "properties" in (d := json.loads(p.read_text())) and d["properties"].get("region", "GB-SCT") == "GB-SCT" and Z.targets(d)}
+    assert have == could == HAVE

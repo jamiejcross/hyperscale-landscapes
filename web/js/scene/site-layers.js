@@ -18,7 +18,7 @@ export function createSiteLayers({ rows, grid, heights, terrain, ink = '#221d18'
   const shown = new Set(), byId = Object.fromEntries(rows.map(r => [r.id, r])), opacity = {};
   const outlines = {}, drapes = {}, pictures = {}, cells = {};
   for (const row of rows) {
-    if (row.data?.image) { drapes[row.id] = []; pictures[row.id] = { rec: row.data.image, img: null }; opacity[row.id] = row.opacity ?? SITE_STYLE.drapeOpacity; } else if (row.data?.grid) {      // measured cells, drawn as the squares they are
+    if (row.data?.raster) { drapes[row.id] = []; pictures[row.id] = { rec: row.data.raster, img: null, crisp: true }; opacity[row.id] = row.opacity ?? SITE_STYLE.drapeOpacity; } else if (row.data?.image) { drapes[row.id] = []; pictures[row.id] = { rec: row.data.image, img: null }; opacity[row.id] = row.opacity ?? SITE_STYLE.drapeOpacity; } else if (row.data?.grid) {      // measured cells, drawn as the squares they are
       drapes[row.id] = []; cells[row.id] = { data: row.data, colour: Object.fromEntries(row.classes.map(c => [c.c, c.colour])) }; opacity[row.id] = SITE_STYLE.drapeOpacity;
     } else if (row.kind === 'drape') {
       const colour = Object.fromEntries((row.classes || row.data.legend).map(c => [c.c, c.colour]));
@@ -58,7 +58,7 @@ export function createSiteLayers({ rows, grid, heights, terrain, ink = '#221d18'
       const { X, Y } = frame(g, size);
       g.save(); g.globalAlpha = opacity[id];
       const p = pictures[id];
-      if (p?.img) { const [x0, y0, x1, y1] = p.rec.app.map(v => v * mmPerM); g.drawImage(p.img, X(x0), Y(y1), X(x1) - X(x0), Y(y0) - Y(y1)); }
+      if (p?.img) { const [x0, y0, x1, y1] = p.rec.app.map(v => v * mmPerM); g.imageSmoothingEnabled = !p.crisp; g.drawImage(p.img, X(x0), Y(y1), X(x1) - X(x0), Y(y0) - Y(y1)); g.imageSmoothingEnabled = true; }
       if (cells[id]) for (const k of cellsOf(cells[id].data)) {     // whole pixels, so neighbours neither overlap nor part
         const x0 = Math.round(X(k.x * mmPerM)), x1 = Math.round(X((k.x + k.w) * mmPerM)), y0 = Math.round(Y(k.y * mmPerM)), y1 = Math.round(Y((k.y - k.h) * mmPerM));
         g.fillStyle = cells[id].colour[k.c]; g.fillRect(x0, y0, x1 - x0, y1 - y0);
@@ -67,6 +67,15 @@ export function createSiteLayers({ rows, grid, heights, terrain, ink = '#221d18'
       g.restore();
     }
   }
+  // The pictures that reach past the model (visibility), on one tile of the detail ring: r, the tile in model mm; K, px per mm.
+  function paintRing(g, r, K) {
+    for (const id of shown) {
+      const p = pictures[id]; if (!p?.crisp || !p.img) continue;
+      const [x0, y0, x1, y1] = p.rec.app.map(v => v * mmPerM);
+      g.save(); g.globalAlpha = opacity[id]; g.imageSmoothingEnabled = false; g.drawImage(p.img, (x0 - r.x0) * K, (r.y1 - y1) * K, (x1 - x0) * K, (y1 - y0) * K); g.restore();
+    }
+  }
+  const ringKey = () => { const on = [...shown].filter(id => pictures[id]?.crisp && pictures[id].img).map(id => [id, opacity[id]]); return on.length ? on : null; };
   // The hatch inside a part: lines, a grid or dots across its box, clipped to it.
   function hatch(g, part, t, X, Y, px) {
     if (!t.hatch || t.hatch === 'none') return;
@@ -117,7 +126,7 @@ export function createSiteLayers({ rows, grid, heights, terrain, ink = '#221d18'
     labels.filter(i => shown.has(items[i].row)); pins?.setLayer(id, on);
   }
   function clearDrape() { for (const id of Object.keys(drapes)) shown.delete(id); }
-  return { group, paintUnder, paintOver, setRow, clearDrape, layout: labels.layout,
+  return { group, paintRing, ringKey, paintUnder, paintOver, setRow, clearDrape, layout: labels.layout,
     isDrape: id => !!drapes[id], get drapeOn() { return Object.keys(drapes).some(id => shown.has(id)); },
     setOpacity(id, v) { if (id in opacity) opacity[id] = Math.min(1, Math.max(0.1, +v)); }, opacity,
     shown: () => new Set(shown), key: () => [...shown].sort().map(id => [id, opacity[id], !!pictures[id]?.img, cells[id] ? yearOf(cells[id].data) : null]),

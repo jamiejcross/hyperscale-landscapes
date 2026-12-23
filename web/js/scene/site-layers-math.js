@@ -136,7 +136,7 @@ export function rowCaption(row) {
   const said = s.statement ? ` ${s.statement}` : '';
   if (row.data?.image) return `${head}: ${row.data.note}`;
   if (row.data?.grid) { const L = s.lights, u = row.data.unit; return `${head}: the map shows ${yearOf(row.data)}. At the site, ${L.last.value} ${u} in ${L.last.year} (${L.first.value} in ${L.first.year}). ${L.brightest.value < row.data.breaks[0] ? `No square within ${km(L.brightest.within_m)} reaches ${row.data.breaks[0]}` : `Brightest within ${km(L.brightest.within_m)}, ${L.brightest.value} ${where(L.brightest)}`}. ${row.data.note}`; }
-  if (row.kind === 'drape') return `${head}: ${row.data.classes.length ? `${row.data.classes.map(c => `${(row.classes || row.data.legend).find(x => x.c === c.c).name.split(':')[0]}, ${(c.share * 100).toFixed(c.share < 0.01 ? 1 : 0)}% of the model`).join('; ')}` : 'none on this model'}.${row.data.note ? ` ${row.data.note}` : ''}${said}${withinText(s.population)}`;
+  if (row.kind === 'drape') return `${head}: ${row.data.classes.length ? `${row.data.classes.map(c => `${(row.classes || row.data.legend).find(x => x.c === c.c).name.split(':')[0]}, ${(c.share * 100).toFixed(c.share < 0.01 ? 1 : 0)}% of the model${c.share_ring == null ? '' : ` (${(c.share_ring * 100).toFixed(c.share_ring < 0.01 ? 1 : 0)}% with its surroundings)`}`).join('; ')}` : 'none on this model'}.${row.data.note ? ` ${row.data.note}` : ''}${said}${withinText(s.population)}`;
   const on = [...new Set([...row.areas.filter(a => a.clip?.length), ...row.points.filter(p => p.in_bbox)].map(a => a.name))];
   const many = on.length > 6;
   const near = row.types.filter(t => !(s.counts?.[t.id]?.on_model)).map(t => { const n = s.nearest[t.id]; return n ? `${t.short} ${where(n)}` : null; }).filter(Boolean);

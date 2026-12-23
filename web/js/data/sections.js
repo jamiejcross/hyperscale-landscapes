@@ -27,7 +27,7 @@ import { siteSections as sitesOf } from '../scene/site-layers-math.js';
 // The same sections with each drape's picture file put inside, for the offline viewer.
 export async function embedImages(sections, load) {
   const out = structuredClone(sections);
-  for (const s of Object.values(out || {})) for (const d of Object.values(s.drapes || {})) if (d?.image) d.image.data = await load(`data/sites/${d.image.file}`);
+  for (const s of Object.values(out || {})) for (const d of Object.values(s.drapes || {})) for (const p of [d?.image, d?.raster]) if (p?.file) p.data = await load(`data/sites/${p.file}`);
   return out;
 }
 export const fetchDataURL = async url => {

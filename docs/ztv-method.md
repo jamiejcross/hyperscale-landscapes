@@ -94,5 +94,5 @@ Never "will be seen from", "impact" or "homes".
 
 ## As built, 23 Dec 2026
 
-- Results, checks and limits are in "Visibility maps" in [`gis-quality.md`](gis-quality.md). Only `larbert` and `auchtertool-cato` are done.
+- Results, checks and limits are in "Visibility maps" in [`gis-quality.md`](gis-quality.md). Done at the five Scottish sites with building outlines and heights on record: `larbert`, `auchtertool-cato`, `greenock`, `chapelcross` and `south-gyle`. The in-app layer covers the model and its detail ring. No outline or height is assumed at the other 22 Scottish sites, and New York is not done.
 - Open water is left blank, and mapped buildings and public paths are counted, from OpenStreetMap data of 22 Dec 2026.

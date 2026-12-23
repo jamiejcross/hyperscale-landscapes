@@ -147,7 +147,7 @@ def us_records(bundle: dict) -> dict | None:
             **({"environment": env} if _on(env) else {})}
 
 
-SITE_SECTIONS = ("nature", "heritage", "community", "grid", "connectivity", "night_lights", "historic_maps")
+SITE_SECTIONS = ("nature", "heritage", "community", "grid", "connectivity", "night_lights", "historic_maps", "visibility")
 
 
 def site_sections(bundle: dict) -> dict | None:
@@ -162,6 +162,8 @@ def embed_images(sections: dict) -> dict:
         for d in (s.get("drapes") or {}).values():
             if isinstance(d, dict) and d.get("image"):
                 d["image"]["data"] = "data:image/jpeg;base64," + base64.b64encode((data_dir() / "sites" / d["image"]["file"]).read_bytes()).decode()
+            if isinstance(d, dict) and d.get("raster"):
+                d["raster"]["data"] = "data:image/png;base64," + base64.b64encode((data_dir() / "sites" / d["raster"]["file"]).read_bytes()).decode()
     return out
 
 

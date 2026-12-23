@@ -728,7 +728,7 @@ export function createScene(container) {
     for (const k of ['water', 'roads', 'rail', 'residues', 'buildings', 'receptors', 'generation', 'storage', 'substations', 'transmission']) show[k] = shown[k] !== false;
     show.power = show.transmission;
     ring.setLook({ look: view.look, P, C, show, drapeW: drapeWidth(), bgHex: horizonColour(), anisotropy: renderer.capabilities.getMaxAnisotropy(),
-      brushwork: view.brushwork, relief: view.relief, crowns: view.crowns && propShown.trees !== false, contours: view.contours, soften: ringSoft,
+      brushwork: view.brushwork, relief: view.relief, crowns: view.crowns && propShown.trees !== false, contours: view.contours, under, soften: ringSoft || (under ? { desat: 0, blend: 0 } : null),
       recolour: c => recolourCopy(c, paletteMap(P)) }, () => refreshApron());
   }
   // The model's land colours for the apron to run on from: the look's drape
@@ -743,6 +743,8 @@ export function createScene(container) {
     attribution: apron.attribution, osmAttribution: apron.osmAttribution, offset_m: apron.offset_m, names: apron.names } : null;
   // ---- Carto looks (Anthropogenic) ----
   // Active only with the painted vectors (the web app and its offline viewer)
+    // Visibility reaches past the model: drawn on the ring too, which then keeps its full colours, so that one legend serves both.
+    const siteKey = sites?.ringKey(), under = siteKey ? { key: siteKey, paint: (g, r, K) => sites?.paintRing(g, r, K) } : null;
   // and with print colours off; otherwise the look falls back to its palette
   // on the ordinary meshes.
   const cartoActive = () => !!lookDef(view.look).carto && !view.print && !!vectors && !!meshes.terrain;
@@ -1059,7 +1061,7 @@ export function createScene(container) {
     drapeRaw = canvas; drapeKind = kind;
     delete cartoCache.base; drapeVersion++;
   }
-  function repaintDrapes() { for (const look of Object.keys(drapes)) paintDrape(look); if (cartoActive()) paintCartoDrape(); }
+  function repaintDrapes() { for (const look of Object.keys(drapes)) paintDrape(look); if (cartoActive()) paintCartoDrape(); if (ringShown()) refreshRing(); }
   // kind: 'landcover' for the land-cover map, else anything (see setModel).
   function setDrape(canvas, kind = null) {
     setDrapeTextures(canvas, kind);

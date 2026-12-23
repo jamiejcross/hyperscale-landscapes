@@ -56,6 +56,14 @@ test('the historic map row names its sheets, and its picture is packed for the o
   assert.deepEqual(asked, ['data/sites/tonawanda-coke.historic.usgs.jpg']); assert.equal(out.historic_maps.drapes.usgs.image.data, 'data:x');
   assert.equal(b.historic_maps.drapes.usgs.image.data, undefined);
 });
+test('Visibility is one row with both maps, over the model and the detail ring, with its pictures packed for the offline viewer', async () => {
+  const b = bundle('larbert'), rows = rowsOf('larbert').filter(r => r.section === 'visibility'), row = rows[0], R = row.data.raster;
+  assert.deepEqual(rows.map(r => [r.id, r.name]), [['visibility-screened', 'Visibility'], ['visibility-bare', 'Visibility: bare ground only']]);
+  assert.ok(R.app[0] < -2900 && R.app[1] < -2900 && R.app[2] > 2900 && R.app[3] > 2900);
+  assert.match(siteCaption(rows, new Set([row.id])), /% of the model \(\d+(\.\d)?% with its surroundings\)/); assert.ok(siteLegend(row).some(k => /not assessed/.test(k.text)));
+  const asked = []; await embedImages(siteSections(b), async u => { asked.push(u); return 'data:x'; });
+  assert.deepEqual(asked.sort(), ['data/sites/larbert.visibility.bare.png', 'data/sites/larbert.visibility.screened.png']);
+});
 test('night lights: square cells, one set of values a year, classes and shares for the year shown', () => {
   const note = 'light spreads', d = { unit: 'nW', breaks: [0.5, 1, 2], note, grid: { w: 2, h: 2, x0_m: -50, y_top_m: 100, dx_m: 100, dy_m: 50, years: [2012, 2025], scale: 0.1, values: [[0, 7, null, 30], [7, 7, 7, 7]] } };
   assert.deepEqual([classOf(0, d.breaks), classOf(0.5, d.breaks), classOf(9, d.breaks)], [0, 1, 3]);

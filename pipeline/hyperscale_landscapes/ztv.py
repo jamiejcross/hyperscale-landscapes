@@ -1,7 +1,8 @@
 """Zone of theoretical visibility: from where could the proposed buildings be
 seen, given the shape of the land? (docs/ztv-method.md, approved by JC 23 Dec 2026)
 
-    python -m hyperscale_landscapes.ztv larbert auchtertool-cato [--out DIR]
+    python -m hyperscale_landscapes.ztv larbert auchtertool-cato [--out DIR]     # 10 km: map sheets, GeoTIFFs and the layer
+    python -m hyperscale_landscapes.ztv --ring greenock                          # only the layer, over the model and its detail ring
 
 Two maps, always apart: over BARE ground, and SCREENED by the trees and
 buildings of the LiDAR surface model. MODELLED. The proposal's outlines and
@@ -45,7 +46,7 @@ def targets(site: dict) -> list[dict]:
     for b in (site["properties"].get("massing") or {}).get("buildings") or []:
         if b.get("height_m") and b.get("geometry"):
             g = shapely.transform(shapely.geometry.shape(b["geometry"]), lambda c: np.column_stack(fwd(c[:, 0], c[:, 1])))
-            out.append({"name": b["name"], "height_m": float(b["height_m"]), "evidence": b.get("evidence"), "geom": g if g.is_valid else g.buffer(0)})
+            out.append({"name": b["name"], "height_m": float(b["height_m"]), "evidence": b.get("evidence"), "kind": b.get("kind"), "height_basis": b.get("height_basis"), "geom": g if g.is_valid else g.buffer(0)})
     return out
 
 
@@ -145,7 +146,7 @@ def sweep(surface: np.ndarray, eye: np.ndarray, origin, points: np.ndarray, reac
 
 
 def _building(job):
-    path, geom, polys, tops, box = job
+    path, geom, polys, tops, box, reach = job
     with np.load(path) as z:
         G, H = z["G"], z["H"]
     e0, n1 = box
@@ -159,29 +160,49 @@ def _building(job):
     for kind, surf, stand in (("bare", G, G), ("screened", solid, np.where(covered | ~np.isfinite(H), np.nan, G))):
         for name, (top, eye) in tops.items():
             pts = np.column_stack([roof_points(geom), np.full(len(roof_points(geom)), top)])
-            out[kind, name] = np.packbits(sweep(surf, stand + eye, box, pts))
+            out[kind, name] = np.packbits(sweep(surf, stand + eye, box, pts, reach))
     return out
 
 
-def compute(site_id: str, cache_dir: Path = DEFAULT_CACHE, workers: int = 6) -> dict:
+def ring_box(bundle: dict) -> dict:
+    """The model and its detail ring: ``app`` (x0, y0, x1, y1) in metres from the model's south-west
+    corner, and to_bng, from those metres to the National Grid."""
+    from pyproj import Transformer
+    bb, E = bundle["bbox"], bundle["detail"].get("elevation_far") or bundle["detail"]["elevation"]
+    mlat = 111_320.0
+    mlon = mlat * math.cos(math.radians((bb["min_lat"] + bb["max_lat"]) / 2))
+    fwd = Transformer.from_crs(4326, 27700, always_xy=True).transform
+    return {"app": (E["x0_m"], E["y_top_m"] - E["h"] * E["dy_m"], E["x0_m"] + E["w"] * E["dx_m"], E["y_top_m"]),
+            "model": ((bb["max_lon"] - bb["min_lon"]) * mlon, (bb["max_lat"] - bb["min_lat"]) * mlat),
+            "to_bng": lambda x, y: fwd(bb["min_lon"] + np.asarray(x) / mlon, bb["min_lat"] + np.asarray(y) / mlat)}
+
+
+def compute(site_id: str, cache_dir: Path = DEFAULT_CACHE, workers: int = 6, ring: dict | None = None) -> dict:
+    """Both maps, to 10 km with the height tests; with ``ring`` (ring_box), at the stated height over that box only."""
     site = json.loads((data_dir() / "sites" / f"{site_id}.geojson").read_text())
     T = targets(site)
     if not T:
         raise SystemExit(f"{site_id}: no proposed building with an outline and a height on record")
     b = np.array([t["geom"].bounds for t in T])
+    reach, tests = REACH_M, TESTS
     box = (*(b[:, :2].min(0) - REACH_M), *(b[:, 2:].max(0) + REACH_M))
+    if ring:                      # everything between a building and a place in the box is in the box too
+        x0, y0, x1, y1 = ring["app"]
+        X, Y = ring["to_bng"]([x0, x1, x0, x1], [y0, y0, y1, y1])
+        box = (X.min(), Y.min(), X.max(), Y.max())
+        reach, tests = float(max(np.hypot(np.abs(b[:, [0, 2]][:, :, None] - X).max(), np.abs(b[:, [1, 3]][:, :, None] - Y).max()), RES_M)), {"stated": TESTS["stated"]}
     G, H, org = surfaces(box, cache_dir)
     e0, n1 = org
     from rasterio.features import geometry_mask
     from rasterio.transform import from_origin
     tr = from_origin(e0, n1, RES_M, RES_M)
     jobs = []
-    f = next((Path(cache_dir) / "ztv").glob(f"v1_{e0}_*_{n1}.npz"))
+    f = Path(cache_dir) / "ztv" / f"v1_{e0}_{n1 - 5 * G.shape[0]}_{e0 + 5 * G.shape[1]}_{n1}.npz"
     for t in T:
         under = G[~geometry_mask([t["geom"]], G.shape, tr)]
         t["base"] = float(np.nanmedian(under))
         t["ground_range"] = [round(float(np.nanmin(under)), 1), round(float(np.nanmax(under)), 1)]
-        jobs.append((f, t["geom"], [u["geom"] for u in T], {k: (t["base"] + t["height_m"] * v, eye) for k, (v, eye) in TESTS.items()}, org))
+        jobs.append((f, t["geom"], [u["geom"] for u in T], {k: (t["base"] + t["height_m"] * v, eye) for k, (v, eye) in tests.items()}, org, reach))
     with ProcessPoolExecutor(min(workers, len(jobs))) as ex:
         res = list(ex.map(_building, jobs))
     count = {k: sum(np.unpackbits(r[k])[:G.size].reshape(G.shape).astype(np.uint8) for r in res) for k in res[0]}
@@ -190,7 +211,7 @@ def compute(site_id: str, cache_dir: Path = DEFAULT_CACHE, workers: int = 6) -> 
     near = np.zeros(G.shape, bool)
     for t in T:
         c = t["geom"].centroid
-        near |= np.hypot(xx - c.x, yy - c.y) <= REACH_M
+        near |= np.hypot(xx - c.x, yy - c.y) <= reach
     own = ~geometry_mask([shapely.unary_union([t["geom"] for t in T])], G.shape, tr)
     covered = np.isfinite(H) & (H - G > COVER_M)
     # 0..n: buildings that could be seen; 254: under trees or a building, not assessed; 255: outside, or no survey
@@ -317,15 +338,16 @@ WORDING = {"bare": "Places from which the proposed buildings could be seen, work
            "screened": "Places from which the proposed buildings could be seen, worked out from the shape of the land, with trees and buildings as surveyed in {years}. Trees are felled, planted and lose their leaves, so this is not a permanent screen. MODELLED."}
 RAMP = ["#fdbe85", "#f16913", "#8c2d04"]
 UNSEEN, NOT_ASSESSED, NO_SURVEY = "#f4f4f4", "#b9c4b4", "#ffffff"
+NONE_SEEN = 8                 # the class drawn pale in the browser, so that the land's own colours are not read as the map's
 
 
-def bands(n: int) -> list[tuple[int, int, str, str]]:
+def bands(n: int, noun: str = "building") -> list[tuple[int, int, str, str]]:
     """(from, to, colour, wording) for up to three groups of the number of buildings."""
     cuts = [(k, k) for k in range(1, n + 1)] if n <= 3 else [(1, n // 2), (n // 2 + 1, n - 1), (n, n)]
     cols = RAMP[-len(cuts):] if len(cuts) < 3 else RAMP
     if len(cuts) == 2:
         cols = [RAMP[0], RAMP[2]]
-    say = lambda a, b: "Both buildings" if a == n == 2 else f"All {n} buildings" if a == n and n > 1 else "The building" if n == 1 else f"{a} of {n} buildings" if a == b else f"{a} to {b} of {n} buildings"
+    say = lambda a, b: f"Both {noun}s" if a == n == 2 else f"All {n} {noun}s" if a == n and n > 1 else f"The {noun}" if n == 1 else f"{a} of {n} {noun}s" if a == b else f"{a} to {b} of {n} {noun}s"
     return [(a, b, c, f"{say(a, b)} could be seen") for (a, b), c in zip(cuts, cols)]
 
 
@@ -335,38 +357,55 @@ def years_of(site_id: str) -> str:
     return str(b["elevation"]["lidar_dsm"]["survey_years"]).replace("–", " to ").replace("-", " to ")
 
 
-def section(r: dict, bundle: dict, summary: dict, years: str) -> dict:
-    """The bundle's ``visibility`` section: both maps over the model area, as class drapes."""
-    import shapely
-    from pyproj import Transformer
-    from rasterio.features import shapes
-    from rasterio.transform import from_origin
-    bb = bundle["bbox"]
-    inv = Transformer.from_crs(27700, 4326, always_xy=True).transform
-    mlat = 111_320.0
-    mlon = mlat * math.cos(math.radians((bb["min_lat"] + bb["max_lat"]) / 2))
-    W, H = (bb["max_lon"] - bb["min_lon"]) * mlon, (bb["max_lat"] - bb["min_lat"]) * mlat
-    fwd = Transformer.from_crs(4326, 27700, always_xy=True).transform
-    X, Y = fwd(np.array([bb["min_lon"], bb["max_lon"]] * 2), np.array([bb["min_lat"]] * 2 + [bb["max_lat"]] * 2))
+def noun_of(targets: list[dict]) -> str:
+    return "developable area" if any(t.get("kind") == "developable area" for t in targets) else "building"
+
+
+def raster(v: np.ndarray, app, colours: dict[int, str], path: Path) -> dict:
+    """A class picture for the browser: a palette PNG of 5 m cells, 0 clear, in its own file beside the bundle."""
+    from PIL import Image
+    im = Image.fromarray(v, "P")
+    pal = [0] * 768
+    for c, h in colours.items():
+        pal[3 * c:3 * c + 3] = [int(h[k:k + 2], 16) for k in (1, 3, 5)]
+    im.putpalette(pal[:3 * (max(colours) + 1)])
+    im.save(path, "PNG", optimize=True, transparency=0, bits=4)
+    return {"file": path.name, "bytes": path.stat().st_size, "app": [round(float(x), 1) for x in app], "cell_m": RES_M}
+
+
+def section(r: dict, bundle: dict, summary: dict, years: str, out: Path | None = None) -> dict:
+    """The bundle's ``visibility`` section: both maps over the model and its detail ring (JC, 23 Dec 2026), as pictures of 5 m cells:
+    <site>.visibility.bare.png and .screened.png in ``out`` (data/sites)."""
+    out = out or data_dir() / "sites"
+    ring = ring_box(bundle)
+    x0, y0, x1, y1 = ring["app"]
+    w, h = round((x1 - x0) / RES_M), round((y1 - y0) / RES_M)
+    dx, dy = (x1 - x0) / w, (y1 - y0) / h
+    xs, ys = x0 + (np.arange(w) + 0.5) * dx, y1 - (np.arange(h) + 0.5) * dy
+    E, N = ring["to_bng"](*np.meshgrid(xs, ys))
     e0, n1 = r["origin"]
-    c0, c1, r0, r1 = int((X.min() - e0) / RES_M) - 1, int((X.max() - e0) / RES_M) + 2, int((n1 - Y.max()) / RES_M) - 1, int((n1 - Y.min()) / RES_M) + 2
-    n = len(r["targets"])
-    app = lambda c: np.column_stack([(lambda lo, la: ((lo - bb["min_lon"]) * mlon, (la - bb["min_lat"]) * mlat))(*inv(c[:, 0], c[:, 1]))][0])
+    R, C = r["ground"].shape
+    row, col = np.floor((n1 - N) / RES_M).astype(int), np.floor((E - e0) / RES_M).astype(int)
+    inside = (row >= 0) & (col >= 0) & (row < R) & (col < C)
+    on_model = ((xs > 0) & (xs < ring["model"][0]))[None, :] & ((ys > 0) & (ys < ring["model"][1]))[:, None]
+    n, noun = len(r["targets"]), noun_of(r["targets"])
+    legend = [{"c": i, "colour": c, "name": t} for i, (_, _, c, t) in enumerate(bands(n, noun), 1)] + [{"c": NONE_SEEN, "colour": UNSEEN, "name": "None could be seen"}, {"c": 9, "colour": NOT_ASSESSED, "name": "Under trees or a building: not assessed"}]
+    basis = sorted({b for t in r["targets"] if (b := t.get("height_basis")) and "max" in b.lower()})
+    heights = " Heights are the maximum on record, not final designs." if basis else ""
+    shape = " The record gives the areas that could be built on, not buildings, so each is taken as filled to its maximum height." if noun != "building" else ""
     drapes = {}
     for kind in ("bare", "screened"):
-        v = r["layers"][kind, "stated"][r0:r1, c0:c1]
+        v = np.where(inside, r["layers"][kind, "stated"][np.clip(row, 0, R - 1), np.clip(col, 0, C - 1)], 255)
         k = np.zeros(v.shape, np.uint8)
-        for i, (a, b, _, _) in enumerate(bands(n), 1):
+        for i, (a, b, _, _) in enumerate(bands(n, noun), 1):
             k[(v >= a) & (v <= b)] = i
-        k[v == 254] = 9
-        by = {}
-        for g, c in shapes(k, mask=k > 0, transform=from_origin(e0 + c0 * RES_M, n1 - r0 * RES_M, RES_M, RES_M)):
-            p = shapely.intersection(shapely.transform(shapely.geometry.shape(g), app), shapely.box(0, 0, W, H))
-            by.setdefault(int(c), []).extend(q for q in getattr(p, "geoms", [p]) if q.geom_type == "Polygon" and q.area > 1)
-        ring = lambda q: [round(float(x)) for xy in q.coords for x in xy]     # whole metres: the cells are 5 m
-        drapes[kind] = {"classes": [{"c": c, "share": round(sum(q.area for q in by[c]) / (W * H), 4), "clip": [[ring(q.exterior), *map(ring, q.interiors)] for q in by[c]]} for c in sorted(by)],
-                        "legend": [{"c": i, "colour": c, "name": t} for i, (_, _, c, t) in enumerate(bands(n), 1)] + [{"c": 9, "colour": NOT_ASSESSED, "name": "Under trees or a building: not assessed"}],
-                        "note": WORDING[kind].format(years=years).removesuffix(" MODELLED.") + f" Worked out to 10 km; only the part on the model is drawn. Eye {EYE_M} m above the ground. Buildings stand on the ground as surveyed, as no finished floor level is on record."}
+        k[v == 0], k[v == 254] = NONE_SEEN, 9
+        share = lambda where: {int(c): round(float((k[where] == c).mean()), 4) for c in np.unique(k) if c}
+        on, all_ = share(on_model), share(np.ones(k.shape, bool))
+        drapes[kind] = {"classes": [{"c": c, "share": on.get(c, 0), "share_ring": all_[c]} for c in sorted(all_)], "legend": legend,
+                        "raster": raster(k, ring["app"], {x["c"]: x["colour"] for x in legend}, out / f"{r['site']}.visibility.{kind}.png"), "seen_from_share": round(float(((v > 0) & (v < 254)).sum() / max(1, (v < 254).sum())), 4),
+                        "note": WORDING[kind].format(years=years).removesuffix(" MODELLED.") + f" Eye {EYE_M} m above the ground. Buildings stand on the ground as surveyed, as no finished floor level is on record.{heights}{shape}"
+                        " Places left without colour are open water, inside the proposed outlines or not surveyed."}
     return {"fetched": time.strftime("%Y-%m-%d"), "measured_from": "the proposed buildings", "search_m": REACH_M, "nearest": {}, "counts": {}, "areas": [], "points": [], "edge": [],
             "drapes": drapes, "summary": summary, "caveat": "Shows where the buildings could be seen from, not how they would look or what effect they would have.", "tolerances_m": {"cell": RES_M},
             "sources": [{"publisher": "Scottish Government", "title": "Scottish Public Sector LiDAR, terrain and surface models", "licence": "Open Government Licence v3.0",
@@ -483,12 +522,8 @@ def sheet(path: Path, r: dict, kind: str, summary: dict, years: str, osm: dict |
     page.resize((page.width // 2, page.height // 2), Image.LANCZOS).save(path.with_suffix(".png"))
 
 
-def run(site_id: str, out: Path, cache_dir: Path = DEFAULT_CACHE, r: dict | None = None) -> dict:
-    import gzip
-    from .bake import _write
-    f = data_dir() / "sites" / f"{site_id}.bundle.json.gz"
-    bundle = json.loads(gzip.decompress(f.read_bytes()))
-    r = r or compute(site_id, cache_dir)
+def _wet(r: dict, cache_dir: Path) -> dict | None:
+    """Open water taken out of every map; the OpenStreetMap answer, or None if no server gave one."""
     e0, n1 = r["origin"]
     R, C = r["ground"].shape
     osm = mapped((e0, n1 - R * RES_M, e0 + C * RES_M, n1), cache_dir)
@@ -497,6 +532,34 @@ def run(site_id: str, out: Path, cache_dir: Path = DEFAULT_CACHE, r: dict | None
         for v in r["layers"].values():
             v[w] = 255
         r["near"] = r["near"] & ~w
+    return osm
+
+
+def _keep(site_id: str, r: dict, summary: dict, years: str) -> int:
+    """The section put in the site's bundle; the bundle's size."""
+    import gzip
+    from .bake import _write
+    f = data_dir() / "sites" / f"{site_id}.bundle.json.gz"
+    bundle = json.loads(gzip.decompress(f.read_bytes()))
+    bundle["visibility"] = section(r, bundle, summary, years)
+    return len(_write(f, bundle))
+
+
+def run_ring(site_id: str, cache_dir: Path = DEFAULT_CACHE) -> dict:
+    """Only the layer, over the model and its detail ring, at the stated height: no sheets or files."""
+    import gzip
+    bundle = json.loads(gzip.decompress((data_dir() / "sites" / f"{site_id}.bundle.json.gz").read_bytes()))
+    r = compute(site_id, cache_dir, ring=ring_box(bundle))
+    osm = _wet(r, cache_dir)
+    if not osm:
+        raise SystemExit(f"{site_id}: no OpenStreetMap server answered, so open water cannot be left out; try again later")
+    summary = {"extent": "the model and its detail ring", "area": stats(r), "osm_base": osm["base"]}
+    return {"site": site_id, "bundle_bytes": _keep(site_id, r, summary, years_of(site_id)), **summary}
+
+
+def run(site_id: str, out: Path, cache_dir: Path = DEFAULT_CACHE, r: dict | None = None) -> dict:
+    r = r or compute(site_id, cache_dir)
+    osm = _wet(r, cache_dir)
     years = years_of(site_id)
     summary = {"area": stats(r), **({"mapped": counts(r, osm)} if osm else {})}
     out.mkdir(parents=True, exist_ok=True)
@@ -507,9 +570,7 @@ def run(site_id: str, out: Path, cache_dir: Path = DEFAULT_CACHE, r: dict | None
     for kind in ("bare", "screened"):
         sheet(out / f"{site_id}_{kind}.pdf", r, kind, summary, years, osm)
     (out / f"{site_id}.json").write_text(json.dumps(summary, indent=1))
-    bundle["visibility"] = section(r, bundle, summary, years)
-    data = _write(f, bundle)
-    return {"site": site_id, "bundle_bytes": len(data), **summary}
+    return {"site": site_id, "bundle_bytes": _keep(site_id, r, summary, years), **summary}
 
 
 if __name__ == "__main__":
@@ -519,7 +580,7 @@ if __name__ == "__main__":
         i = args.index("--out")
         out = Path(args[i + 1])
         del args[i:i + 2]
-    if not args or args[0].startswith("-"):
+    if not args or args[0] in ("-h", "--help"):
         raise SystemExit(__doc__)
-    for sid in args:
-        print(json.dumps(run(sid, out)), flush=True)
+    for sid in [a for a in args if a != "--ring"]:
+        print(json.dumps(run_ring(sid) if "--ring" in args else run(sid, out)), flush=True)
