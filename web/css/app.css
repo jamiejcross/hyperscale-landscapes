@@ -143,6 +143,9 @@ label.file input { display: block; margin-top: .25rem; }
 .layers summary { cursor: pointer; }
 #surface, #bg { width: 100%; }
 .check { display: flex; gap: .45rem; align-items: center; }
+.accuracy details { border-top: 1px solid; padding: .3rem 0; }
+.accuracy dl { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr; gap: .15rem 1rem; margin: .4rem 0; font-size: .85rem; max-width: var(--measure); }
+.accuracy dt { font-weight: 700; } .accuracy dd { margin: 0; }
 .caption { font-size: .85rem; color: var(--grey); max-width: var(--measure); margin-top: 1rem; }
 .studio-wrap { margin-top: 2rem; border-top: 1px solid var(--rule); padding-top: .75rem; }
 .studio-wrap > summary { font-weight: 700; font-size: 1.25rem; letter-spacing: -0.01em; cursor: pointer; }

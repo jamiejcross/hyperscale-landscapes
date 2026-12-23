@@ -1,0 +1,769 @@
+{
+ "schema": "hyperscale-landscapes/quality@1",
+ "note": "What is known about the accuracy and age of each layer. null means the publisher does not state it, and is shown as \"not stated\". Accuracy figures come only from the document linked beside them. Checked 23 Dec 2026. Wording: draft, for JC review.",
+ "surveys": {
+  "phase-1": {
+   "captured": "2011-2012",
+   "source_resolution_m": 1,
+   "source": "https://spatialdata.gov.scot/geonetwork/srv/api/records/40017f89-2857-49cb-a913-e0784f250769"
+  },
+  "phase-2": {
+   "captured": "2012-2014",
+   "source_resolution_m": 1,
+   "source": "https://spatialdata.gov.scot/geonetwork/srv/api/records/2835f36d-35cf-4166-9bf0-09b3fc839f62"
+  },
+  "phase-3": {
+   "captured": "2015-2016",
+   "source_resolution_m": 0.5,
+   "source": "https://www.data.gov.uk/dataset/d73dd27d-e2cc-4c53-9498-7cba55b12a5f/lidar-for-scotland-phase-3-las",
+   "note": "two pilot flights were in 2019"
+  },
+  "phase-4": {
+   "captured": "2017-2019",
+   "source_resolution_m": 0.5,
+   "source": null
+  },
+  "phase-5": {
+   "captured": "2020-2021",
+   "source_resolution_m": 0.5,
+   "source": null
+  },
+  "phase-6": {
+   "captured": "2021-2022",
+   "source_resolution_m": 0.5,
+   "source": null
+  },
+  "national-lidar-programme": {
+   "captured": "2025",
+   "source_resolution_m": 0.5,
+   "source": null,
+   "to_verify": true
+  }
+ },
+ "layers": {
+  "terrain": {
+   "name": "Terrain",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "The browser's own elevation tiles, which combine several sources. The survey used in each place is not stated.",
+    "assumed_share": null
+   },
+   "variants": {
+    "scottish-lidar": {
+     "captured": null,
+     "source_resolution_m": null,
+     "source_scale": null,
+     "drawn_resolution_m": null,
+     "positional_accuracy_m": null,
+     "positional_accuracy_source": null,
+     "vertical_accuracy_m": null,
+     "vertical_accuracy_source": null,
+     "vertical_datum": "Newlyn (Ordnance Datum), stated for Phase 3; not stated for the others",
+     "vertical_datum_source": "https://www.data.gov.uk/dataset/d73dd27d-e2cc-4c53-9498-7cba55b12a5f/lidar-for-scotland-phase-3-las",
+     "completeness_note": "Bare ground. No accuracy figure is published with the data.",
+     "assumed_share": null
+    },
+    "usgs-3dep-s1m": {
+     "captured": null,
+     "source_resolution_m": 1,
+     "source_scale": null,
+     "drawn_resolution_m": null,
+     "positional_accuracy_m": null,
+     "positional_accuracy_source": null,
+     "vertical_accuracy_m": null,
+     "vertical_accuracy_source": null,
+     "vertical_datum": "NAVD88",
+     "vertical_datum_source": "https://doi.org/10.5066/P13LJKFS",
+     "completeness_note": "Bare ground, joined from several LiDAR surveys. The survey dates are not in the bundle.",
+     "assumed_share": null
+    },
+    "copernicus-30m": {
+     "captured": "Dec 2010 to Jan 2015",
+     "source_resolution_m": 30,
+     "source_scale": null,
+     "drawn_resolution_m": null,
+     "positional_accuracy_m": "under 6 (90% of points)",
+     "positional_accuracy_source": "https://dataspace.copernicus.eu/sites/default/files/media/files/2024-06/geo1988-copernicusdem-spe-002_producthandbook_i5.0.pdf",
+     "vertical_accuracy_m": "under 4 (90% of points)",
+     "vertical_accuracy_source": "https://dataspace.copernicus.eu/sites/default/files/media/files/2024-06/geo1988-copernicusdem-spe-002_producthandbook_i5.0.pdf",
+     "vertical_datum": "EGM2008",
+     "vertical_datum_source": "https://dataspace.copernicus.eu/sites/default/files/media/files/2024-06/geo1988-copernicusdem-spe-002_producthandbook_i5.0.pdf",
+     "completeness_note": "A surface from satellite radar: it partly follows treetops and roofs.",
+     "assumed_share": null
+    },
+    "srtm-30m": {
+     "captured": "Feb 2000",
+     "source_resolution_m": 30,
+     "source_scale": null,
+     "drawn_resolution_m": null,
+     "positional_accuracy_m": null,
+     "positional_accuracy_source": null,
+     "vertical_accuracy_m": null,
+     "vertical_accuracy_source": null,
+     "vertical_datum": "EGM96",
+     "vertical_datum_source": null,
+     "completeness_note": "A surface from satellite radar: it partly follows treetops and roofs.",
+     "assumed_share": null
+    }
+   }
+  },
+  "surroundings": {
+   "name": "Land beyond the model",
+   "record": {
+    "captured": "Dec 2010 to Jan 2015",
+    "source_resolution_m": 30,
+    "source_scale": null,
+    "drawn_resolution_m": 20,
+    "positional_accuracy_m": "under 6 (90% of points)",
+    "positional_accuracy_source": "https://dataspace.copernicus.eu/sites/default/files/media/files/2024-06/geo1988-copernicusdem-spe-002_producthandbook_i5.0.pdf",
+    "vertical_accuracy_m": "under 4 (90% of points)",
+    "vertical_accuracy_source": "https://dataspace.copernicus.eu/sites/default/files/media/files/2024-06/geo1988-copernicusdem-spe-002_producthandbook_i5.0.pdf",
+    "vertical_datum": "moved to match the site's survey",
+    "vertical_datum_source": null,
+    "completeness_note": "A surface from satellite radar, moved up or down to meet the site's own survey. Close to the model a finer ring uses the same source as the site, where there is one.",
+    "assumed_share": null
+   }
+  },
+  "water": {
+   "name": "Water",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Small burns and drains are often missing. The depth of the channel is assumed. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  },
+  "supply_catchments": {
+   "name": "Water supply catchments",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Drawn to 4 m on the model.",
+    "assumed_share": null
+   }
+  },
+  "surface_water": {
+   "name": "Surface-water flood extent",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": 4,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Modelled by SEPA for areas, not for single properties.",
+    "assumed_share": null
+   }
+  },
+  "buildings": {
+   "name": "Buildings",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Buildings not yet mapped are missing. Heights are measured from LiDAR where the site has them, then taken from OpenStreetMap, then assumed. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  },
+  "receptors": {
+   "name": "Schools, care and community",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Places not tagged as a school, care or community building are missing. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  },
+  "roads": {
+   "name": "Roads",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Drawn at a fixed width by class, not the road's own width. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  },
+  "rail": {
+   "name": "Railways",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Drawn at a fixed width. Disused lines are incomplete. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  },
+  "power": {
+   "name": "Power",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Lines of 110 kV and over; lower voltages are partly mapped. No height is recorded for the supports, so a standard height for the voltage is used. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  },
+  "residues": {
+   "name": "Industrial residues",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Bings (spoil heaps), quarries and landfill that volunteers have mapped. Others may exist. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  },
+  "landcover": {
+   "name": "Land cover",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Land with no recorded use is left blank. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   },
+   "variants": {
+    "US-NY": {
+     "captured": null,
+     "source_resolution_m": 30,
+     "source_scale": null,
+     "drawn_resolution_m": null,
+     "positional_accuracy_m": null,
+     "positional_accuracy_source": null,
+     "vertical_accuracy_m": null,
+     "vertical_accuracy_source": null,
+     "vertical_datum": null,
+     "vertical_datum_source": null,
+     "completeness_note": "National Land Cover Database, made from satellite images.",
+     "assumed_share": null
+    }
+   }
+  },
+  "planning": {
+   "name": "Planning allocations",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Drawn from the file supplied by the user.",
+    "assumed_share": null
+   }
+  },
+  "red_line": {
+   "name": "Application boundary",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Traced or copied from the published planning record. The site's own note gives how it was placed.",
+    "assumed_share": null
+   }
+  },
+  "trees": {
+   "name": "Trees",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Places and heights read from LiDAR where there is a survey, or from a modelled canopy map; otherwise placed inside mapped woodland. The shape of each tree is assumed.",
+    "assumed_share": null
+   }
+  },
+  "woodland": {
+   "name": "Woodland (print files)",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "The canopy averaged over about 10 m. Hedges and single trees are left out.",
+    "assumed_share": null
+   }
+  },
+  "geology": {
+   "name": "Geology on the cut faces",
+   "record": {
+    "captured": "mapped at various dates, by map sheet",
+    "source_resolution_m": null,
+    "source_scale": "1:50,000",
+    "drawn_resolution_m": 40,
+    "positional_accuracy_m": "about 50",
+    "positional_accuracy_source": "https://nora.nerc.ac.uk/id/eprint/540337/1/OR24041.pdf",
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Contacts are lines on a map at the surface. Their depth, the thickness of each layer and the seams shown below ground are assumed.",
+    "assumed_share": null,
+    "label": "ASSUMED below the surface"
+   }
+  },
+  "boreholes": {
+   "name": "Boreholes and pits",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Positions from the BGS record. Some depths are not recorded.",
+    "assumed_share": null
+   }
+  },
+  "spri": {
+   "name": "Reported industrial releases",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Reported by operators. Releases under the reporting threshold are not listed. Positions are those in the register.",
+    "assumed_share": null
+   }
+  },
+  "naei": {
+   "name": "Estimated atmospheric emissions",
+   "record": {
+    "captured": null,
+    "source_resolution_m": 1000,
+    "source_scale": null,
+    "drawn_resolution_m": 1000,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Modelled estimates for 1 km squares, not measurements.",
+    "assumed_share": null
+   }
+  },
+  "pollution": {
+   "name": "Pollution",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "See the two layers below it, which have their own records.",
+    "assumed_share": null
+   }
+  },
+  "nature": {
+   "name": "Nature designations",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": 2,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Boundaries from the official register, simplified to 2 m on the model.",
+    "assumed_share": null
+   }
+  },
+  "awi": {
+   "name": "Ancient woodland",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": 2,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "The publisher calls the inventory provisional. Simplified to 2 m on the model.",
+    "assumed_share": null
+   }
+  },
+  "peat": {
+   "name": "Carbon and peatland",
+   "record": {
+    "captured": "2016 map",
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "A national map made for planning, not a site survey.",
+    "assumed_share": null
+   }
+  },
+  "nature-ny": {
+   "name": "Protected areas",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "From the national database of protected areas.",
+    "assumed_share": null
+   }
+  },
+  "wetlands-ny": {
+   "name": "Wetlands",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Predicted or interpreted from images, not surveyed on the ground.",
+    "assumed_share": null
+   }
+  },
+  "heritage": {
+   "name": "Heritage designations",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": 2,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Positions and outlines from the official register, simplified to 2 m on the model.",
+    "assumed_share": null
+   }
+  },
+  "heritage-ny": {
+   "name": "National Register of Historic Places",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Positions as the register gives them.",
+    "assumed_share": null
+   }
+  },
+  "simd": {
+   "name": "Deprivation and population",
+   "record": {
+    "captured": "SIMD 2020v2; population mid-2024",
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Describes areas, not the people in them.",
+    "assumed_share": null,
+    "source_unit": "data zone"
+   }
+  },
+  "councils": {
+   "name": "Community councils",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Shown only where the boundary could be used.",
+    "assumed_share": null
+   }
+  },
+  "dac": {
+   "name": "Disadvantaged communities and population",
+   "record": {
+    "captured": "2023 designations",
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Describes census tracts, not the people in them.",
+    "assumed_share": null,
+    "source_unit": "census tract"
+   }
+  },
+  "towns-ny": {
+   "name": "Towns, cities and villages",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Civil boundaries as the state publishes them.",
+    "assumed_share": null
+   }
+  },
+  "grid": {
+   "name": "Substations and connection queue",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Substations as mapped. Queue entries are placed by the name of the connection point, so counts are minimums. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  },
+  "facilities": {
+   "name": "Data centres and telephone exchanges",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Only those mapped. None shown means none mapped. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  },
+  "night-lights": {
+   "name": "Night lights from space",
+   "record": {
+    "captured": "2012 to 2025, by year",
+    "source_resolution_m": 500,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Light spreads beyond its source, so a bright cell does not place a light exactly.",
+    "assumed_share": null
+   }
+  },
+  "gigabit": {
+   "name": "Gigabit-capable broadband",
+   "record": {
+    "captured": "Connected Nations 2026",
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Operators' own figures, published by Ofcom.",
+    "assumed_share": null,
+    "source_unit": "output area"
+   }
+  },
+  "historic-usgs": {
+   "name": "Earliest US Geological Survey map",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Placed from the corners given by the publisher. Old surveys can be well out of place.",
+    "assumed_share": null
+   }
+  },
+  "environment": {
+   "name": "Environmental quality (NYS DEC)",
+   "record": {
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Positions as the state's records give them. Many are not checked on the ground.",
+    "assumed_share": null
+   }
+  }
+ }
+}

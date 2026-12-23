@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accuracy and age: method</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="site"><h1>Accuracy and age: method</h1><p><a href="./">Back to Hyperscale Landscapes</a></p></header>
+<main id="main">
+<!-- draft, for JC review -->
+<section class="step">
+<h2>What the models are made from</h2>
+<p>Each model joins sources of different age and detail. Some are measured to less than a metre. Others are maps drawn at 1:50,000, or estimates for squares 1 km across. They are drawn together, so they can look equally certain when they are not.</p>
+<p>The “Accuracy and age” panel under each model lists what is known about every layer. “Not stated” means the publisher gives no figure. We do not estimate one.</p>
+
+<h2>Ground</h2>
+<ul>
+  <li><strong>Scotland:</strong> airborne laser survey (LiDAR) from the Scottish Government, flown between 2011 and 2025. Where surveys overlap, the newest is used. The panel gives each survey's share of the model. The ground may have changed since.</li>
+  <li><strong>New York:</strong> the U.S. Geological Survey's 1 m ground model.</li>
+  <li><strong>Gaps:</strong> places with no survey are filled from Copernicus satellite radar, with about 30 m between points. Radar follows roofs and treetops, so filled ground can stand higher than it should. At two former power stations it does, by up to 26 m.</li>
+  <li><strong>Areas you draw yourself:</strong> the web tool uses public elevation tiles that do not say which survey was used where.</li>
+</ul>
+
+<h2>Buildings, roads and power lines</h2>
+<ul>
+  <li>Outlines come from OpenStreetMap, which volunteers draw. It has no accuracy figure, and something missing from it is missing from the model.</li>
+  <li>Building heights are measured from LiDAR where the site has them. Otherwise they come from OpenStreetMap, or are estimated. The caption gives the numbers.</li>
+  <li>No pylon or pole height is recorded for these sites. Each is drawn at a standard height for its voltage.</li>
+</ul>
+
+<h2>Trees</h2>
+<p>Tree positions and heights are read from LiDAR where there is a survey. The shape of each tree is assumed. Trees have grown or been felled since.</p>
+
+<h2>Below the ground</h2>
+<p>The cut faces show British Geological Survey mapping at 1:50,000. The Survey puts lines on that map within about 50 m of their place on the ground. How deep each layer goes, how thick it is and where coal seams lie are assumed. Boreholes are drawn at their recorded depth.</p>
+
+<h2>Emissions, designations and statistics</h2>
+<p>Reported releases come from the operators. Estimated emissions are modelled for 1 km squares. Population and deprivation figures describe areas, not the people in them.</p>
+
+<h2>Eye-level views</h2>
+<p>These have <a href="method.html">their own method page</a>.</p>
+</section>
+</main>
+</body>
+</html>

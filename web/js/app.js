@@ -26,6 +26,7 @@ import { spriCaption, ALL as SPRI_ALL } from './scene/pollution-pins-math.js';
 import { emissionsCaption } from './scene/emissions-drape-math.js';
 import { hasNlcd } from './scene/nlcd-drape.js';
 import { siteAttribution, siteCaption, siteRows } from './scene/site-layers-math.js';
+import { bundleContext, qualityRecords, qualityRows, surveyPhrase } from './quality.js';
 import { recordLayers, recordsAttribution, recordsCaption } from './scene/record-pins-math.js';
 // The water layers shown, for the URL ('supply', 'runoff', 'supply,runoff' or '').
 const waterView = () => [scene.supplyOn && 'supply', scene.runoffOn && 'runoff'].filter(Boolean).join(',');
@@ -85,6 +86,8 @@ setGeologyText(Object.fromEntries(GEOLOGY_TEXT_KEYS.map(k => [k, t(k)])));   // 
   state.layers = Object.fromEntries(reg.layers.map(l => [l.id, l]));
   state.siteRegistry = reg.site_layers;
 }
+// Accuracy and age of each layer, and each LiDAR survey's share of the curated sites.
+[state.quality, state.surveyShares] = await Promise.all(['quality', 'survey_shares'].map(f => fetch(`data/${f}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null)));
 // Class breaks for the NAEI drape across all curated sites (ASSUMED); the drape falls back to this site's own cells without them.
 state.naeiBreaks = await fetch('data/naei_breaks.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
 for (const id of ['power-and-place', 'residues', 'woodland', 'full', 'classic']) {
@@ -375,7 +378,7 @@ $('options').onsubmit = async e => {
 // context is wider, and the ones the print has always used are kept apart.
 const modelOutlines = osm => (osm?.outlines ? { elements: osm.outlines } : osm);
 // The elevation credit follows the source actually used (LiDAR or Terrarium).
-const elevAttr = () => state.model?.elev?.attribution || ELEV_ATTRIBUTION;
+const elevAttr = () => [state.model?.elev?.attribution || ELEV_ATTRIBUTION, surveyPhrase(state.quality, state.bundle?.elevation?.lidar?.programmes)].filter(Boolean).join('; ');
 
 // ---------------- Step 3: preview ----------------
 // Layer swatches follow the style (the field look has its own colours).
@@ -436,6 +439,7 @@ function showPreview() {
     ul.append(li);
   }
   ul.querySelectorAll('input').forEach(i => { i.onchange = () => scene.setVisible(i.dataset.layer, i.checked); });
+  showAccuracy(shown);
   wireWhy(ul);
   // Site extras from the bundle: 3D props, geology walls, pits (screen only; shared with the offline viewer).
   mountExtras(ul, scene, { props: state.bundle?.props, subsurface: state.bundle?.subsurface, grid: model.grid, heights: model.heights,
@@ -587,6 +591,31 @@ function exaggerationText() {
   return scaleText(zExag * k, buildingExag * k);
 }
 // How the buildings' heights are known, for every caption and print file.
+// "Accuracy and age": a record for each layer this area has, on or off.
+function showAccuracy(modelLayers) {
+  const b = state.bundle, box = $('accuracy'), H = state.model.model.report.buildingHeights?.sources || {}, n = Object.values(H).reduce((a, v) => a + v, 0);
+  $('accuracy-panel').hidden = !state.quality;
+  if (!state.quality) return;
+  const id = state.site?.properties?.id || b?.site, ctx = bundleContext(b, state.surveyShares?.sites[id], state.region);
+  ctx.assumed.buildings = n ? ((H.storeys || 0) + (H.assumed || 0)) / n : null;
+  const R = qualityRecords(state.quality, ctx), site = siteRows(siteSections(b), state.siteRegistry).map(r => r.id);
+  const ids = [...modelLayers.map(k => (ELECTRICITY.includes(k) ? 'power' : k)), 'landcover', ...(state.boundary ? ['red_line'] : []), ...(b?.props?.trees?.count ? ['trees'] : []), ...(b?.woodland ? ['woodland'] : []),
+    ...(b?.subsurface?.walls ? ['geology', 'boreholes'] : []), ...(b?.context ? ['surroundings'] : []), ...(b?.water?.supply_catchments ? ['supply_catchments'] : []), ...(b?.water?.surface_water ? ['surface_water'] : []),
+    ...(b?.pollution?.spri ? ['spri'] : []), ...(b?.pollution?.naei ? ['naei'] : []), ...(state.records?.length ? ['environment'] : []), ...site];
+  box.textContent = '';
+  for (const k of new Set(ids)) {
+    const r = R[k]; if (!r) continue;
+    const d = document.createElement('details'), sum = document.createElement('summary'), dl = document.createElement('dl');
+    sum.textContent = spell(r.name); d.append(sum, dl); d.dataset.layer = k;
+    for (const [term, text, link] of qualityRows(r)) {
+      const dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = term; dd.textContent = spell(text);
+      if (link) { const a = document.createElement('a'); a.href = link; a.textContent = 'source'; a.rel = 'noopener'; dd.append(' (', a, ')'); }
+      dl.append(dt, dd);
+    }
+    box.append(d);
+  }
+}
 const heightsLine = () => state.model?.model.report.buildingHeights?.text || '';
 function sourcesText(withWater = true) {
   const sat = surfaceAttribution(), w = state.bundle?.water;

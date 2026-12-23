@@ -203,3 +203,42 @@ elsewhere. Areas drawn in the browser have no canopy, so the option is hidden th
 The option is not offered. What exists: NLCD tree canopy cover (the share of each 30 m cell under trees, MODELLED, already in the bundles), which has no
 heights; the Meta/WRI canopy height map (MODELLED); and USGS 3DEP point clouds, which would allow measured heights but need the point-cloud
 work noted in TODO.md. Nothing has been fetched.
+
+## Stage 4: accuracy and age (23 Dec 2026)
+
+- **`data/quality.json`** has one record for each layer; **`data/survey_shares.json`** has each LiDAR survey's share of the 26 Scottish sites with LiDAR.
+  Neither is in the bundles, so no site was rebaked. A test fails if a layer is added without a record, or if an accuracy figure has no source.
+- **Shown** in a new "Accuracy and age" panel, in the Python manifest (`quality`) and on a new page, `web/accuracy.html` (draft, for JC review).
+- **Captions** now give the survey years, such as "LiDAR surveyed 2020–2021". Images already made are unchanged.
+- **Accuracy figures found:** BGS 1:50,000 mapping, about 50 m (user guide OR/24/041, section 6.3); Copernicus GLO-30, under 4 m in height and 6 m in
+  position for 90% of points (product handbook 5.0). The Scottish LiDAR records give none, nor does OpenStreetMap. The USGS S1M page gives none for the product.
+- **Still to verify:** the 2025 date for the Scottish National LiDAR Programme (`chapelcross`). Its catalogue record could not be found today.
+
+### Sites with more than one survey, or with gaps
+
+| Site | Surveys, share of area | No survey | Step at the edge of filled ground (typical, largest) |
+|---|---|---|---|
+| coldstream | phase-4 53.17%, phase-3 46.72% | 0.12% | 0.15 m, up to 2.65 m |
+| cockenzie | phase-3 43.46%, phase-1 34.37% | 22.18% | 2.56 m, up to 25.66 m |
+| dunbar | phase-3 99.83%, phase-1 0.17% | 0% | none |
+| duns | phase-3 99.97% | 0.03% | -0.72 m, up to 1.72 m |
+| haspielaw | phase-3 99.98%, phase-2 0.02% | 0% | none |
+| hunterston | phase-6 98.57%, phase-4 0.17%, phase-1 1.03% | 0.24% | 10.44 m, up to 17.51 m |
+| hurlford | phase-4 99.19%, phase-1 0.68% | 0.13% | 1.61 m, up to 4.5 m |
+| irvine-i3 | phase-6 97.9%, phase-4 0.44%, phase-1 1.4% | 0.27% | 0.22 m, up to 1.73 m |
+| ochiltree | phase-4 99.93% | 0.07% | -0.15 m, up to 1.83 m |
+
+### Filled gaps: these matter on land at two sites
+
+- **`cockenzie`:** 22% is filled, and 98% of that is sea. The sea is filled at 0 m, about 2.6 m above the LiDAR's own sea level, which leaves a low step offshore.
+  One patch of 2 ha is on land, where the power station stood. The radar recorded the buildings, so the model has a false mound about 14 m high, up to 26 m at its edge.
+- **`hunterston`:** 1.2 ha on land beside the power station, a false mound about 10 m high, up to 18 m.
+- **Elsewhere** the gaps are under 0.5 ha each, with steps of up to 4.5 m.
+
+**Proposed fix, not made:** fill patches on land smoothly from the LiDAR round their edge, and fill sea at the LiDAR's own sea level. It would change the terrain and prints of
+`cockenzie` and `hunterston`, slightly change `coldstream`, `duns`, `hurlford`, `irvine-i3` and `ochiltree`, and need those sites rebaked. For JC to decide.
+
+### For JC to choose: geology walls
+
+Two mock-ups in `output/gis-stage4/geology-options.jpg` (not in the repository). **A:** every assumed boundary dashed and seams broken. **B:** the wall fades with depth. Neither is built.
+**A is recommended:** it marks what is assumed, survives black-and-white printing, and matches how geological maps show inferred lines. B can suggest that the rock itself changes.

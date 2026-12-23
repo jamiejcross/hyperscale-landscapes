@@ -1,0 +1,277 @@
+{
+ "note": "Share of each Scottish model's area taken from each LiDAR survey, in per cent, on a 5 m grid; filled_pct is the share with no survey, filled from Copernicus. Measured 23 Dec 2026 by the same rule the model uses (newest survey first).",
+ "sites": {
+  "auchtertool-cato": {
+   "surveys": [
+    [
+     "phase-5",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "blackdog": {
+   "surveys": [
+    [
+     "phase-1",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "chapelcross": {
+   "surveys": [
+    [
+     "national-lidar-programme",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "clydebridge": {
+   "surveys": [
+    [
+     "phase-5",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "cockenzie": {
+   "surveys": [
+    [
+     "phase-3",
+     43.46
+    ],
+    [
+     "phase-1",
+     34.37
+    ]
+   ],
+   "filled_pct": 22.18,
+   "filled_note": "Most of the filled area is sea. About 2 ha is land at the former power station, where the filled ground stands up to 26 m above its edges."
+  },
+  "coldstream": {
+   "surveys": [
+    [
+     "phase-4",
+     53.17
+    ],
+    [
+     "phase-3",
+     46.72
+    ]
+   ],
+   "filled_pct": 0.12
+  },
+  "data-vita-fortis": {
+   "surveys": [
+    [
+     "phase-5",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "data-vita-lancaster-road": {
+   "surveys": [
+    [
+     "phase-5",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "data-vita-south-lanridge": {
+   "surveys": [
+    [
+     "phase-5",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "drumshangie": {
+   "surveys": [
+    [
+     "phase-5",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "dunbar": {
+   "surveys": [
+    [
+     "phase-3",
+     99.83
+    ],
+    [
+     "phase-1",
+     0.17
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "duns": {
+   "surveys": [
+    [
+     "phase-3",
+     99.97
+    ]
+   ],
+   "filled_pct": 0.03
+  },
+  "freeport-west-calder": {
+   "surveys": [
+    [
+     "phase-5",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "greenock": {
+   "surveys": [
+    [
+     "phase-6",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "haspielaw": {
+   "surveys": [
+    [
+     "phase-3",
+     99.98
+    ],
+    [
+     "phase-2",
+     0.02
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "hunterston": {
+   "surveys": [
+    [
+     "phase-6",
+     98.57
+    ],
+    [
+     "phase-1",
+     1.03
+    ],
+    [
+     "phase-4",
+     0.17
+    ]
+   ],
+   "filled_pct": 0.24,
+   "filled_note": "1.2 ha of land is filled, and stands up to 18 m above its edges."
+  },
+  "hurlford": {
+   "surveys": [
+    [
+     "phase-4",
+     99.19
+    ],
+    [
+     "phase-1",
+     0.68
+    ]
+   ],
+   "filled_pct": 0.13
+  },
+  "irvine-i3": {
+   "surveys": [
+    [
+     "phase-6",
+     97.9
+    ],
+    [
+     "phase-1",
+     1.4
+    ],
+    [
+     "phase-4",
+     0.44
+    ]
+   ],
+   "filled_pct": 0.27
+  },
+  "larbert": {
+   "surveys": [
+    [
+     "phase-5",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "newhouse": {
+   "surveys": [
+    [
+     "phase-5",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "ochiltree": {
+   "surveys": [
+    [
+     "phase-4",
+     99.93
+    ]
+   ],
+   "filled_pct": 0.07
+  },
+  "plean": {
+   "surveys": [
+    [
+     "phase-5",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "ravenscraig": {
+   "surveys": [
+    [
+     "phase-5",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "south-gyle": {
+   "surveys": [
+    [
+     "phase-5",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "wester-hermiston": {
+   "surveys": [
+    [
+     "phase-5",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  },
+  "westerhill": {
+   "surveys": [
+    [
+     "phase-5",
+     100.0
+    ]
+   ],
+   "filled_pct": 0
+  }
+ }
+}

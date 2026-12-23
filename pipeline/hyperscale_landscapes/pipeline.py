@@ -27,7 +27,7 @@ from shapely.prepared import prep
 from shapely.validation import make_valid
 
 from . import __version__
-from . import provenance
+from . import provenance, quality
 from .export.threemf import Part, export_3mf
 from .geometry import checks
 from .geometry.mesh import (clean_mesh, make_bilinear_sampler,
@@ -138,6 +138,18 @@ def woodland_note(info: dict, opts: BuildOptions) -> str:
                         ". Trees are at true height; the terrain is not" if opts.building_exag == 1 else f". Tree heights ×{opts.building_exag:g}")
 
 
+def quality_records(r: dict, opts: BuildOptions, sources: dict, layers=()) -> dict:
+    """Accuracy and age of each layer in this build (quality.py)."""
+    from . import regions
+    src = (r.get("building_heights") or {}).get("sources", {})
+    n = sum(src.values())
+    ctx = {"region": regions.for_bbox({"min_lat": opts.min_lat, "max_lat": opts.max_lat, "min_lon": opts.min_lon, "max_lon": opts.max_lon}).code,
+           "terrain": sources["elevation"], "programmes": r.get("elevation_programmes"),
+           "shares": quality.survey_shares(opts.site), "drawn": {"terrain": round(r["cell_m"], 1)},
+           "assumed": {"buildings": round((src.get("storeys", 0) + src.get("assumed", 0)) / n, 3) if n else None}}
+    return {k: v for k, v in quality.records(quality.registry(), ctx).items() if k in layers}
+
+
 def exaggeration_note(opts: BuildOptions) -> str:
     """The disclosure that must accompany every export (models are evidence)."""
     return scale_text(opts.z_exag, opts.building_exag)
@@ -163,6 +175,7 @@ def _build_core(opts, out_dir: Path, cache_dir: Path, hook=None):
     elev_raw = elev_result.data["elev"]
     extent = elev_result.data["extent"]
     sources["elevation"] = elev_result.source
+    programmes = elev_result.metadata.get("programmes")
     log.info("Elevation source: %s, shape: %s", elev_result.source, elev_raw.shape)
 
     north, south = extent["north"], extent["south"]
@@ -898,6 +911,7 @@ def _build_core(opts, out_dir: Path, cache_dir: Path, hook=None):
         "terrain": layer_meshes["terrain"], "buildings": layer_meshes["buildings"],
         "roads": layer_meshes["roads"], "water": layer_meshes["water"],
         "counts": counts,
+        "elevation_programmes": programmes,
         "building_heights": {**height_meta, "sources": drawn, "no_roof_found": no_roof} if height_meta else None,
         "filtered": {"buildings_in_river": filtered_river,
                      "buildings_outside": filtered_outside,
@@ -1058,7 +1072,7 @@ def build(opts: BuildOptions) -> dict:
     info = r["info"]
     attrib_sources = {k: v for k, v in sources.items()
                       if not (k == "coastline" and not r.get("n_sea"))}
-    attribution = "; ".join(t for t in (provenance.attribution_line(attrib_sources), (info.get("woodland") or {}).get("attribution")) if t)
+    attribution = "; ".join(t for t in (provenance.attribution_line(attrib_sources), quality.survey_phrase(quality.registry(), r["elevation_programmes"]), (info.get("woodland") or {}).get("attribution")) if t)
     title = opts.name or f"Terrain {opts.bbox_id}"
 
     # ---- Group layers into print objects by preset ----
@@ -1164,6 +1178,7 @@ def build(opts: BuildOptions) -> dict:
         "disclosure": exaggeration_note(opts),
         "building_heights": {"text": building_heights_note(r, opts), **r["building_heights"]} if r.get("building_heights") else None,
         "woodland": info.get("woodland"),
+        "quality": quality_records(r, opts, sources, layers=layer_stats),
         "attribution": attribution,
         "provenance": {layer: provenance.lookup(src) for layer, src in sources.items()},
         "world": {"width_m": r["width_m"], "height_m": r["height_m"],

@@ -76,6 +76,7 @@
   "dc.print": "Include data centre in the 3D print file",
   "print.raise": "Raise buildings lower than {m} m to {m} m",
   "print.raise.hint": "One 0.2 mm printed layer is about {m} m on the ground at this size, so {n} lower buildings may not print. Raising them changes the print files only, and the base label and file say so.",
+  "accuracy.intro": "What is known about each layer: when it was surveyed, how fine it is and what may be missing. \"Not stated\" means the publisher gives no figure.",
   "print.woodland": "Woodland",
   "print.woodland.hint": "Adds the tree canopy to the print files as one raised layer at true height, from LiDAR surveyed {years}. It is printed in the land's colour, or in green with the Woodland colours. Single trees stay on screen only.",
   "print.woodland.modelled": "{pct}% of the canopy comes from a modelled map (Meta/WRI), not from the survey.",

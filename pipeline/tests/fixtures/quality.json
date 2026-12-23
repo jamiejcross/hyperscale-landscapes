@@ -1,0 +1,575 @@
+[
+ {
+  "ctx": {
+   "region": "GB-SCT",
+   "terrain": "scottish-lidar-phase-5",
+   "programmes": [
+    "phase-5"
+   ],
+   "shares": {
+    "surveys": [
+     [
+      "phase-5",
+      100.0
+     ]
+    ],
+    "filled_pct": 0
+   },
+   "drawn": {
+    "terrain": 4
+   },
+   "assumed": {
+    "power": 1
+   }
+  },
+  "phrase": "LiDAR surveyed 2020–2021",
+  "records": {
+   "terrain": {
+    "name": "Terrain",
+    "captured": "2020–2021",
+    "source_resolution_m": 0.5,
+    "source_scale": null,
+    "drawn_resolution_m": 4,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": "Newlyn (Ordnance Datum), stated for Phase 3; not stated for the others",
+    "vertical_datum_source": "https://www.data.gov.uk/dataset/d73dd27d-e2cc-4c53-9498-7cba55b12a5f/lidar-for-scotland-phase-3-las",
+    "completeness_note": "Bare ground. No accuracy figure is published with the data.",
+    "assumed_share": null
+   },
+   "buildings": {
+    "name": "Buildings",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Buildings not yet mapped are missing. Heights are measured from LiDAR where the site has them, then taken from OpenStreetMap, then assumed. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   },
+   "power": {
+    "name": "Power",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Lines of 110 kV and over; lower voltages are partly mapped. No height is recorded for the supports, so a standard height for the voltage is used. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": 1
+   },
+   "landcover": {
+    "name": "Land cover",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Land with no recorded use is left blank. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  }
+ },
+ {
+  "ctx": {
+   "region": "GB-SCT",
+   "terrain": "scottish-lidar-phase-3+phase-1",
+   "programmes": [
+    "phase-3",
+    "phase-1"
+   ],
+   "shares": {
+    "surveys": [
+     [
+      "phase-3",
+      43.46
+     ],
+     [
+      "phase-1",
+      34.37
+     ]
+    ],
+    "filled_pct": 22.18,
+    "filled_note": "Most of the filled area is sea. About 2 ha is land at the former power station, where the filled ground stands up to 26 m above its edges."
+   },
+   "drawn": {
+    "terrain": 4
+   },
+   "assumed": {
+    "power": 1,
+    "buildings": 0.25
+   }
+  },
+  "phrase": "LiDAR surveyed 2015–2016 and 2011–2012",
+  "records": {
+   "terrain": {
+    "name": "Terrain",
+    "captured": "2015–2016: 43.5% of the area; 2011–2012: 34.4% of the area",
+    "source_resolution_m": "0.5 to 1",
+    "source_scale": null,
+    "drawn_resolution_m": 4,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": "Newlyn (Ordnance Datum), stated for Phase 3; not stated for the others",
+    "vertical_datum_source": "https://www.data.gov.uk/dataset/d73dd27d-e2cc-4c53-9498-7cba55b12a5f/lidar-for-scotland-phase-3-las",
+    "completeness_note": "Bare ground. No accuracy figure is published with the data. 22.2% has no survey and is filled from Copernicus satellite radar. Most of the filled area is sea. About 2 ha is land at the former power station, where the filled ground stands up to 26 m above its edges.",
+    "assumed_share": null
+   },
+   "buildings": {
+    "name": "Buildings",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Buildings not yet mapped are missing. Heights are measured from LiDAR where the site has them, then taken from OpenStreetMap, then assumed. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": 0.25
+   },
+   "power": {
+    "name": "Power",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Lines of 110 kV and over; lower voltages are partly mapped. No height is recorded for the supports, so a standard height for the voltage is used. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": 1
+   },
+   "landcover": {
+    "name": "Land cover",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Land with no recorded use is left blank. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  }
+ },
+ {
+  "ctx": {
+   "region": "GB-SCT",
+   "terrain": "scottish-lidar-phase-6",
+   "programmes": [
+    "phase-6",
+    "phase-4",
+    "phase-1"
+   ],
+   "shares": {
+    "surveys": [
+     [
+      "phase-6",
+      98.57
+     ],
+     [
+      "phase-1",
+      1.03
+     ],
+     [
+      "phase-4",
+      0.17
+     ]
+    ],
+    "filled_pct": 0.24,
+    "filled_note": "1.2 ha of land is filled, and stands up to 18 m above its edges."
+   },
+   "drawn": {},
+   "assumed": {}
+  },
+  "phrase": "LiDAR surveyed 2021–2022, 2017–2019 and 2011–2012",
+  "records": {
+   "terrain": {
+    "name": "Terrain",
+    "captured": "2021–2022: 98.6% of the area; 2011–2012: 1% of the area; 2017–2019: 0.2% of the area",
+    "source_resolution_m": "0.5 to 1",
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": "Newlyn (Ordnance Datum), stated for Phase 3; not stated for the others",
+    "vertical_datum_source": "https://www.data.gov.uk/dataset/d73dd27d-e2cc-4c53-9498-7cba55b12a5f/lidar-for-scotland-phase-3-las",
+    "completeness_note": "Bare ground. No accuracy figure is published with the data. 0.2% has no survey and is filled from Copernicus satellite radar. 1.2 ha of land is filled, and stands up to 18 m above its edges.",
+    "assumed_share": null
+   },
+   "buildings": {
+    "name": "Buildings",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Buildings not yet mapped are missing. Heights are measured from LiDAR where the site has them, then taken from OpenStreetMap, then assumed. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   },
+   "power": {
+    "name": "Power",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Lines of 110 kV and over; lower voltages are partly mapped. No height is recorded for the supports, so a standard height for the voltage is used. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   },
+   "landcover": {
+    "name": "Land cover",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Land with no recorded use is left blank. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  }
+ },
+ {
+  "ctx": {
+   "region": "GB-SCT",
+   "terrain": "scottish-lidar-national-lidar-programme",
+   "programmes": [
+    "national-lidar-programme"
+   ],
+   "shares": null,
+   "drawn": {},
+   "assumed": {}
+  },
+  "phrase": "LiDAR surveyed 2025 (to verify)",
+  "records": {
+   "terrain": {
+    "name": "Terrain",
+    "captured": "2025 (to verify)",
+    "source_resolution_m": 0.5,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": "Newlyn (Ordnance Datum), stated for Phase 3; not stated for the others",
+    "vertical_datum_source": "https://www.data.gov.uk/dataset/d73dd27d-e2cc-4c53-9498-7cba55b12a5f/lidar-for-scotland-phase-3-las",
+    "completeness_note": "Bare ground. No accuracy figure is published with the data.",
+    "assumed_share": null
+   },
+   "buildings": {
+    "name": "Buildings",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Buildings not yet mapped are missing. Heights are measured from LiDAR where the site has them, then taken from OpenStreetMap, then assumed. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   },
+   "power": {
+    "name": "Power",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Lines of 110 kV and over; lower voltages are partly mapped. No height is recorded for the supports, so a standard height for the voltage is used. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   },
+   "landcover": {
+    "name": "Land cover",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Land with no recorded use is left blank. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  }
+ },
+ {
+  "ctx": {
+   "region": "US-NY",
+   "terrain": "usgs-3dep-s1m",
+   "programmes": [
+    "S1M_n2340e1560"
+   ],
+   "shares": null,
+   "drawn": {
+    "terrain": 4
+   },
+   "assumed": {}
+  },
+  "phrase": "",
+  "records": {
+   "terrain": {
+    "name": "Terrain",
+    "captured": null,
+    "source_resolution_m": 1,
+    "source_scale": null,
+    "drawn_resolution_m": 4,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": "NAVD88",
+    "vertical_datum_source": "https://doi.org/10.5066/P13LJKFS",
+    "completeness_note": "Bare ground, joined from several LiDAR surveys. The survey dates are not in the bundle.",
+    "assumed_share": null
+   },
+   "buildings": {
+    "name": "Buildings",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Buildings not yet mapped are missing. Heights are measured from LiDAR where the site has them, then taken from OpenStreetMap, then assumed. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   },
+   "power": {
+    "name": "Power",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Lines of 110 kV and over; lower voltages are partly mapped. No height is recorded for the supports, so a standard height for the voltage is used. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   },
+   "landcover": {
+    "name": "Land cover",
+    "captured": null,
+    "source_resolution_m": 30,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "National Land Cover Database, made from satellite images.",
+    "assumed_share": null
+   }
+  }
+ },
+ {
+  "ctx": {
+   "region": "GB-SCT",
+   "terrain": "",
+   "programmes": [],
+   "shares": null,
+   "drawn": {},
+   "assumed": {}
+  },
+  "phrase": "",
+  "records": {
+   "terrain": {
+    "name": "Terrain",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "The browser's own elevation tiles, which combine several sources. The survey used in each place is not stated.",
+    "assumed_share": null
+   },
+   "buildings": {
+    "name": "Buildings",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Buildings not yet mapped are missing. Heights are measured from LiDAR where the site has them, then taken from OpenStreetMap, then assumed. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   },
+   "power": {
+    "name": "Power",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Lines of 110 kV and over; lower voltages are partly mapped. No height is recorded for the supports, so a standard height for the voltage is used. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   },
+   "landcover": {
+    "name": "Land cover",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Land with no recorded use is left blank. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  }
+ },
+ {
+  "ctx": {
+   "region": "GB-SCT",
+   "terrain": "copernicus-30m",
+   "programmes": [],
+   "shares": null,
+   "drawn": {},
+   "assumed": {}
+  },
+  "phrase": "",
+  "records": {
+   "terrain": {
+    "name": "Terrain",
+    "captured": "Dec 2010 to Jan 2015",
+    "source_resolution_m": 30,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": "under 6 (90% of points)",
+    "positional_accuracy_source": "https://dataspace.copernicus.eu/sites/default/files/media/files/2024-06/geo1988-copernicusdem-spe-002_producthandbook_i5.0.pdf",
+    "vertical_accuracy_m": "under 4 (90% of points)",
+    "vertical_accuracy_source": "https://dataspace.copernicus.eu/sites/default/files/media/files/2024-06/geo1988-copernicusdem-spe-002_producthandbook_i5.0.pdf",
+    "vertical_datum": "EGM2008",
+    "vertical_datum_source": "https://dataspace.copernicus.eu/sites/default/files/media/files/2024-06/geo1988-copernicusdem-spe-002_producthandbook_i5.0.pdf",
+    "completeness_note": "A surface from satellite radar: it partly follows treetops and roofs.",
+    "assumed_share": null
+   },
+   "buildings": {
+    "name": "Buildings",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Buildings not yet mapped are missing. Heights are measured from LiDAR where the site has them, then taken from OpenStreetMap, then assumed. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   },
+   "power": {
+    "name": "Power",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Lines of 110 kV and over; lower voltages are partly mapped. No height is recorded for the supports, so a standard height for the voltage is used. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   },
+   "landcover": {
+    "name": "Land cover",
+    "captured": null,
+    "source_resolution_m": null,
+    "source_scale": null,
+    "drawn_resolution_m": null,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Land with no recorded use is left blank. Volunteers draw OpenStreetMap from photographs and visits; it gives no accuracy figure.",
+    "assumed_share": null
+   }
+  }
+ }
+]

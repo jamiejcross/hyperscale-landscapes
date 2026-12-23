@@ -402,6 +402,11 @@ Terrain and Electricity Grid, on by default.
 - **One 8 m grid per site** in the bundle (`woodland`, schema @11); what is wide enough to print is decided at build time from the print size.
 - **Colour:** the land's by default, or green with the new `woodland` preset. JC to choose which to keep.
 
+**GIS quality, Stage 4: accuracy and age (decision record, 23 Dec 2026).** Results in `docs/gis-quality.md`.
+
+- **One register, not one record per bundle.** `data/quality.json` and `data/survey_shares.json` are read by both tiers, so wording can change without rebaking.
+- **Only publishers' figures.** Anything else is `null` and shown as "not stated".
+
 ---
 
 ## 12. Risks
