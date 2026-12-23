@@ -291,3 +291,8 @@ Each Scottish site record has a `frame` section: `basis` (`pin` for all today), 
 The method note is in [`docs/ztv-method.md`](ztv-method.md) and waits for JC's approval. **Nothing has been built.** GLVIA3 and NatureScot's 2017 guidance were read; TIN 09/19 was not found.
 Reading them showed an error in the eye-level code: it uses `(1 − k)` where NatureScot's Annex D has `(1 − 2k)`, so the allowance for curvature is 0.01 m too large at 1 km and
 0.58 m too large at 10 km. It is not yet corrected, because it changes a published calculation.
+
+## Stage 7: GIS package (23 Dec 2026)
+
+The licence list is in [`docs/gis-licences.md`](gis-licences.md) and waits for JC's decision. **The `hyperscale gis` command has not been built**, because the list decides what it may write.
+It found one conflict: the project offers every download as CC BY-NC-SA, but OpenStreetMap data cannot be given a non-commercial limit.
