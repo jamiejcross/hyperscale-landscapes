@@ -71,6 +71,7 @@
     "connectivity": {"$ref": "#/$defs/site_layer"},
     "night_lights": {"$ref": "#/$defs/site_layer"},
     "historic_maps": {"$ref": "#/$defs/site_layer"},
+    "visibility": {"$ref": "#/$defs/site_layer"},
     "query": {
       "type": "string"
     },

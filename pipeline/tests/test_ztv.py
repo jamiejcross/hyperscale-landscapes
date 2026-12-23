@@ -1,0 +1,119 @@
+"""The visibility map (docs/ztv-method.md, Tests) on made-up ground."""
+import math
+
+import numpy as np
+import pytest
+from shapely.geometry import box
+
+from hyperscale_landscapes import ztv as Z
+from hyperscale_landscapes.eyelevel_math import curvature_drop, line_of_sight
+
+N, RES, REACH = 401, 5.0, 1000.0
+ORG = (0.0, N * RES)
+MID = N * RES / 2
+flat = lambda v=0.0: np.full((N, N), v, np.float32)
+xs = (np.arange(N) + 0.5) * RES
+
+
+def dist():
+    x, y = np.meshgrid(xs, ORG[1] - xs)
+    return np.hypot(x - MID, y - MID)
+
+
+def test_flat_ground_is_all_visible():
+    seen = Z.sweep(flat(), flat(1.6), ORG, [(MID, MID, 20.0)], reach=REACH)
+    d = dist()
+    assert seen[(d < REACH - 10) & (d > 10)].all() and not seen[d > REACH + 5].any()
+
+
+def test_one_ridge_hides_what_geometry_says():
+    """A 15 m wall 200 m away hides ground from a 20 m roof until 200 x (20 - 1.6) / (20 - 15) = 736 m."""
+    g = flat()
+    c = int((MID + 200) / RES)
+    g[:, c] = 15.0
+    seen = Z.sweep(g, g + 1.6, ORG, [(MID, MID, 20.0)], reach=REACH)
+    row = seen[N // 2]
+    first = next(i for i in range(c + 1, N) if row[i])
+    assert xs[first] - MID == pytest.approx((xs[c] - MID) * 18.4 / 5, abs=12)
+    assert not row[c + 3:first].any() and row[: N // 2 - 2].any() and row[:20][xs[:20] > MID - REACH + 5].all()
+
+
+def test_curvature_hides_the_foot_at_10_km():
+    """On flat ground an eye at ground level loses the lowest 6.67 m of a target 10 km away."""
+    n, res = 2101, 10.0
+    g = np.zeros((5, n), np.float32)
+    assert curvature_drop(10_000) == pytest.approx(6.675, abs=0.001)
+    # seen from the eye the ground between bulges by at most d1 x d2 / 2R', so a target at h is seen from ground level only past h = d^2/2R'
+    look = lambda h: Z.sweep(g, g, (0.0, 25.0), [(5.0, 12.5, h)], reach=10_010, res=res)[2, 1000]
+    assert look(6.9) and not look(6.4)
+
+
+def test_agrees_with_the_eye_level_sight_line():
+    """The same answer as eyelevel_math.line_of_sight on rough ground."""
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    rng = np.random.default_rng(3)
+    g = gaussian_filter(rng.normal(size=(N, N)), 12).astype(np.float32)
+    g *= 12 / g.std()
+    top = float(g[N // 2, N // 2]) + 25
+    seen = Z.sweep(g, g + 1.6, ORG, [(MID, MID, top)], reach=REACH)
+    at = lambda x, y: float(map_coordinates(g, [[(ORG[1] - y) / RES - 0.5], [x / RES - 0.5]], order=1)[0])
+    same = total = 0
+    for r, c in rng.integers(20, N - 20, (400, 2)):
+        x, y = xs[c], ORG[1] - xs[r]
+        if not 30 < math.hypot(x - MID, y - MID) < REACH - 10:
+            continue
+        total += 1
+        same += bool(seen[r, c]) == line_of_sight((x, y, float(g[r, c]) + 1.6), (MID, MID, top), at, start=7.5)
+    assert 0.2 < seen[dist() < REACH].mean() < 0.95 and total > 200 and same / total > 0.98
+
+
+def test_roof_points():
+    p = Z.roof_points(box(0, 0, 100, 50))
+    assert len(p) == 2 * 4 + 2 * 2 + 1 and [50, 25] in p.tolist()
+
+
+def test_only_sites_with_a_stated_height():
+    assert Z.targets({"properties": {"massing": {"buildings": [{"name": "x", "height_m": None, "geometry": {}}]}}}) == []
+
+
+def test_counts_of_buildings_and_paths():
+    from pyproj import Transformer
+    ll = Transformer.from_crs(27700, 4326, always_xy=True).transform
+    e0, n1 = 285000.0, 684000.0
+    v = np.zeros((200, 200), np.uint8)              # 1 km square: the west half sees one building
+    v[:, :100] = 1
+    v[150:, :100] = 254                             # and its south end is under trees
+    r = {"origin": (e0, n1), "near": np.ones((200, 200), bool), "layers": {("screened", "stated"): v}}
+
+    def building(e, n):
+        (x0, y0), (x1, y1) = ll(e - 5, n - 5), ll(e + 5, n + 5)
+        return {"bounds": {"minlon": x0, "minlat": y0, "maxlon": x1, "maxlat": y1}}
+
+    path = [dict(zip(("lon", "lat"), ll(285100 + d, 683800))) for d in (0, 800)]      # 400 m in each half
+    osm = {"base": "test", "buildings": [building(285200, 683700), building(285800, 683700), building(285200, 683100)], "paths": [{"geometry": path}]}
+    out = Z.counts(r, osm)
+    got = out["screened_stated"]
+    assert out["mapped_buildings"] == 3 and got["mapped_buildings"] == 1
+    assert out["public_path_km"] == pytest.approx(0.8, abs=0.05) and got["public_path_km"] == pytest.approx(0.4, abs=0.05)
+
+
+@pytest.mark.parametrize("site", ["larbert", "auchtertool-cato"])
+def test_screen_layer_in_the_bundle(site):
+    import gzip
+    import json
+    raw = (Z.data_dir() / "sites" / f"{site}.bundle.json.gz").read_bytes()
+    assert len(raw) < 5_000_000
+    v = json.loads(gzip.decompress(raw))["visibility"]
+    share = {k: {c["c"]: c["share"] for c in d["classes"]} for k, d in v["drapes"].items()}
+    assert set(share) == {"bare", "screened"} and 9 not in share["bare"] and share["screened"][9] > 0
+    seen = {k: sum(x for c, x in d.items() if c != 9) for k, d in share.items()}
+    assert 0 < seen["screened"] < seen["bare"] <= 1
+    for d in v["drapes"].values():
+        assert {c["c"] for c in d["classes"]} <= {c["c"] for c in d["legend"]}
+
+
+def test_no_other_site_has_a_visibility_map():
+    import gzip
+    import json
+    have = {p.name.split(".")[0] for p in (Z.data_dir() / "sites").glob("*.bundle.json.gz") if "visibility" in json.loads(gzip.decompress(p.read_bytes()))}
+    assert have == {"larbert", "auchtertool-cato"}

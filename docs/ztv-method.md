@@ -1,6 +1,6 @@
 # Zone of theoretical visibility: method note
 
-**Draft, for JC's approval, 23 Dec 2026. Nothing here has been built.** It covers `larbert` and `auchtertool-cato` only.
+**Approved by JC, 23 Dec 2026, and built** (`pipeline/hyperscale_landscapes/ztv.py`; results in [`gis-quality.md`](gis-quality.md)). It covers `larbert` and `auchtertool-cato` only.
 
 A zone of theoretical visibility (ZTV) is a map of the places from which a proposal could be seen, given the shape of the land.
 It does not show that a proposal will be seen, or what the effect would be.
@@ -17,6 +17,8 @@ It does not show that a proposal will be seen, or what the effect would be.
 NatureScot's guidance is written for wind farms. No Scottish guidance specific to data centres was found.
 
 ## A correction to make first
+
+**Made on 23 Dec 2026.** Both tiers now use NatureScot's formula; the text below is as approved.
 
 The eye-level view and this map must use one curvature formula. The present one is wrong by a small amount.
 
@@ -69,10 +71,10 @@ Flues and roof plant are left out unless their heights are stated.
 
 ## Wording
 
-> Draft, for JC review: "Places from which the proposed buildings could be seen, worked out from the shape of the land. Trees and buildings are not
+> Reviewed by JC, 23 Dec 2026: "Places from which the proposed buildings could be seen, worked out from the shape of the land. Trees and buildings are not
 > included. MODELLED."
 
-> Draft, for JC review: "As above, with trees and buildings as surveyed in 2020 to 2021. Trees are felled, planted and lose their leaves, so this is not a permanent screen."
+> Reviewed by JC, 23 Dec 2026: "As above, with trees and buildings as surveyed in 2020 to 2021. Trees are felled, planted and lose their leaves, so this is not a permanent screen."
 
 Never "will be seen from", "impact" or "homes".
 
@@ -89,3 +91,8 @@ Never "will be seen from", "impact" or "homes".
 1. Approve this method, or change it.
 2. Correct the curvature formula in both tiers (recommended).
 3. Heights to test: stated, and 25% either side (recommended).
+
+## As built, 23 Dec 2026
+
+- Results, checks and limits are in "Visibility maps" in [`gis-quality.md`](gis-quality.md). Only `larbert` and `auchtertool-cato` are done.
+- **Differs from the note:** open water is not left blank, and mapped buildings and public paths are not counted, because the OpenStreetMap servers refused the requests that day. The sheets say that open water is not marked.

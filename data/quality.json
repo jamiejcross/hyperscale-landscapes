@@ -1,6 +1,6 @@
 {
  "schema": "hyperscale-landscapes/quality@1",
- "note": "What is known about the accuracy and age of each layer. null means the publisher does not state it, and is shown as \"not stated\". Accuracy figures come only from the document linked beside them. Checked 23 Dec 2026. Wording: draft, for JC review.",
+ "note": "What is known about the accuracy and age of each layer. null means the publisher does not state it, and is shown as \"not stated\". Accuracy figures come only from the document linked beside them. Checked 23 Dec 2026. Wording: reviewed by JC, 23 Dec 2026.",
  "surveys": {
   "phase-1": {
    "captured": "2011-2012",
@@ -762,6 +762,40 @@
     "vertical_datum": null,
     "vertical_datum_source": null,
     "completeness_note": "Positions as the state's records give them. Many are not checked on the ground.",
+    "assumed_share": null
+   }
+  },
+  "visibility-bare": {
+   "name": "Visibility on bare ground",
+   "record": {
+    "captured": null,
+    "source_resolution_m": 5,
+    "source_scale": null,
+    "drawn_resolution_m": 5,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Worked out from the shape of the land. It leaves out trees and buildings, so it shows more than could be seen.",
+    "assumed_share": null
+   }
+  },
+  "visibility-screened": {
+   "name": "Visibility with trees and buildings",
+   "record": {
+    "captured": null,
+    "source_resolution_m": 5,
+    "source_scale": null,
+    "drawn_resolution_m": 5,
+    "positional_accuracy_m": null,
+    "positional_accuracy_source": null,
+    "vertical_accuracy_m": null,
+    "vertical_accuracy_source": null,
+    "vertical_datum": null,
+    "vertical_datum_source": null,
+    "completeness_note": "Trees and buildings as they were when surveyed. A power line is treated as solid, which can hide too much.",
     "assumed_share": null
    }
   }

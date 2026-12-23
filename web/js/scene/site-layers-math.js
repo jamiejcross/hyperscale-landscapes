@@ -7,7 +7,7 @@
 import { compass } from './water-supply-math.js';
 
 // The bundle sections drawn as site layers (data/sections.js packs the same list).
-export const SITE_SECTIONS = ['nature', 'heritage', 'community', 'grid', 'connectivity', 'night_lights', 'historic_maps'];
+export const SITE_SECTIONS = ['nature', 'heritage', 'community', 'grid', 'connectivity', 'night_lights', 'historic_maps', 'visibility'];
 export const siteSections = b => { const out = Object.fromEntries(SITE_SECTIONS.filter(k => b?.[k]).map(k => [k, b[k]])); return Object.keys(out).length ? out : null; };
 
 export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
