@@ -12,7 +12,7 @@ is used under the terms of its own licence, with the attribution it requires.
 The project offers nothing for commercial use, and planning material is used for research, criticism and
 education within the UK fair dealing exceptions (CDPA 1988 ss. 29, 30, 32).
 
-**The data inside an export keeps its own licence** (JC, 23 Dec 2026; this wording: draft, for JC review).
+**The data inside an export keeps its own licence** (JC, 23 Dec 2026; wording reviewed by JC, 23 Dec 2026).
 OpenStreetMap data, and anything measured and joined to it such as building heights, is under the Open Database License 1.0.
 The project cannot add a non-commercial limit to it. An offline viewer and a bundle contain that data.
 GIS packages (`hyperscale gis --site <id>`) hold only the layers cleared in [`docs/gis-licences.md`](docs/gis-licences.md), each under its own licence.
