@@ -10,6 +10,7 @@ import { groundUnder, bboxOf } from './datacentre-math.js';
 import { distanceToPolygons, gridFrame } from './eyelevel-math.js';
 import { pointInPolygon } from '../geo.js';
 import { heightOf } from '../geom/building-height.js';
+import { decodeBits, decodeTrees } from './eyelevel-trees.js';
 
 export const NEAR_CLEAR_M = 4;      // surface-model cells this close to the lens are drawn as bare ground
 const DWELLING_NO = /^(industrial|commercial|retail|warehouse|office|school|kindergarten|college|university|hospital|clinic|church|chapel|mosque|temple|cathedral|civic|public|government|train_station|transportation|barn|farm_auxiliary|garage|garages|shed|greenhouse|service|substation|transformer_tower|hangar|stadium|sports_hall|sports_centre|storage_tank|silo|digester|ruins|roof|carport|supermarket|kiosk|hotel|community_centre|fire_station|data_center|power|manufacture|static_caravan_site|bunker|bridge|water_tower)$/;
@@ -100,6 +101,15 @@ export function createLand(pack) {
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (kind[(r + j) * A.w + c + i] === 2 && c + i >= 0 && c + i < A.w) return true;
     return false;
   };
+  // The trees to draw one by one, where the companion file has them (drawing only: sight lines keep to the surface above).
+  const trees = D && doc.trees?.low?.w === A.w ? decodeTrees(doc.trees) : null, low = trees && decodeBits(doc.trees.low);
+  // Whether a point is on or beside a tree or hedge of the survey surface.
+  const onGrowth = (x, y) => {
+    if (!inModel(x, y)) return false;
+    const c = Math.floor(x / W * A.w), r = Math.floor((H - y) / H * A.h);
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = (r + j) * A.w + c + i; if (c + i >= 0 && c + i < A.w && kind[q] === 1 && above[q] > 0.6) return true; }
+    return false;
+  };
   // Can someone here see out along a bearing: nothing within 60 m stands more than about 4 degrees above eye level.
   function open(x, y, dir, h = 1.6) {
     const s = surface('dsm', { eye: [x, y] }), z = dtm(x, y) + h;
@@ -139,7 +149,7 @@ export function createLand(pack) {
     if (he) out.push({ to: reach(he), what: `Copernicus 30 m on a ${Math.round(Hz.dx_m)} m grid` });
     return out;
   }
-  return { pack, W, H, us, dtm, surface, onBlock, open, ground, bare, maxAt, bands, inModel, lidar, C, Hz, D, ce, he, zC, zH, A, above, drawn, kind, masked,
+  return { pack, W, H, us, dtm, surface, onBlock, open, ground, bare, maxAt, bands, inModel, lidar, C, Hz, D, ce, he, zC, zH, A, above, drawn, kind, masked, trees, low, onGrowth,
     extent: outer, edgeKm: (x, y) => inset(x, y, outer) / 1000, frame: doc?.frame ? gridFrame(doc.frame) : null,
     dsm: !!D, blocks, hasSurface: !!D || (pack.buildings || []).length > 0 };
 }

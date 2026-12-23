@@ -30,12 +30,12 @@ export function fullState(s, land, now = new Date()) {
   const dir = Number.isFinite(s.dir) ? ((s.dir % 360) + 360) % 360 : Math.round(F.toGridBearing(x, y, bearingTo([x, y], siteCentre(pack))) * 10) / 10 % 360;
   return { E: Math.round(s.E * 10) / 10, N: Math.round(s.N * 10) / 10, h, reason, dir, tilt: clamp(s.tilt || 0, -TILT_MAX, TILT_MAX), proj,
     hfov: proj === 'cyl' ? clamp(Number.isFinite(s.hfov) && s.hfov !== PLANAR.hfov ? s.hfov : CYL.hfov, CYL.min, CYL.max) : PLANAR.hfov,
-    surf: s.surf === 'dtm' || !land.hasSurface ? 'dtm' : 'dsm', avr: s.avr === 0 ? 0 : 1, wire: s.avr !== 0 && !!s.wire,
+    surf: s.surf === 'dtm' || !land.hasSurface ? 'dtm' : 'dsm', ...(land.trees ? { veg: s.veg === 'surface' ? 'surface' : 'trees', leaf: s.leaf === 'bare' ? 'bare' : 'in' } : {}), avr: s.avr === 0 ? 0 : 1, wire: s.avr !== 0 && !!s.wire,
     t: localToUTC(s.t, pack.region) ? s.t : defaultTime(pack.region, now), labels: !!s.labels, dc: s.dc !== false, round: !!s.round, name: s.name || null, kind: s.kind || null, id: s.id || null };
 }
 export function toView(S, land) {
   const F = land.frame, [x, y] = F.toApp(S.E, S.N), [lon, lat] = toLonLat(land.pack, x, y), u = localToUTC(S.t, land.pack.region);
-  return { x, y, h: S.h, reason: S.reason, dir: F.toAppBearing(x, y, S.dir), tilt: S.tilt, proj: S.proj, hfov: S.hfov, surf: S.surf, avr: S.avr, wire: S.wire, labels: S.labels, dc: S.dc,
+  return { x, y, h: S.h, reason: S.reason, dir: F.toAppBearing(x, y, S.dir), tilt: S.tilt, proj: S.proj, hfov: S.hfov, surf: S.surf, veg: S.veg, leaf: S.leaf, avr: S.avr, wire: S.wire, labels: S.labels, dc: S.dc,
     sun: u && sunPosition(u.year, u.month, u.day, u.hours, lat, lon) };
 }
 
@@ -79,6 +79,7 @@ export function eyeFacts(S, land, P, t, { scale = null, sheetHfov = null } = {})
   else if (D) f.screening = `${t('eye.dsm.cap', { y: year })} ${t('eye.bare.beyond', { x: near })}`;
   else { const n = pack.buildings.length, a = pack.buildings.filter(b => b.a).length; f.screening = `${t('eye.osm.cap', { n, a })} ${t('eye.bare.beyond', { x: near })}`; }
   if (S.surf === 'dsm' && D) f.screening += ` ${t('eye.near')}`;
+  f.trees = S.surf === 'dsm' && land.trees && S.veg !== 'surface' ? `${t('eye.trees.cap', { y: year })} ${t(S.leaf === 'bare' ? 'eye.trees.bare' : 'eye.trees.in')} ${t('eye.trees.sight')}` : null;
   // the proposal
   f.proposal = !items.length ? t(pack.zones?.length ? 'eye.zones.only' : 'eye.none') : !S.dc ? t('eye.off') : (dcCaptionLine(pack.massing, { items, zones: pack.zones || [], outside: 0 }, { region: R }) || '');
   const basis = S.surf === 'dtm' ? t('eye.basis.dtm') : D ? t('eye.basis.dsm', { y: year }) : t('eye.basis.osm');
@@ -98,7 +99,7 @@ export function eyeFacts(S, land, P, t, { scale = null, sheetHfov = null } = {})
 export function metadataRows(f, t) {
   return [['eye.m.type', f.type], ['eye.m.avr', f.avr], ['eye.m.proj', f.projection], ['eye.m.enl', f.enlargement], ['eye.m.time', `${f.time}. ${f.sun}`], ['eye.m.hfov', f.hfov],
     ['eye.m.dir', `${f.direction}; ${f.tilt}`], ['eye.m.grid', f.grid], ['eye.m.ground', `${f.ground}, ${f.groundSource}`], ['eye.m.dist', f.toRed ?? t('eye.nored')], ['eye.m.bldg', f.toBuilding], ['eye.m.lens', f.lens],
-    ['eye.m.scale', f.exaggeration], ['eye.m.terrain', `${f.bands.join('; ')}. ${f.beyond}`], ['eye.m.screen', f.screening], ['eye.m.vis', [f.visibility, f.highest].filter(Boolean).join(' ') || null], ['eye.m.prop', f.proposal], ['eye.m.key', f.key],
+    ['eye.m.scale', f.exaggeration], ['eye.m.terrain', `${f.bands.join('; ')}. ${f.beyond}`], ['eye.m.screen', f.screening], ['eye.m.trees', f.trees], ['eye.m.vis', [f.visibility, f.highest].filter(Boolean).join(' ') || null], ['eye.m.prop', f.proposal], ['eye.m.key', f.key],
     ['eye.m.credit', `${f.credits}. ${f.licence}`]].filter(([, v]) => v).map(([k, v]) => [t(k), v]);
 }
 // The caption, in the shape scene/caption.js draws.
@@ -107,10 +108,12 @@ export function eyeCaption(f, { site, t, small = false, footer = '' }) {
     top: `${f.type} ${f.avr}`,
     legend: [`${f.type} ${f.avr}`, small ? t('eye.small') : null, `${f.projection}, ${t('eye.hfov.cap', { d: f.hfov })}, ${f.tilt}.`,
       t('eye.vp.cap', { n: f.viewpoint, g: f.grid, z: f.ground, h: f.lens, d: f.direction }) + (f.toRed ? ` ${t('eye.red.cap', { d: f.toRed })}` : ''),
-      `${f.time}: ${f.sun}`, `${t('eye.terrain.cap')} ${f.bands.join('; ')}. ${f.beyond}`, f.screening, f.proposal, f.visibility, f.highest, f.key].filter(Boolean).join(' '),
+      `${f.time}: ${f.sun}`, `${t('eye.terrain.cap')} ${f.bands.join('; ')}. ${f.beyond}`, f.screening, f.trees, f.proposal, f.visibility, f.highest, f.key].filter(Boolean).join(' '),
     sources: `${f.credits}. ${f.licence}`, footer: [footer, t('eye.method.see')].filter(Boolean).join(' · ') };
 }
 
+const nf = v => Number(v).toLocaleString('en-GB');
+const treeNumbers = T => ({ n: nf(T.count), r: T.crown_radius.median_m, c: nf(T.crown_radius.clamped), m: nf(T.crown_base.measured), a: nf(T.crown_base.assumed), k: nf(T.crown_base.held_to_cap), o: T.raised_not_drawn_ha, x: T.excluded_at_clip });
 // The method note (Markdown), one per view.
 export function methodNote(S, land, P, t, { version = '', link = '', date = new Date() } = {}) {
   const f = eyeFacts(S, land, P, t), pack = land.pack, D = land.D, m = pack.massing, F = pack.doc?.frame;
@@ -118,6 +121,7 @@ export function methodNote(S, land, P, t, { version = '', link = '', date = new 
   const lines = [`# Method note: ${pack.name}, ${f.viewpoint}`, '', `Made ${date.toISOString().slice(0, 10)} with Hyperscale Landscapes${version ? ` (${version})` : ''}.${link ? ` View: <${link}>` : ''}`, '',
     '## Purpose', '', t('eye.n.purpose'), '', '## The picture', '', ...metadataRows(f, t).map(([k, v]) => `- **${k}:** ${v}`), '',
     '## Terrain and surface', '', ...f.bands.map(b => `- ${b}`), D ? `- ${t('eye.n.dsm', { p: D.programmes.join(', '), y: D.survey_years || t('eye.n.unknown'), c: Math.round(D.coverage * 100), f: D.floor_m })}` : `- ${pack.doc?.elevation?.lidar_dsm_missing || t('eye.n.nodsm')}`,
+    ...(f.trees ? [`- ${t('eye.n.trees', treeNumbers(pack.doc.trees))}`] : []),
     `- ${t('eye.n.offset', { o: land.C?.offset_m ?? 0 })}`, `- ${f.curvature}`, '',
     '## How the camera was placed', '', t('eye.n.camera', { e: F?.epsg, r: F?.residual_m }), '',
     '## How the proposal was placed', '', f.proposal, ...(src.length ? ['', ...src.map(s => `- ${s}`)] : []), '', fit ? t('eye.n.fit', { f: fit }) : t('eye.n.nofit'), '', t('eye.n.platform'), '',
@@ -129,6 +133,7 @@ export function methodNote(S, land, P, t, { version = '', link = '', date = new 
 export function eyeManifest(S, land, P, t, { link = '', date = new Date() } = {}) {
   const f = eyeFacts(S, land, P, t), E = S.round ? Math.floor(S.E / 100) * 100 : S.E, N = S.round ? Math.floor(S.N / 100) * 100 : S.N, { data: _d, ...dsm } = land.D || {}, { data: _h, ...hor } = land.Hz || {};
   return { schema: 'hyperscale-landscapes/eyelevel-view@1', made: date.toISOString(), site: land.pack.site, name: land.pack.name, view: { ...S, E, N, coordinates_rounded_to_m: S.round ? 100 : null, epsg: land.frame.epsg }, link: S.round ? null : link,
-    evidence: { terrain: 'DATA', surface_model: land.D ? 'DATA' : null, buildings: !land.D ? 'DATA (OpenStreetMap); heights ASSUMED where not stated' : land.blocks ? 'DATA (OpenStreetMap outlines; heights measured from LiDAR, ASSUMED where no roof was found)' : null, context_and_horizon: 'CONTEXT', proposal: 'from the planning record: documented or indicative', sun: 'ASSUMED (computed for the stated time)', ridge_lines: 'DATA (drawn from the terrain)', schematic: 'none drawn' },
+    evidence: { terrain: 'DATA', surface_model: land.D ? 'DATA' : null, buildings: !land.D ? 'DATA (OpenStreetMap); heights ASSUMED where not stated' : land.blocks ? 'DATA (OpenStreetMap outlines; heights measured from LiDAR, ASSUMED where no roof was found)' : null, context_and_horizon: 'CONTEXT', proposal: 'from the planning record: documented or indicative', sun: 'ASSUMED (computed for the stated time)', ridge_lines: 'DATA (drawn from the terrain)', schematic: f.trees ? 'leaves, branches, trunks and crown outlines' : 'none drawn' },
+    trees: f.trees ? { season: S.leaf === 'bare' ? 'bare branches' : 'in leaf', ...(({ data, low, record, fields, unit_m, ...rest }) => rest)(land.pack.doc.trees) } : null,
     facts: f, visibility: P.sight && { points: P.sight.total, visible: P.sight.visible, fraction: P.sight.fraction }, curvature: CURVATURE, lidar_dsm: land.D ? dsm : null, horizon: land.Hz ? hor : null, frame_residual_m: land.pack.doc?.frame?.residual_m };
 }

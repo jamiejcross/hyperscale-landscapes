@@ -70,6 +70,7 @@ export const MODULES = {
   'hl/eyelevel': 'js/scene/eyelevel.js',
   'hl/eyelevel-ui': 'js/scene/eyelevel-ui.js',
   'hl/eyelevel-land': 'js/scene/eyelevel-land.js',
+  'hl/eyelevel-trees': 'js/scene/eyelevel-trees.js',
   'hl/eyelevel-math': 'js/scene/eyelevel-math.js',
   'hl/eyelevel-caption': 'js/scene/eyelevel-caption.js',
   'hl/export/eyelevel-sheet': 'js/export/eyelevel-sheet.js',

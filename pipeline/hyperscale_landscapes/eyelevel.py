@@ -200,11 +200,18 @@ def bake_eyelevel(site_id: str, km: float = HORIZON_KM) -> dict:
            "frame": frame_fit(bundle["bbox"], grid_epsg(region, bundle["bbox"]), horizon["horizon_km"] * 1000),
            "elevation": {"lidar_dsm": dsm, "lidar_dsm_missing": why}, "context": {"horizon": horizon}}
     out = sites / f"{site_id}.eyelevel.json.gz"
+    # separate trees (eyelevel_trees.py) stand on the surface's own grid: kept while that is the same survey and size
+    old = json.loads(gzip.decompress(out.read_bytes())) if out.exists() else {}
+    trees = old.get("trees")
+    if trees and dsm and all((old["elevation"]["lidar_dsm"] or {}).get(k) == dsm[k] for k in ("w", "h", "survey_years")) and old["bbox"] == doc["bbox"]:
+        doc["trees"] = trees
+    elif trees:
+        print(f"{site_id}: the surface has changed, so its separate trees are left out: run eyelevel_trees {site_id} again", flush=True)
     data = gzip.compress(json.dumps(doc, separators=(",", ":")).encode(), 9, mtime=0)
     out.write_bytes(data)
     bundle["schema"] = B.SCHEMA
     bundle["eyelevel"] = {"file": out.name, "bytes": len(data), "horizon_km": horizon["horizon_km"], "dsm": bool(dsm),
-                          "dsm_years": dsm and dsm["survey_years"]}
+                          "dsm_years": dsm and dsm["survey_years"], **({"trees": trees["count"]} if "trees" in doc else {})}
     after = B._write(path, bundle)
     return {"site": site_id, "bundle_before": len(before), "bundle_after": len(after), "eyelevel_bytes": len(data),
             "dsm_coverage": dsm and dsm["coverage"], "dsm_years": dsm and dsm["survey_years"], "dsm_same_survey": dsm and dsm["same_survey_as_dtm"],

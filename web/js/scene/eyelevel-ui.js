@@ -49,6 +49,7 @@ export function mountEyeLevel(host) {
         </fieldset>
         <fieldset><legend>${t('eye.surf')}</legend>
           <select name="surf" aria-label="${t('eye.surf')}">${land.hasSurface ? `<option value="dsm">${t(surf)}</option>` : ''}<option value="dtm">${t('eye.surf.dtm')}</option></select>
+          ${land.trees ? `<label name="vegRow">${t('eye.veg')} <select name="veg"><option value="in">${t('eye.veg.in')}</option><option value="bare">${t('eye.veg.bare')}</option><option value="surface">${t('eye.veg.surface')}</option></select></label>` : ''}
           <label>${t('eye.style')} <select name="style"><option value="massing">${t('eye.style.massing')}</option><option value="wire">${t('eye.style.wire')}</option><option value="outline">${t('eye.style.outline')}</option></select></label>
           <label>${t('eye.when')} <input type="datetime-local" name="t"></label>
           <label class="check"><input type="checkbox" name="labels"> ${t('eye.labels')}</label>
@@ -75,6 +76,7 @@ export function mountEyeLevel(host) {
     on('face', 'click', () => set({ dir: undefined }));
     on('proj', 'change', () => set({ proj: q('proj').value, hfov: undefined })); on('hfov', 'input', () => set({ hfov: +q('hfov').value }, true));
     on('surf', 'change', () => set({ surf: q('surf').value })); on('labels', 'change', () => set({ labels: q('labels').checked }));
+    if (land.trees) on('veg', 'change', () => { const v = q('veg').value; set({ veg: v === 'surface' ? 'surface' : 'trees', leaf: v === 'bare' ? 'bare' : 'in' }); });
     on('style', 'change', () => { const s = q('style').value; set({ avr: s === 'outline' ? 0 : 1, wire: s === 'wire' }); });
     on('t', 'change', () => set({ t: q('t').value.slice(0, 16) }));
     on('leave', 'click', leave); on('roundIt', 'click', () => answer(true)); on('exact', 'click', () => answer(false));
@@ -105,6 +107,7 @@ export function mountEyeLevel(host) {
     q('h').value = S.h; q('reasonRow').hidden = !S.reason; if (S.reason) q('reason').value = S.reason;
     q('dir').value = Math.round(S.dir) % 360; q('dirV').value = `${Math.round(S.dir) % 360}° ${compass(S.dir)}`; q('tilt').value = S.tilt; q('tiltV').value = `${S.tilt}°`;
     q('proj').value = S.proj; q('widthRow').hidden = S.proj !== 'cyl'; q('hfov').value = S.hfov; q('hfovV').value = `${S.hfov}°`; q('extraRow').hidden = S.proj === 'cyl';
+    if (land.trees) { q('vegRow').hidden = S.surf !== 'dsm'; q('veg').value = S.veg === 'surface' ? 'surface' : S.leaf; }
     q('surf').value = S.surf; q('style').value = S.avr === 0 ? 'outline' : S.wire ? 'wire' : 'massing'; q('t').value = S.t; q('labels').checked = S.labels;
     q('private').hidden = true;
   }
@@ -165,7 +168,7 @@ export function mountEyeLevel(host) {
     if (S.dc && e.has('solid')) it.push({ mark: 'eyeDoc', text: t('eye.legend.doc') }); if (S.dc && e.has('dashed')) it.push({ mark: 'eyeInd', text: t('eye.legend.ind') });
     if (S.dc && e.size) it.push({ mark: 'eyeHid', text: t('eye.legend.hid') }); if (L.red?.length) it.push({ mark: 'eyeRed', text: t('eye.legend.red') });
     if (facts.edgeSeen) it.push({ mark: 'eyeEdge', text: t('eye.legend.edge') });
-    if (D) it.push({ swatch: eye.colours.veg, text: t('eye.legend.veg') }); if (S.surf === 'dsm') it.push({ swatch: eye.colours.building, text: t('eye.legend.bld') });
+    if (D) it.push({ swatch: eye.colours.veg, text: t(land.trees && S.veg !== 'surface' ? 'eye.legend.trees' : 'eye.legend.veg') }); if (S.surf === 'dsm') it.push({ swatch: eye.colours.building, text: t('eye.legend.bld') });
     return it.map(i => ({ ...i, text: spell(i.text) }));
   };
   // The captioned picture. Social sizes: the frame is fitted whole, never cropped or stretched.

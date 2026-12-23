@@ -96,12 +96,12 @@ export function urlWriter(get, ms = 300) {
 
 // The eye-level view in the URL. Everything is written, so a link always
 // gives the same picture; anything out of range is dropped on reading.
-const EYE_KEYS = ['eye', 'h', 'hr', 'dir', 'tilt', 'proj', 'hfov', 'surf', 'avr', 'wire', 't'];
+const EYE_KEYS = ['eye', 'h', 'hr', 'dir', 'tilt', 'proj', 'hfov', 'surf', 'veg', 'leaf', 'avr', 'wire', 't'];
 export function eyeParams(v) {
   if (!v || !Number.isFinite(v.E) || !Number.isFinite(v.N)) return {};
   const n = (x, d) => String(+Number(x).toFixed(d));
   return { eye: `${n(v.E, 1)},${n(v.N, 1)}`, h: n(v.h, 2), ...(v.reason ? { hr: v.reason.slice(0, 80) } : {}), dir: n(((v.dir % 360) + 360) % 360, 1), tilt: n(v.tilt || 0, 1),
-    proj: v.proj === 'cyl' ? 'cyl' : 'planar', hfov: n(v.hfov, 1), surf: v.surf === 'dtm' ? 'dtm' : 'dsm', avr: v.avr === 0 ? '0' : '1', ...(v.wire ? { wire: '1' } : {}), t: v.t };
+    proj: v.proj === 'cyl' ? 'cyl' : 'planar', hfov: n(v.hfov, 1), surf: v.surf === 'dtm' ? 'dtm' : 'dsm', ...(v.veg === 'surface' ? { veg: 'surface' } : {}), ...(v.leaf === 'bare' ? { leaf: 'bare' } : {}), avr: v.avr === 0 ? '0' : '1', ...(v.wire ? { wire: '1' } : {}), t: v.t };
 }
 export function parseEye(p) {
   const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(p.get('eye') || ''); if (!m) return null;
@@ -110,6 +110,8 @@ export function parseEye(p) {
   if (p.get('hr')) out.reason = p.get('hr').slice(0, 80);
   if (['planar', 'cyl'].includes(p.get('proj'))) out.proj = p.get('proj');
   if (['dtm', 'dsm'].includes(p.get('surf'))) out.surf = p.get('surf');
+  if (p.get('veg') === 'surface') out.veg = 'surface';
+  if (p.get('leaf') === 'bare') out.leaf = 'bare';
   if (['0', '1'].includes(p.get('avr'))) out.avr = +p.get('avr');
   if (p.get('wire') === '1') out.wire = true;
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(p.get('t') || '')) out.t = p.get('t');

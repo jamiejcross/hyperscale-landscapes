@@ -411,6 +411,12 @@ Terrain and Electricity Grid, on by default.
 
 - **A report only.** Frames change when JC approves them, site by site. Red-line strips under 60 m wide (access options) do not count towards a frame.
 
+**GIS quality, Stage 8: separate trees at eye level (decision record, 23 Dec 2026).** Results in `docs/gis-quality.md`.
+
+- **Drawing only.** Sight lines still meet the survey surface, so no published figure changes.
+- **Measured position, height, width and crown base; illustrative leaves.** No leaf or branch is drawn above the surveyed height at its own spot. That one rule applies to every tree, and no tree is adjusted by hand.
+- **`laspy` and `lazrs` are an optional extra** (`points`), approved by JC on 23 Dec 2026. The points are read while baking and are not kept.
+
 ---
 
 ## 12. Risks

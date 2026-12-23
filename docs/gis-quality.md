@@ -296,3 +296,51 @@ Reading them showed an error in the eye-level code: it uses `(1 − k)` where Na
 
 The licence list is in [`docs/gis-licences.md`](gis-licences.md) and waits for JC's decision. **The `hyperscale gis` command has not been built**, because the list decides what it may write.
 It found one conflict: the project offers every download as CC BY-NC-SA, but OpenStreetMap data cannot be given a non-commercial limit.
+
+## Stage 8: separate trees in the eye-level view (23 Dec 2026)
+
+Done for **larbert** and **auchtertool-cato** only. Other sites wait for JC's approval. New York is unchanged.
+
+### Measured
+
+| | Larbert | Auchtertool |
+|---|---:|---:|
+| Trees in the model | 12,248 | 5,372 |
+| Median crown radius (the old rule gave about 3 m) | 4.5 m | 4.7 m |
+| Crown bases held to the limit of 42% of height | 14% | 21% |
+| Crown bases assumed, because there were too few survey points | 8 | 3 |
+| Point files read, and not kept | 12 (463 MB) | 15 (557 MB) |
+| Eye-level file, before and after | 1.22 to 1.40 MB | 0.80 to 0.90 MB |
+
+Crown bases were compared by eye with the raw points of eight separate trees at Larbert. Undergrowth and low branches can make a base look lower than it is: at least one of the eight was.
+Hedges, scrub and long grass are the survey's other growth up to 6 m. Some of the lowest is probably crops or rough grass.
+Raised cells mostly along power lines are not drawn (7.7 ha at Larbert, 19.7 ha at Auchtertool), but they still count in the line of sight.
+
+### Sight lines and the picture
+
+The sight-line results at all eight viewpoints are **identical** before and after: they are still worked out from the survey surface.
+The table gives the share of the proposal's picture area not covered by anything, in a 180-degree view.
+
+| Viewpoint | Survey surface | Trees in leaf | Bare branches |
+|---|---:|---:|---:|
+| larbert, stirling-road | 40.6% | 41.4% | 41.4% |
+| larbert, a9-west | 21.6% | 21.8% | 24.5% |
+| larbert, kinnaird-primary-school | 0% | 0% | 0% |
+| larbert, forth-valley-hospital | 0% | 0.2% | 0.9% |
+| auchtertool, b925-west | 36.4% | 41.4% | 42.5% |
+| auchtertool, primary-school | 8.3% | 8.6% | 9.1% |
+| auchtertool, main-street | 14.1% | 14.5% | 17.0% |
+| auchtertool, boglily-road | 74.6% | 79.3% | 83.0% |
+
+At first the drawn crowns hid 6.5 points more than the survey at a9-west, because their outlines were fuller than the measured canopy. One rule for every tree fixed it: no leaf or branch is drawn above the surveyed height at its own spot.
+The largest difference left is 5 points, at b925-west and boglily-road. Drawing the raised cells along the power lines would close 1.8 and 3.6 points of it. The rest is gaps between crowns.
+
+### Speed
+
+On JC's Mac, in Chrome, at 1,600 px wide: about 4 ms for a single frame and 24 to 29 ms for a 90-degree panorama at full quality. Moving to a new viewpoint takes about 0.25 s. **Not tested on a phone.**
+
+### For JC to choose
+
+- **Season.** "In leaf" is the default and the caption names the season.
+- **Survey points in the Point Cloud style.** The brief asks for a size limit first. Proposed: at most 1 MB more for each site, and no file over 5 MB. Nothing baked. For now that style draws the same leaf shapes in its own colours.
+- **Other sites.** Each needs about a minute and up to about 0.5 GB of reading. Sites surveyed only in Phase 1 or 2 would have assumed crown bases.
