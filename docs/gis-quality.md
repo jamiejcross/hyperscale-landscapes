@@ -242,3 +242,46 @@ work noted in TODO.md. Nothing has been fetched.
 
 Two mock-ups in `output/gis-stage4/geology-options.jpg` (not in the repository). **A:** every assumed boundary dashed and seams broken. **B:** the wall fades with depth. Neither is built.
 **A is recommended:** it marks what is assumed, survives black-and-white printing, and matches how geological maps show inferred lines. B can suggest that the rock itself changes.
+
+## Stage 5: site frames and red lines (23 Dec 2026)
+
+`python tools/check_frames.py` reproduces the brief's table and runs in CI as a report. Two sites are cut off: `ravenscraig` (35% of the red line is inside)
+and `duns` (72%). At `chapelcross` the map pin is 540 m outside the site. **No frame has been changed and nothing rebaked.**
+
+### What each red line covers
+
+- **`ravenscraig` (25/00838/PAN), 64.6 ha in three parts:** the pre-application notice for the AI data centre campus itself, not the wider regeneration area. It includes
+  battery storage that needs a separate consent. The largest part, 42 ha, lies almost wholly outside the present model.
+- **`duns` (25/01835/SCR and 26/01660/PAN), 148 ha:** the boundary includes long strips for access options. The main ground is 87 ha (the screening report says about 88 ha), and 99% of it is in the model already.
+- **The other seven** are single applications for a data centre, with no strips of note. `coldstream` and `duns` are screening requests and `westerhill` and `ravenscraig` pre-application notices, so their boundaries may change.
+
+### Proposed frames
+
+Sizes are east to west × north to south, followed by the number of mapped buildings inside. Strips narrower than 60 m are left out. "Move" is how far the centre would shift.
+
+| Site | Site frame, 250 m buffer | 500 m buffer | 1,000 m buffer | Move | Red line inside a 3.2 × 1.6 km comparison frame |
+|---|---|---|---|---|---|
+| south-gyle | 0.8 × 0.8 km, 129 | 1.3 × 1.3 km, 538 | 2.3 × 2.3 km, 2,061 | 21 m | 100% |
+| chapelcross | 1.8 × 1.6 km, 132 | 2.3 × 2.1 km, 216 | 3.3 × 3.1 km, 271 | 269 m | 100% |
+| westerhill | 1.0 × 1.5 km, 41 | 1.5 × 2.0 km, 306 | 2.5 × 3.0 km, 1,709 | 188 m | 100% |
+| larbert | 1.2 × 1.0 km, 397 | 1.7 × 1.5 km, 1,251 | 2.7 × 2.5 km, 3,661 | 131 m | 100% |
+| auchtertool-cato | 1.8 × 1.5 km, 119 | 2.3 × 2.0 km, 169 | 3.3 × 3.0 km, 268 | 480 m | 100% |
+| greenock | 1.5 × 1.3 km, 170 | 2.0 × 1.8 km, 307 | 3.0 × 2.8 km, 892 | 174 m | 100% |
+| ravenscraig | 3.1 × 1.7 km, 664 | 3.6 × 2.2 km, 2,136 | 4.6 × 3.2 km, 5,977 | 1064 m | 100% |
+| duns | 2.1 × 1.7 km, 3 | 2.6 × 2.2 km, 10 | 3.6 × 3.2 km, 27 | 197 m | 71% |
+| coldstream | 1.8 × 1.4 km, 54 | 2.3 × 1.9 km, 87 | 3.3 × 2.9 km, 233 | 115 m | 100% |
+
+- **Site frame:** main ground plus 500 m. 250 m leaves out many nearby buildings (see the counts); 1,000 m makes models up to 4.6 km wide, so everything prints smaller.
+- **Comparison frame:** 3.2 × 1.6 km, the size used now, centred on the main ground. It holds every main ground.
+- **Recommended:** move and rebake `ravenscraig` first. It is the only model that misses most of its site. The other eight hold their main ground, so they can wait.
+
+Maps: `output/gis-stage5/frames.jpg` (not in the repository).
+
+### Sites with only a pin
+
+18 Scottish sites have no red line on record. The map in step 1 now draws a dashed circle of 550 m round the pin and says that the location is approximate. The radius comes from the nine
+pins that can be checked: the farthest was 540 m from its boundary. For eight of them it was under 50 m.
+
+### Record fields
+
+Each Scottish site record has a `frame` section: `basis` (`pin` for all today), `buffer_m`, `planning_ref`, `red_line_in_frame` and `checked`. `last_verified` is untouched.

@@ -48,6 +48,13 @@
       "min_lon": -5.05651,
       "max_lon": -5.00526
     },
-    "model_bbox_note": "3.2 × 1.6 km (east–west × north–south) centred on the APRS pin; a modelling extent, not a site boundary."
+    "model_bbox_note": "3.2 × 1.6 km (east–west × north–south) centred on the APRS pin; a modelling extent, not a site boundary.",
+    "frame": {
+      "basis": "pin",
+      "buffer_m": null,
+      "planning_ref": null,
+      "red_line_in_frame": null,
+      "checked": "2026-12-23"
+    }
   }
 }

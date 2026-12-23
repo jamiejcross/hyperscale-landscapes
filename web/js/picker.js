@@ -99,8 +99,11 @@ export function createPicker(el, { onBBox, onSection = () => {}, onBoundary = ()
   }
 
   let pin = null;
-  function showPin([lon, lat], label) {
-    pin?.remove();
+  // approxM: with no boundary on record, a dashed circle for how far the site may lie from the pin.
+  let ring = null;
+  function showPin([lon, lat], label, approxM = 0) {
+    pin?.remove(); ring?.remove(); ring = null;
+    if (approxM) ring = L.circle([lat, lon], { radius: approxM, color: '#000', weight: 1.5, dashArray: '6 6', fill: false, interactive: false }).addTo(map);
     pin = L.circleMarker([lat, lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#000000', fillOpacity: 1 })
       .addTo(map).bindTooltip(label);
   }

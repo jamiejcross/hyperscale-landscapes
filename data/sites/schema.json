@@ -303,6 +303,19 @@
             "null"
           ]
         },
+        "frame": {
+          "type": "object",
+          "description": "How model_bbox was placed (tools/check_frames.py). Not a check of the planning record: that is last_verified, set only by a person.",
+          "additionalProperties": false,
+          "required": ["basis", "buffer_m", "planning_ref", "checked"],
+          "properties": {
+            "basis": { "enum": ["red line", "pin"] },
+            "buffer_m": { "type": ["number", "null"] },
+            "planning_ref": { "type": ["string", "null"] },
+            "red_line_in_frame": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+            "checked": { "type": ["string", "null"], "format": "date" }
+          }
+        },
         "model_bbox_wide": {
           "type": "object"
         },

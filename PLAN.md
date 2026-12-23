@@ -407,6 +407,10 @@ Terrain and Electricity Grid, on by default.
 - **One register, not one record per bundle.** `data/quality.json` and `data/survey_shares.json` are read by both tiers, so wording can change without rebaking.
 - **Only publishers' figures.** Anything else is `null` and shown as "not stated".
 
+**GIS quality, Stage 5: frames and red lines (decision record, 23 Dec 2026).** Results in `docs/gis-quality.md`.
+
+- **A report only.** Frames change when JC approves them, site by site. Red-line strips under 60 m wide (access options) do not count towards a frame.
+
 ---
 
 ## 12. Risks

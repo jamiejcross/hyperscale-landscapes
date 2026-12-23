@@ -16,6 +16,7 @@ jobs:
       - run: pip install -e "pipeline[dev,uk]"   # uk: rasterio + pyproj, used by the elevation, NLCD and NAIP tests
       - run: python -m pyflakes pipeline/hyperscale_landscapes pipeline/tests
       - run: pytest pipeline/tests -q
+      - run: python tools/check_frames.py   # a report: frames against red lines; it never fails the run
   web:
     runs-on: ubuntu-latest
     steps:

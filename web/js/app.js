@@ -225,6 +225,7 @@ const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 
 // A site's stated area: hectares (Scotland), or as the record stated it with
 // hectares in brackets (New York: "76 acres (30.8 ha)").
+const PIN_ERROR_M = 550;
 function siteArea(p) {
   const conv = p.unit_conversions?.stated_site_area_ha?.match(/^converted from (.+)$/);
   if (p.region !== 'US-NY') return `${p.stated_site_area_ha} ha`;
@@ -244,7 +245,9 @@ async function chooseSite(entry) {
   const rl = p.massing?.red_line;
   if (site.geometry) setBoundary(site, { site: (p.sources || [])[0]?.title || 'the site record' });
   else if (rl?.geometry) setBoundary(rl.geometry, { site: redLineSource(rl, p) });
-  if (p.location) picker.showPin(p.location, p.name);
+  // A Scottish record with only a map pin: of nine pins checked against a red line, the farthest was 540 m from it (tools/check_frames.py).
+  const approx = p.frame?.basis === 'pin' && !site.geometry && !rl?.geometry;
+  if (p.location) picker.showPin(p.location, p.name, approx ? PIN_ERROR_M : 0);
   const row = (k, v) => v == null || v === '' ? '' : `<dt>${k}</dt><dd>${v}</dd>`;
   const by = p.reported_by ? ` (reported by ${esc(p.reported_by)})` : '';
   const links = (p.sources || []).filter(x => !/^APRS map of proposed/.test(x.title)).map(x => `<a href="${esc(x.url)}" rel="noopener" target="_blank">${esc(x.title)}</a>`).join('<br>');
@@ -256,7 +259,7 @@ async function chooseSite(entry) {
     ${row('Site area', p.stated_site_area_ha != null ? `${siteArea(p)}${by}` : null)}
     ${row('Planning stage', p.status ? esc(p.status) : 'not stated')}
     ${row(p.region === 'US-NY' ? 'Municipality' : 'Council', esc(p.local_authority))}
-  </dl><p>${esc(p.notes)}</p><p class="hint">${esc(p.verification || '')} The marker shows the reported location. Model area: ${esc(p.model_bbox_note || 'a box around the site')}</p><p>${links}</p>${landNoteHtml(bundle)}`;
+  </dl><p>${esc(p.notes)}</p><p class="hint">${esc(p.verification || '')} The marker shows the reported location.${approx ? ` ${t('pick.approx', { m: PIN_ERROR_M })}` : ''} Model area: ${esc(p.model_bbox_note || 'a box around the site')}</p><p>${links}</p>${landNoteHtml(bundle)}`;
 }
 
 // The site note on Indigenous land (New York; indigenous.public_view): JC's
