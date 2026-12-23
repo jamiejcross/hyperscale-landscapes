@@ -62,7 +62,7 @@ South Gyle, Auchtertool and Greenock were built at ×1 and ×2 in both tiers. Py
 
 ### Example images made before the change
 
-Not replaced: JC sees the new look first. `docs/img/`: `auchtertool-context.png`, `detail-ring.jpg`, `site-layers.jpg`.
+Remade at true height on 23 Dec 2026, with the cameras worked out from JC's originals so that the framing stays close. `docs/img/`: `auchtertool-context.png`, `detail-ring.jpg`, `site-layers.jpg`.
 `web/img/home/`: `hero`, `model`, `scotland`, `new-york`, `og` (all sizes). `plan` is seen from directly above, so the change barely shows.
 `docs/img/eyelevel-sheet.jpg` is already at true scale.
 
@@ -344,7 +344,7 @@ On JC's Mac, in Chrome, at 1,600 px wide: about 4 ms for a single frame and 24 t
 ### For JC to choose
 
 - **Season.** "In leaf" is the default and the caption names the season.
-- **Survey points in the Point Cloud style.** The brief asks for a size limit first. Proposed: at most 1 MB more for each site, and no file over 5 MB. Nothing baked. For now that style draws the same leaf shapes in its own colours.
+- **Survey points in the Point Cloud style.** Approved by JC on 23 Dec 2026 and built: see "Second set of answers".
 - **Other sites.** Each needs about a minute and up to about 0.5 GB of reading. Sites surveyed only in Phase 1 or 2 would have assumed crown bases.
 
 ## Decisions of 23 Dec 2026
@@ -430,3 +430,20 @@ Heights, trees and terrain from the 2025 national survey are left out until its 
   `coldstream` lies on the border, so its map data came from two extracts, Scotland and Northumberland, both of 22 Dec 2026. `duns` still shows 72% of its red line: the rest is long access strips.
   At `westerhill` the ring of surroundings now leaves out small buildings and paths and uses 8 m ground, to stay under the size limit; the model itself is unaffected.
   East to west is still the longest side, so prints keep their scale and get deeper north to south.
+
+## Second set of answers (23 Dec 2026)
+
+Branch `gis-10-visibility-and-choices`, on JC's Mac only.
+
+- **Geology walls:** assumed boundaries are dashed. **Printed woodland:** green at every site. **Eye level** button: now in "Context views".
+- **Visibility layer.** "Visibility" (with trees and buildings) and "Visibility: bare ground only" cover the model and its detail ring at `larbert`, `auchtertool-cato`, `greenock`, `chapelcross` and `south-gyle`. The pictures are separate files beside each bundle, which keeps bundles under 5 MB.
+  - Heights at `chapelcross` are maximum or indicative (9, 15 and 40 m). `greenock` shows developable areas at a maximum of 18 m, not building designs.
+  - "None could be seen" has its own pale colour, so that land colours are not read as part of the map. Uncoloured means open water, inside the proposed outlines, or not surveyed.
+  - The layer is not drawn in the Point Cloud style.
+  - **No building outline or height on record, so no layer (22):** blackdog, clydebridge, cockenzie, coldstream, data-vita-fortis, data-vita-lancaster-road, data-vita-south-lanridge, drumshangie, dunbar, duns, freeport-west-calder, haspielaw, hunterston, hurlford, irvine-i3, killean-cowal, newhouse, ochiltree, plean, ravenscraig, wester-hermiston, westerhill.
+- **Community councils:** boundary, name and stated status at all 27 Scottish sites. No contact details.
+- **Survey points:** 24 sites, at most 1 MB each. One random return for each square of about 2.8 m, and up to three in trees. Larger sites use wider squares (3.84 m at `ravenscraig`).
+  - No file at `blackdog` (Phase 1), `chapelcross` (National LiDAR Programme) or `killean-cowal` (no LiDAR surface), nor in New York. They keep the even scatter.
+  - Survey tiles are missing over part of `cockenzie` (57% of squares) and `coldstream`; the scatter fills those places.
+  - At eye level a near tree has only a few points, because of the thinning.
+- **New wording for JC to review:** the point-cloud caption and `eye.trees.points`.

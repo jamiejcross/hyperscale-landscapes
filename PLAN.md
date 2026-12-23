@@ -428,6 +428,9 @@ Terrain and Electricity Grid, on by default.
 
 **GIS quality review (decision record, 23 Dec 2026).** Answers to `docs/gis-review.md`; details in "Decisions of 23 Dec 2026" in `docs/gis-quality.md`.
 
+**GIS quality, second answers (decision record, 23 Dec 2026).** Details in "Second set of answers" in `docs/gis-quality.md`.
+JC chose dashed geology boundaries, green printed woodland, trees in leaf, survey points in the Point Cloud style and new example images; asked for a Visibility layer over the detail ring (Scotland first) and community councils; and extended the DEC decision of 11 Dec 2026 to DEC's wetland maps. No push to GitHub yet.
+
 - **Approved by JC:** measured heights, woodland and separate trees at every Scottish site with a surface survey; the visibility method, for two sites; NatureScot's curvature formula;
   site frames of the main ground plus 500 m, `ravenscraig` first; GIS packages with cleared layers only, each under its own licence; the false mounds fixed; relation buildings added; roads flush.
 - **Licences.** A download as a whole is no longer described as CC BY-NC-SA throughout: the data inside keeps its own licence (`DATA_LICENCES.md`).
