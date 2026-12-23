@@ -116,8 +116,11 @@ def _build_parser() -> argparse.ArgumentParser:
     b.add_argument("--out_dir", default="output")
     b.add_argument("--cache_dir", default=None)
     b.add_argument("--force", action="store_true", help="Re-fetch cached data")
+    b.add_argument("--woodland", action="store_true",
+                   help="Add the tree canopy as one raised layer, from LiDAR (Scotland). Its colour is the "
+                        "land's, unless the preset is 'woodland'. Trees are at building scale")
     b.add_argument("--preset", default="power-and-place",
-                   help="Print preset: power-and-place, residues, full, classic, single-colour")
+                   help="Print preset: power-and-place, residues, woodland, full, classic, single-colour")
     b.add_argument("--no_features", action="store_true",
                    help="Leave out power, rail, residues and receptors")
     b.add_argument("--no_pegs", action="store_true", help="No pylon or turbine pegs")

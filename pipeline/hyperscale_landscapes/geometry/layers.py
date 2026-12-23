@@ -12,7 +12,7 @@ stay legible at any print size (a 10 m substation would otherwise be a
 0.4 mm speck).
 
 2D overlap priority, highest first:
-    water > roads > power > rail > residues
+    water > roads > power > rail > residues > woodland
 Lower-priority areas are cut back where a higher one already sits, and
 every pad is cut around building footprints, so no two printed parts
 occupy the same volume.
@@ -258,6 +258,7 @@ def build_layers(ctx, features, bld_meshes, bld_info, *, pegs=True, screen=False
     residues = unary_union(res_polys + res_points) if (res_polys or res_points) else Polygon()
     residues = residues.difference(occupied).difference(building_union)
     layers["residues"] += _slabs(residues, ctx, RESIDUE_RAISE_MM, "residues")
+    info["occupied"] = unary_union([occupied, residues, building_union])
 
     # ---------------- Receptors (buildings re-assigned, never new geometry) ----
     receptor_areas = unary_union([p for f, g in of("receptors") for p in _polys(g)]) \
@@ -288,6 +289,25 @@ def build_layers(ctx, features, bld_meshes, bld_info, *, pegs=True, screen=False
             info["features"][layer] = dict(sorted(kinds.items(), key=lambda kv: -kv[1]))
     info["receptor_buildings"] = n_receptors
     return layers, keep, info
+
+
+def woodland_slabs(ctx, area, height, occupied, building_exag=1.0):
+    """The woodland canopy as closed solids on the land, cut back to where no
+    other layer stands. ``height(points)`` is the canopy height in metres; like
+    buildings it is not affected by the terrain exaggeration."""
+    w2mm, ground = ctx["world_to_mm"], ctx["sample_elev"]
+    margin = ctx["terrain_bbox"].buffer(-MIN_STRIP_MM / 2 / w2mm)
+    out = []
+    for part in separated_parts(make_valid(area.intersection(margin).difference(occupied)), simplify_tol=ctx["simplify_tol"]):
+        if part.area < (MIN_STRIP_MM / w2mm) ** 2:
+            continue
+        sl = slab_from_poly(part, lambda p: np.asarray(ground(p)) + height(p) * building_exag, 0.0, 0.0, ctx["interior_spacing"] * 1.5,
+                            bottom_elev_fn=ground, bottom_offset=-BURY_MM / w2mm, max_seg=max(4.0, ctx["interior_spacing"] * 1.5))
+        if sl is not None and sl.is_watertight:
+            out.append(sl)
+        elif sl is not None:
+            log.warning("  woodland: dropped a non-watertight slab")
+    return out
 
 
 def _num(v, default):

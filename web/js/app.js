@@ -12,6 +12,7 @@ import { fetchOSM, parseOSM } from './data/overpass.js';
 import { loadElevation, ATTRIBUTION as ELEV_ATTRIBUTION } from './data/elevation.js';
 import { readBoundary } from './data/upload.js';
 import { decodeHeights } from './geom/building-height.js';
+import { decodeWoodland } from './geom/woodland.js';
 import { buildModel, printObjects, pauseHeights, concat, nudgeDuplicates } from './geom/model.js';
 import { planDatacentre, datacentrePrintMesh } from './geom/datacentre-plan.js';
 import { captionLine as dcCaptionLine, datacentreAvailable, redLineSource } from './scene/datacentre-math.js';
@@ -86,11 +87,11 @@ setGeologyText(Object.fromEntries(GEOLOGY_TEXT_KEYS.map(k => [k, t(k)])));   // 
 }
 // Class breaks for the NAEI drape across all curated sites (ASSUMED); the drape falls back to this site's own cells without them.
 state.naeiBreaks = await fetch('data/naei_breaks.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
-for (const id of ['power-and-place', 'residues', 'full', 'classic']) {
+for (const id of ['power-and-place', 'residues', 'woodland', 'full', 'classic']) {
   state.presets[id] = await (await fetch(`data/presets/${id}.json`)).json();
   $('preset').append(new Option(state.presets[id].name, id, id === 'power-and-place', id === 'power-and-place'));   // step 4, beside the 3MF
 }
-$('preset').addEventListener('change', () => studio?.update());   // Studio's "Print colours" follows the set
+$('preset').addEventListener('change', () => { if ($('preset').value === 'woodland') $('woodland').checked = true; studio?.update(); });   // Studio's "Print colours" follows the set
 
 // ---------------- Step 1: choose an area ----------------
 const picker = createPicker($('map'), {
@@ -383,7 +384,7 @@ const paintSwatches = () => document.querySelectorAll('#layer-list .swatch[data-
 function showPreview() {
   const { model, osm, opts, form } = state.model;
   eyeMode?.leave(); state.eyePack = null;
-  $('preview').hidden = false; $('export').hidden = false; showRaise();
+  $('preview').hidden = false; $('export').hidden = false; showRaise(); showWoodland();
   if (!scene) {
     scene = createScene($('view'));
     scene.setUnits(regionInfo(state.region).units);
@@ -702,12 +703,20 @@ function showRaise() {
   $('raise-low-label').textContent = t('print.raise', { m }); $('raise-low').disabled = !n; if (!n) $('raise-low').checked = false;
   $('raise-low-hint').textContent = n ? t('print.raise.hint', { m, n: n.toLocaleString('en-GB') }) : t('print.raise.none');
 }
-function printModel() {
-  const { model, opts, elev, osm } = state.model;
-  if (!$('raise-low').checked) return model;
-  const m = layerMetres(), labels = opts.labels && [opts.labels[0], opts.labels[1], [t('print.raise.label', { m }), 3.6], ...opts.labels.slice(2)];
-  return buildModel({ bbox: state.bbox, elev, osm, opts: { ...opts, buildingMinM: m, labels } });
+// Woodland is offered only where the site's bundle has a canopy; areas drawn by the user have none.
+function showWoodland() {
+  const w = state.bundle?.woodland; $('woodland-row').hidden = !w; if (!w) $('woodland').checked = false;
+  $('preset').querySelector('[value=woodland]').hidden = !w; if (!w && $('preset').value === 'woodland') $('preset').value = 'power-and-place';
+  if (w) $('woodland-hint').textContent = [w.pct_modelled < 100 ? t('print.woodland.hint', { years: w.years.map(y => y.replace('-', '–')).join(', ') }) : '', w.pct_modelled ? t('print.woodland.modelled', { pct: w.pct_modelled }) : ''].filter(Boolean).join(' ');
 }
+function printModel() {
+  const { model, opts, elev, osm } = state.model, raise = $('raise-low').checked, wood = $('woodland').checked && state.bundle?.woodland;
+  if (!raise && !wood) return model;
+  const m = layerMetres(), labels = raise && opts.labels ? [opts.labels[0], opts.labels[1], [t('print.raise.label', { m }), 3.6], ...opts.labels.slice(2)] : opts.labels;
+  return buildModel({ bbox: state.bbox, elev, osm, opts: { ...opts, ...(raise ? { buildingMinM: m } : {}), woodland: decodeWoodland(wood), labels } });
+}
+// What a print file says about its woodland, and whose data it is.
+const woodlandLine = (model, opts) => (model.report.woodland ? ` ${model.report.woodland.text}${opts.zExag === 1 ? '' : `. ${t('print.woodland.scale')}`}. ${state.bundle.woodland.attribution}` : '');
 $('dl-3mf').onclick = async () => {
   const { opts, form } = state.model;
   const btn = $('dl-3mf'); btn.disabled = true;
@@ -725,7 +734,7 @@ $('dl-3mf').onclick = async () => {
       title: state.name || 'Terrain model', parts,
       metadata: {
         Designer: 'Hyperscale Landscapes (browser)',
-        Description: captionText(opts, form, { print: true, heights: model.report.buildingHeights.text }) + (dcMesh ? ` ${t('dc.print.note')} ${dcCaptionLine(state.massing, state.dcPlan, { zExag: opts.zExag, inPrint: true, region: state.region })}` : ''),
+        Description: captionText(opts, form, { print: true, heights: model.report.buildingHeights.text }) + woodlandLine(model, opts) + (dcMesh ? ` ${t('dc.print.note')} ${dcCaptionLine(state.massing, state.dcPlan, { zExag: opts.zExag, inPrint: true, region: state.region })}` : ''),
         Copyright: `${elevAttr()}; Map data ${OSM_ATTR}`,
         LicenseTerms: 'Map data ODbL 1.0',
         CreationDate: new Date().toISOString().slice(0, 10),
@@ -736,7 +745,7 @@ $('dl-3mf').onclick = async () => {
 };
 $('dl-stl').onclick = () => {
   const model = printModel();
-  const ids = ['terrain', 'water', 'buildings', 'receptors', 'roads', 'rail', 'railDisused', 'power', 'residues'];
+  const ids = ['terrain', 'water', 'buildings', 'receptors', 'roads', 'rail', 'railDisused', 'power', 'residues', 'woodland'];
   const meshes = ids.map(i => model.layers[i]);
   if (state.dcPrint && state.dcPlan?.items.length) meshes.push(datacentrePrintMesh(state.dcPlan));   // only when asked for
   save(writeSTL(meshes, `Hyperscale Landscapes: ${state.name}`.slice(0, 79)), `${slug()}.stl`);

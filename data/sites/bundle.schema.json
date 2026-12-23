@@ -54,6 +54,16 @@
         "rows": {"type": "object", "propertyNames": {"pattern": "^[wr][0-9]+$"}, "additionalProperties": {"type": "array", "items": {"type": "integer"}, "minItems": 5, "maxItems": 5}}
       }
     },
+    "woodland": {
+      "type": "object",
+      "description": "@11: tree canopy height (metres = byte x step_m) smoothed over about 10 m, on a grid spanning the model (row 0 north), for the woodland layer of a print (providers/woodland_surface.py). Scotland only.",
+      "required": ["w", "h", "step_m", "cell_m", "data", "pct_modelled", "years", "evidence", "attribution"],
+      "properties": {
+        "evidence": {"enum": ["DATA", "MODELLED"]},
+        "pct_modelled": {"type": "number", "minimum": 0, "maximum": 100},
+        "data": {"type": "string", "contentEncoding": "base64"}
+      }
+    },
     "nature": {"$ref": "#/$defs/site_layer"},
     "heritage": {"$ref": "#/$defs/site_layer"},
     "community": {"$ref": "#/$defs/site_layer"},

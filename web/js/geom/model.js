@@ -18,6 +18,7 @@
 //
 // The result is lower resolution than the Python tier (edges follow the
 // grid) and has no valley carving; the UI says so.
+import { printable as printableWoodland, woodlandText } from './woodland.js';
 import earcut from '../../vendor/earcut.js';
 import { makeProjection, pointInPolygon, polygonsOf, ringArea } from '../geo.js';
 import { RECEPTOR_BUILDINGS } from '../data/overpass.js';
@@ -674,6 +675,20 @@ export function buildModel({ bbox, elev, osm, opts }) {
   }
 
   // ---- Water levels: sea and lochs are level; rivers sit below their banks ----
+  // Woodland, only when asked for (print files): the canopy that will print at this
+  // scale, on whatever land no other layer has taken.
+  const wood = opts.woodland ? printableWoodland(opts.woodland, mmPerM) : null;
+  if (wood) {
+    const { w, h } = opts.woodland, m = new Uint8Array(cx * cy);
+    for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) {
+      const k = j * cx + i, c = Math.min(w - 1, Math.floor((i + 0.5) / cx * w)), r = Math.min(h - 1, Math.floor((j + 0.5) / cy * h));
+      if (!taken[k] && wood.mask[r * w + c]) { m[k] = 1; taken[k] = 1; }
+    }
+    fixDiagonals(m, cx, cy, taken);
+    masks.woodland = m;
+    report.woodland = { ...wood.facts, text: woodlandText(wood.facts, opts.woodland.years, opts.woodland.pct_modelled) };
+  }
+
   const zTop = Float32Array.from(H.z);
   const W = waterLevels(grid, masks.water, seaCells, osm.water, H, zAt, opts, report);
   // Screen only: the height each cut vertex would have with its channel filled
@@ -712,6 +727,15 @@ export function buildModel({ bbox, elev, osm, opts }) {
     railDisused: slab('railDisused', MM.raise.railDisused),   // printed with 'rail', drawn in its own colour
     residues: slab('residues', MM.raise.residues),
   };
+
+  if (wood) {
+    const { w, h } = opts.woodland;
+    const height = v => {                            // canopy height in metres at a grid vertex
+      const i = v % nx, j = (v - i) / nx, fx = clamp(i / cx * w - 0.5, 0, w - 1), fy = clamp(j / cy * h - 0.5, 0, h - 1), c = Math.min(Math.floor(fx), w - 2), r = Math.min(Math.floor(fy), h - 2), tx = fx - c, ty = fy - r, z = wood.z;
+      return (1 - ty) * ((1 - tx) * z[r * w + c] + tx * z[r * w + c + 1]) + ty * ((1 - tx) * z[(r + 1) * w + c] + tx * z[(r + 1) * w + c + 1]);
+    };
+    layers.woodland = slabFromMask(grid, masks.woodland, v => H.z[v] + height(v) * opts.buildingExag * mmPerM, v => H.z[v] - MM.bury);
+  }
 
   // ---- Buildings and receptors ----
   // Every building at its true height, on screen and in print. A lower limit
@@ -870,9 +894,11 @@ export function nudgeDuplicates(mesh, eps = 0.0005) {
 
 const SUBLAYERS = { rail: ['rail', 'railDisused'] };
 export function printObjects(model, preset) {
+  // woodland with no colour of its own is printed in the land's
+  const own = preset.objects.some(o => o.layers.includes('woodland')), of = o => (!own && model.layers.woodland && o.layers.includes('terrain') ? [...o.layers, 'woodland'] : o.layers);
   return preset.objects.map(o => ({
-    name: o.name, slot: o.slot, colour: o.colour, layers: o.layers,
-    mesh: nudgeDuplicates(concat(o.layers.flatMap(l => SUBLAYERS[l] || [l]).map(l => model.layers[l]).filter(Boolean))),
+    name: o.name, slot: o.slot, colour: o.colour, layers: of(o),
+    mesh: nudgeDuplicates(concat(of(o).flatMap(l => SUBLAYERS[l] || [l]).map(l => model.layers[l]).filter(Boolean))),
   }));
 }
 

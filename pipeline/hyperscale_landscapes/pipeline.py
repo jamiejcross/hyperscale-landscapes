@@ -104,6 +104,7 @@ class BuildOptions:
     preset: str = "power-and-place"  # see data/presets/
     features: bool = True             # power, rail, residues, receptors, land cover
     pegs: bool = True                 # pylons and wind turbines as pegs
+    woodland: bool = False            # the tree canopy as one raised layer (LiDAR; Scotland)
     labels: bool = True               # engraved base labels
     viewer: bool = False              # also write the offline 3D viewer (HTML)
     all_layers: bool = False          # viewer: also trees, structures, geology, context, water, pollution
@@ -126,6 +127,15 @@ def scale_text(terrain: float, buildings: float = 1.0) -> str:
     if z < 1:
         return f"Height reduced to ×{z:g}; buildings ×{b:g}"
     return f"Height exaggerated ×{z:g}; " + ("buildings at true height" if b == 1 else f"buildings ×{b:g}")
+
+
+def woodland_note(info: dict, opts: BuildOptions) -> str:
+    """What a file says about its woodland layer, if it has one."""
+    w = info.get("woodland")
+    if not w:
+        return ""
+    return w["text"] + ("" if opts.z_exag == 1 and opts.building_exag == 1 else
+                        ". Trees are at true height; the terrain is not" if opts.building_exag == 1 else f". Tree heights ×{opts.building_exag:g}")
 
 
 def exaggeration_note(opts: BuildOptions) -> str:
@@ -955,6 +965,24 @@ def _phase2_hook(ctx, *, terrain, bld_meshes, bld_info, road_meshes, water_meshe
         if screen is not None:
             screen["features"] = fr.data
         info.update(linfo)
+    occupied = info.pop("occupied", None)
+
+    # ---- Woodland canopy (only when asked for, or when the preset has a colour for it) ----
+    if opts.woodland:
+        from shapely.ops import unary_union
+        from .geometry.layers import woodland_slabs
+        from .providers import woodland_surface as wood
+        bb = {"min_lat": opts.min_lat, "max_lat": opts.max_lat, "min_lon": opts.min_lon, "max_lon": opts.max_lon}
+        sec = wood.load(bb, opts.site, ctx["cache_dir"])
+        if sec is None:
+            log.warning("Woodland: no canopy data for this area; the layer is left out")
+        else:
+            if occupied is None:
+                occupied = unary_union([g for g in [ctx["river_shape"], ctx["road_network"], *(p for p, _ in bld_info)] if g is not None])
+            area, height, facts = wood.shape_and_height(sec, ctx["width_m"], ctx["height_m"], w2mm)
+            layers["woodland"] = woodland_slabs(ctx, area, height, occupied, opts.building_exag)
+            info["woodland"] = {"text": wood.text(facts, sec["years"], sec["pct_modelled"]), **facts,
+                                **{k: sec[k] for k in ("evidence", "pct_modelled", "programmes", "years", "modelled_dates", "smoothed_m", "min_height_m", "attribution")}}
 
     # ---- Engraved base labels ----
     if opts.labels:
@@ -1020,6 +1048,8 @@ def build(opts: BuildOptions) -> dict:
     cache_dir = Path(opts.cache_dir) if opts.cache_dir else default_cache_dir()
     cache_dir.mkdir(parents=True, exist_ok=True)
     preset = load_preset(opts.preset)
+    if any("woodland" in o["layers"] for o in preset["objects"]) and not preset.get("single"):
+        opts.woodland = True
 
     r = _build_core(opts, out_dir, cache_dir, hook=_phase2_hook)
     meshes = r["layers"]
@@ -1028,7 +1058,7 @@ def build(opts: BuildOptions) -> dict:
     info = r["info"]
     attrib_sources = {k: v for k, v in sources.items()
                       if not (k == "coastline" and not r.get("n_sea"))}
-    attribution = provenance.attribution_line(attrib_sources)
+    attribution = "; ".join(t for t in (provenance.attribution_line(attrib_sources), (info.get("woodland") or {}).get("attribution")) if t)
     title = opts.name or f"Terrain {opts.bbox_id}"
 
     # ---- Group layers into print objects by preset ----
@@ -1037,7 +1067,10 @@ def build(opts: BuildOptions) -> dict:
     parts = []
     objects = {}
     for obj in preset["objects"]:
-        ms = [meshes[l] for l in obj["layers"] if l in meshes and len(meshes[l].faces)]
+        ls = list(obj["layers"])
+        if "terrain" in ls and "woodland" in meshes and not any("woodland" in o["layers"] for o in preset["objects"]):
+            ls.append("woodland")          # no colour of its own: the same filament as the land
+        ms = [meshes[l] for l in ls if l in meshes and len(meshes[l].faces)]
         colour = obj["colour"]
         if preset["id"] == "classic":   # honour --colour_* for the classic layout
             key = legacy.get(obj["layers"][0], obj["layers"][0])
@@ -1045,12 +1078,12 @@ def build(opts: BuildOptions) -> dict:
         mesh = trimesh.util.concatenate(ms) if ms else trimesh.Trimesh()
         parts.append(Part(obj["name"], mesh, colour, obj["slot"]))
         objects[obj["name"]] = {
-            "slot": obj["slot"], "colour": colour, "layers": obj["layers"],
+            "slot": obj["slot"], "colour": colour, "layers": ls,
             "faces": int(len(mesh.faces)),
             "watertight": bool(mesh.is_watertight) if len(mesh.faces) else None}
 
     meta = {"Designer": "Hyperscale Landscapes " + __version__,
-            "Description": ". ".join(t for t in (exaggeration_note(opts), building_heights_note(r, opts)) if t),
+            "Description": ". ".join(t for t in (exaggeration_note(opts), building_heights_note(r, opts), woodland_note(info, opts)) if t),
             "Copyright": attribution,
             "LicenseTerms": "Map data ODbL 1.0; see manifest for all sources",
             "CreationDate": time.strftime("%Y-%m-%d")}
@@ -1067,7 +1100,7 @@ def build(opts: BuildOptions) -> dict:
         from .geometry.union import union_solids
         _progress(19, "Boolean union for single-colour STL")
         single = load_preset("single-colour")["objects"][0]["layers"]
-        extras = [meshes[l] for l in single if l != "terrain" and l in meshes]
+        extras = [meshes[l] for l in [*single, "woodland"] if l != "terrain" and l in meshes]
         merged, union_stats = union_solids(terrain, extras)
         out_stl = out_dir / f"terrain_{opts.bbox_id}.stl"
         merged.export(str(out_stl))
@@ -1086,7 +1119,8 @@ def build(opts: BuildOptions) -> dict:
         bundle = None
         if opts.all_layers:
             bundle = _screen_bundle(opts, out_dir)
-        size = write_viewer(out_viewer, layer_meshes=meshes, opts=opts, preset=preset,
+        size = write_viewer(out_viewer, layer_meshes={k: v for k, v in meshes.items() if k != "woodland"},   # on screen, single trees
+                            opts=opts, preset=preset,
                             features=info.get("feature_list"), sources_text=attribution,
                             disclosure=exaggeration_note(opts), building_heights=building_heights_note(r, opts),
                             report={"buildings": r["counts"].get("buildings", 0)},
@@ -1129,6 +1163,7 @@ def build(opts: BuildOptions) -> dict:
                                  "out_dir", "cache_dir", "force")},
         "disclosure": exaggeration_note(opts),
         "building_heights": {"text": building_heights_note(r, opts), **r["building_heights"]} if r.get("building_heights") else None,
+        "woodland": info.get("woodland"),
         "attribution": attribution,
         "provenance": {layer: provenance.lookup(src) for layer, src in sources.items()},
         "world": {"width_m": r["width_m"], "height_m": r["height_m"],

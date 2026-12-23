@@ -1,0 +1,9 @@
+{ "id": "woodland", "name": "Woodland",
+  "description": "Four colours: land, water, woodland, and everything built.",
+  "objects": [
+    { "name": "Land",      "slot": 1, "colour": "#8B7355", "layers": ["terrain"] },
+    { "name": "Water",     "slot": 2, "colour": "#4488CC", "layers": ["water"] },
+    { "name": "Woodland",  "slot": 3, "colour": "#4F7A3A", "layers": ["woodland"] },
+    { "name": "Buildings, power, roads and rail", "slot": 4, "colour": "#C8C8C8", "layers": ["buildings", "receptors", "residues", "power", "roads", "rail"] }
+  ]
+}

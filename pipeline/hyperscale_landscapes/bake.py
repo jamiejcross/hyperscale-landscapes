@@ -60,7 +60,9 @@ print was made with (``osm.outlines``).
 Schema @11 (23 Dec 2026, GIS quality brief) adds ``building_heights``: heights
 measured from LiDAR inside each building outline, keyed by OpenStreetMap type
 and id and kept apart from the OpenStreetMap data (providers/building_heights.py).
-The print and the screen both read it. Scotland only.
+The print and the screen both read it. Scotland only. It also adds ``woodland``:
+the tree canopy smoothed over about 10 m on an 8 m grid, read only when a print
+file with woodland is asked for (providers/woodland_surface.py).
 
     python -m hyperscale_landscapes.bake auchtertool-cato
     python -m hyperscale_landscapes.bake --reuse auchtertool-cato     # keep the bundle's OSM and elevation
@@ -72,6 +74,7 @@ The print and the screen both read it. Scotland only.
     python -m hyperscale_landscapes.bake --environment lysander      # New York: add or refresh only DEC's environmental quality layers
     python -m hyperscale_landscapes.eyelevel auchtertool-cato         # the eye-level companion file
     python -m hyperscale_landscapes.bake --heights auchtertool-cato   # add or refresh only the measured building heights
+    python -m hyperscale_landscapes.bake --woodland auchtertool-cato  # add or refresh only the woodland canopy for the print
     python -m hyperscale_landscapes.bake --layers auchtertool-cato    # add or refresh only the site layers
     python -m hyperscale_landscapes.bake --layers=nature,heritage auchtertool-cato   # only those named
     python -m hyperscale_landscapes.bake --detail auchtertool-cato    # add or refresh only the detail ring, and the context that moves out with it
@@ -193,7 +196,18 @@ def add_heights(bundle: dict) -> dict:
     return bundle
 
 
-def bake_heights(site_id: str, out=None) -> dict:
+def add_woodland(bundle: dict) -> dict:
+    """Add or refresh ``woodland`` (@11): the smoothed canopy, for the print; absent where there is no canopy data."""
+    from .providers import woodland_surface as W
+    sec = W.section(W.surface(bundle["bbox"], bundle["osm"]["elements"], DEFAULT_CACHE))
+    bundle["schema"] = SCHEMA
+    bundle.pop("woodland", None)
+    if sec:
+        bundle["woodland"] = {**sec, "fetched": time.strftime("%Y-%m-%d")}
+    return bundle
+
+
+def bake_heights(site_id: str, out=None, add=None) -> dict:
     """Only the measured building heights; every other section is kept. ``out``: write
     somewhere else, leaving the site's own bundle as it is."""
     from pathlib import Path
@@ -203,7 +217,7 @@ def bake_heights(site_id: str, out=None) -> dict:
         raise SystemExit(f"{site_id}: no building heights in New York (3DEP is bare ground only)")
     path = sites / f"{site_id}.bundle.json.gz"
     before = path.read_bytes()
-    bundle = add_heights(json.loads(gzip.decompress(before)))
+    bundle = (add or add_heights)(json.loads(gzip.decompress(before)))
     after = _write(Path(out) if out else path, bundle)
     sec = bundle.get("building_heights")
     return {"site": site_id, "bundle_before": len(before), "bundle_after": len(after), "measured": len(sec["rows"]) if sec else 0}
@@ -232,6 +246,7 @@ def add_sections(bundle: dict, site: dict, site_id: str | None) -> dict:
     bundle["pollution"] = pollution_section(site)
     if site_id:
         add_heights(bundle)
+        add_woodland(bundle)
     return add_ring(bundle, site, site_id) if site_id else add_context(bundle, site)
 
 
@@ -758,6 +773,8 @@ if __name__ == "__main__":
             print(json.dumps(bake_detail(sid, ring_pad)), flush=True)
         elif "--heights" in args:
             print(json.dumps(bake_heights(sid)), flush=True)
+        elif "--woodland" in args:
+            print(json.dumps(bake_heights(sid, add=add_woodland)), flush=True)
         elif "--water" in args:
             print(json.dumps(bake_water(sid)), flush=True)
         elif "--environment" in args:

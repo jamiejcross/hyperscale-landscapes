@@ -58,6 +58,7 @@ export const MODULES = {
   'hl/config': 'js/config.js',
   'hl/geom/model': 'js/geom/model.js',
   'hl/geom/building-height': 'js/geom/building-height.js',
+  'hl/geom/woodland': 'js/geom/woodland.js',
   earcut: 'vendor/earcut.js',
   'hl/datacentre': 'js/scene/datacentre.js',
   'hl/datacentre-math': 'js/scene/datacentre-math.js',

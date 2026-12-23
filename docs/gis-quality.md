@@ -160,3 +160,46 @@ block's top edge. The detail ring draws buildings flat, so it has no second heig
 ### New wording (draft, for JC review)
 
 `print.raise*` in `data/i18n/en-GB.json`; the sentence on blocks in `web/method.html`; "Building heights: …" in captions and files.
+
+## Stage 3: a woodland canopy layer (23 Dec 2026)
+
+An option for print files, called "Woodland", **off by default**. In the browser it is under "3D printing"; in Python it is `--woodland`.
+
+- **Source:** the canopy height model in `providers/canopy.py`, which already leaves out buildings, water, power lines and turbines.
+- **What prints:** the canopy averaged over about 10 m, at least 2.5 m tall, and at least 1 mm wide in print (21 m on the ground at 150 mm).
+  Gaps under 1 mm² are filled and patches under 1 mm² dropped. The rules are the same in both tiers and tested against one table.
+- **Height:** the average height of the canopy, which is lower than the tallest trees. Trees use the building scale. When the terrain is
+  exaggerated, the file says that the trees are not. No minimum print height is applied: at 150 mm, 7–28% of the printed canopy, by site,
+  is under one 0.2 mm layer (4.3 m); at 250 mm, 0–1%.
+- **On screen nothing changes.** Single trees are still drawn there, so the two never appear together.
+- **Every other layer has priority** where they overlap: water, roads, power, rail, residues and buildings.
+
+| Site, 150 mm | Canopy after averaging | Printed | Too small to print |
+|---|---|---|---|
+| plean | 115.1 ha | 104.9 ha | 10.5 ha |
+| larbert | 117.4 ha | 89.3 ha | 28.3 ha |
+| auchtertool-cato | 52.8 ha | 44.3 ha | 8.6 ha |
+
+### Checks
+
+- `plean`, `larbert` and `auchtertool-cato` build watertight in both tiers and need no supports. With the option off, every layer is identical.
+- No power-line fins at Plean: seen in the picture of the finished print file (`output/gis-stage3/`, not in the repository).
+- **Sliced:** Plean at 150 mm, 0.2 mm layers, one colour, Bambu Studio for the A1. Without woodland 1 h 36 min and 38.1 g; with it 1 h 45 min and
+  38.9 g. Nothing has been printed.
+- The canopy adds 3–43 kB to a bundle. It is baked for these three sites only.
+
+### For JC to choose
+
+- **Land's colour or green.** Without a colour of its own, woodland is printed with the land and shows as texture. The new "Woodland" colours give
+  it a green filament and put everything built in one colour. Both are in place, so either can be removed.
+
+### Modelled canopy
+
+Gaps in the LiDAR are filled from the Meta/WRI map and stated as MODELLED: 100% at `killean-cowal`, 1.4% at `cockenzie`, 0.1% at `ochiltree`, none
+elsewhere. Areas drawn in the browser have no canopy, so the option is hidden there. The Python tier can measure any area in Scotland.
+
+### New York
+
+The option is not offered. What exists: NLCD tree canopy cover (the share of each 30 m cell under trees, MODELLED, already in the bundles), which has no
+heights; the Meta/WRI canopy height map (MODELLED); and USGS 3DEP point clouds, which would allow measured heights but need the point-cloud
+work noted in TODO.md. Nothing has been fetched.
