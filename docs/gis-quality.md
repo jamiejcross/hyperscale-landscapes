@@ -285,3 +285,9 @@ pins that can be checked: the farthest was 540 m from its boundary. For eight of
 ### Record fields
 
 Each Scottish site record has a `frame` section: `basis` (`pin` for all today), `buffer_m`, `planning_ref`, `red_line_in_frame` and `checked`. `last_verified` is untouched.
+
+## Stage 6: zone of theoretical visibility (23 Dec 2026)
+
+The method note is in [`docs/ztv-method.md`](ztv-method.md) and waits for JC's approval. **Nothing has been built.** GLVIA3 and NatureScot's 2017 guidance were read; TIN 09/19 was not found.
+Reading them showed an error in the eye-level code: it uses `(1 − k)` where NatureScot's Annex D has `(1 − 2k)`, so the allowance for curvature is 0.01 m too large at 1 km and
+0.58 m too large at 10 km. It is not yet corrected, because it changes a published calculation.

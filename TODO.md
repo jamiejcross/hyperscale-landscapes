@@ -44,7 +44,7 @@ Work noted for later, not yet planned or approved. Site-record checks are in
 
 ## Eye-level views (from docs/claude-code-prompt-eye-level.md, Dec 2026)
 
-- **Curvature and refraction.** Radius and coefficient are to be confirmed against the Landscape Institute's TIN 09/19.
+- **Curvature and refraction.** Radius and coefficient are to be confirmed against the Landscape Institute's TIN 09/19. NatureScot's 2017 guidance (Annex D) has `(1 − 2k)`; our code has `(1 − k)`. Fix proposed in `docs/ztv-method.md`, waiting for JC.
 - **Viewpoints.** The 15 at auchtertool-cato, larbert, chapelcross and cayuga-lansing are drafts by the project team, for JC
   review. None comes from an applicant's LVIA: no such list is in the repository. The other 28 sites have none yet, and open
   at a public road about 500 m from the site.
