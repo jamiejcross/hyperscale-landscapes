@@ -314,7 +314,7 @@ FEMA flood zones (unreachable here), surficial geology (ScienceBase 403).
   something out of sight does not exist.
 - **Viewpoints.** Curated ones are public places only. A point at a possible home brings a warning before saving, with the option
   of a grid reference rounded to 100 m.
-- **Curvature and refraction.** Radius 6,371 km, coefficient 0.075: **to confirm against TIN 09/19**, which was not found.
+- **Curvature and refraction.** Corrected 23 Dec 2026 (JC) to NatureScot's formula, `c²(1 − 2k) / 2r`, k = 0.075, r = 6,367 km. TIN 09/19 was not found.
 - **Where it differs from the brief.** The surface model and horizon sit in a companion file, `<site>.eyelevel.json.gz` (0.3 to
   1.35 MB), loaded when the mode is opened, so the main bundle stays small. Bundles are @8. Surface cells within 4 m of the lens are
   drawn as bare ground, trees and buildings inside a proposed footprint are left out while it is shown, and stepped traced outlines
@@ -393,7 +393,7 @@ Terrain and Electricity Grid, on by default.
 - **Kept apart from OpenStreetMap:** heights are in the bundle's `building_heights` section, keyed by type and id (schema @11).
 - **90th percentile, not the median:** proposed; JC to confirm. Both are stored, so the choice needs no new measurement.
 - **The browser's 0.6 mm minimum is removed**, which fixes the known problem of Stage 1. A minimum is offered for print files only, and stated.
-- **Roads 0.2 mm proud** (were 0.5 mm) in both tiers: proposed; JC to confirm or choose flush.
+- **Roads flush** (were 0.5 mm, then 0.2 mm proud) in both tiers: JC, 23 Dec 2026.
 - **Four sites baked.** The others wait for JC.
 
 **GIS quality, Stage 3: woodland canopy in print (decision record, 23 Dec 2026).** Results in `docs/gis-quality.md`.
@@ -425,3 +425,11 @@ Terrain and Electricity Grid, on by default.
 - **Overpass load and outages** during public meetings. Pre-baked curated sites (above) remove the dependency for the common path.
 - **Bambu 3MF metadata** is undocumented and changes between Studio versions. I'll keep it minimal and test it in the current release.
 - **Licence drift** in UK datasets. `DATA_LICENCES.md` records the date each licence was checked.
+
+**GIS quality review (decision record, 23 Dec 2026).** Answers to `docs/gis-review.md`; details in "Decisions of 23 Dec 2026" in `docs/gis-quality.md`.
+
+- **Approved by JC:** measured heights, woodland and separate trees at every Scottish site with a surface survey; the visibility method, for two sites; NatureScot's curvature formula;
+  site frames of the main ground plus 500 m, `ravenscraig` first; GIS packages with cleared layers only, each under its own licence; the false mounds fixed; relation buildings added; roads flush.
+- **Licences.** A download as a whole is no longer described as CC BY-NC-SA throughout: the data inside keeps its own licence (`DATA_LICENCES.md`).
+- **Left to Claude:** how to draw buildings with no roof in the survey or one much taller part. The table and reasons are in `docs/gis-quality.md`.
+- **Waiting:** the `ravenscraig` frame and the counts on the visibility maps need OpenStreetMap data that the public servers refused.

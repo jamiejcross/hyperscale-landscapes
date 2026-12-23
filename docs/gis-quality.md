@@ -55,7 +55,7 @@ South Gyle, Auchtertool and Greenock were built at ×1 and ×2 in both tiers. Py
 - For Greenock and South Gyle, the public map servers refused one query in the Python tier (power, rail, residues and schools). It was
   answered from the same query stored in the site bundle (24 Nov 2026).
 
-### New wording (draft, for JC review)
+### New wording (reviewed by JC, 23 Dec 2026)
 
 `size.exag.true`, `size.relief`, `size.relief.low` and `size.relief.unknown` in `data/i18n/en-GB.json`; the vertical-scale line in
 `web/method.html`; step 2 of "How it works" on the home page; the ×1 phrase in the data-centre caption.
@@ -118,7 +118,7 @@ The brief's test gave nearly the same results. Its counts are lower because it l
 
 ### Baked so far
 
-`south-gyle`, `larbert`, `chapelcross` and `auchtertool-cato` only. Every other site keeps its old heights until JC approves a rebake. A trial of all
+All Scottish sites with a surface survey, since 23 Dec 2026. A trial of all
 27 outside the repository added at most 19 kB to a bundle; the largest would be `clydebridge` at 4.70 MB (the limit is 5 MB).
 
 ### In print
@@ -144,7 +144,7 @@ One 0.2 mm layer is 4.3 m on the ground at 150 mm, and 2.6 m at 250 mm (3.2 km m
 | south-gyle | 96% | 22% | 33% | 6% |
 | larbert | 99% | 11% | 23% | 5% |
 
-  Flush roads (`--road_raise 0`) also build as one watertight model. JC chooses.
+  **Flush since 23 Dec 2026 (JC):** `--road_raise 0` is now the default in both tiers. See "Decisions of 23 Dec 2026" below.
 - **Not changed, for JC:** water stands 0.3 mm above its bed; power and rail 0.4 mm, power lines 0.35 mm, disused rail 0.25 mm and residues
   0.3 mm above the ground. At 150 mm, 0.4 mm is 8.5 m, higher than 87% of South Gyle's buildings.
 - **Sliced** in Bambu Studio 2.9.2 for the A1 without supports, South Gyle single-colour STL at 150 mm: 34 layers and 33 g at 0.2 mm, 57 layers and
@@ -157,7 +157,7 @@ Buildings are now the same blocks as on the model, not ragged raised cells, at s
 surface. A block at the 90th percentile can stand slightly above the survey's roof, so part of the proposal may be drawn as visible just below a
 block's top edge. The detail ring draws buildings flat, so it has no second height.
 
-### New wording (draft, for JC review)
+### New wording (reviewed by JC, 23 Dec 2026)
 
 `print.raise*` in `data/i18n/en-GB.json`; the sentence on blocks in `web/method.html`; "Building heights: …" in captions and files.
 
@@ -208,7 +208,7 @@ work noted in TODO.md. Nothing has been fetched.
 
 - **`data/quality.json`** has one record for each layer; **`data/survey_shares.json`** has each LiDAR survey's share of the 26 Scottish sites with LiDAR.
   Neither is in the bundles, so no site was rebaked. A test fails if a layer is added without a record, or if an accuracy figure has no source.
-- **Shown** in a new "Accuracy and age" panel, in the Python manifest (`quality`) and on a new page, `web/accuracy.html` (draft, for JC review).
+- **Shown** in a new "Accuracy and age" panel, in the Python manifest (`quality`) and on a new page, `web/accuracy.html` (reviewed by JC, 23 Dec 2026).
 - **Captions** now give the survey years, such as "LiDAR surveyed 2020–2021". Images already made are unchanged.
 - **Accuracy figures found:** BGS 1:50,000 mapping, about 50 m (user guide OR/24/041, section 6.3); Copernicus GLO-30, under 4 m in height and 6 m in
   position for 90% of points (product handbook 5.0). The Scottish LiDAR records give none, nor does OpenStreetMap. The USGS S1M page gives none for the product.
@@ -228,15 +228,17 @@ work noted in TODO.md. Nothing has been fetched.
 | irvine-i3 | phase-6 97.9%, phase-4 0.44%, phase-1 1.4% | 0.27% | 0.22 m, up to 1.73 m |
 | ochiltree | phase-4 99.93% | 0.07% | -0.15 m, up to 1.83 m |
 
-### Filled gaps: these matter on land at two sites
+### Filled gaps: these mattered on land at two sites
+
+**Fixed 23 Dec 2026 (JC): see "Decisions of 23 Dec 2026" below.** This is what was found before.
 
 - **`cockenzie`:** 22% is filled, and 98% of that is sea. The sea is filled at 0 m, about 2.6 m above the LiDAR's own sea level, which leaves a low step offshore.
   One patch of 2 ha is on land, where the power station stood. The radar recorded the buildings, so the model has a false mound about 14 m high, up to 26 m at its edge.
 - **`hunterston`:** 1.2 ha on land beside the power station, a false mound about 10 m high, up to 18 m.
 - **Elsewhere** the gaps are under 0.5 ha each, with steps of up to 4.5 m.
 
-**Proposed fix, not made:** fill patches on land smoothly from the LiDAR round their edge, and fill sea at the LiDAR's own sea level. It would change the terrain and prints of
-`cockenzie` and `hunterston`, slightly change `coldstream`, `duns`, `hurlford`, `irvine-i3` and `ochiltree`, and need those sites rebaked. For JC to decide.
+**Proposed at the time:** fill patches on land smoothly from the LiDAR round their edge, and fill sea at the LiDAR's own sea level. It would change the terrain and prints of
+`cockenzie` and `hunterston`, slightly change `coldstream`, `duns`, `hurlford`, `irvine-i3` and `ochiltree`, and need those sites rebaked.
 
 ### For JC to choose: geology walls
 
@@ -288,13 +290,13 @@ Each Scottish site record has a `frame` section: `basis` (`pin` for all today), 
 
 ## Stage 6: zone of theoretical visibility (23 Dec 2026)
 
-The method note is in [`docs/ztv-method.md`](ztv-method.md) and waits for JC's approval. **Nothing has been built.** GLVIA3 and NatureScot's 2017 guidance were read; TIN 09/19 was not found.
+The method note is in [`docs/ztv-method.md`](ztv-method.md), approved by JC on 23 Dec 2026; results are below. GLVIA3 and NatureScot's 2017 guidance were read; TIN 09/19 was not found.
 Reading them showed an error in the eye-level code: it uses `(1 − k)` where NatureScot's Annex D has `(1 − 2k)`, so the allowance for curvature is 0.01 m too large at 1 km and
-0.58 m too large at 10 km. It is not yet corrected, because it changes a published calculation.
+0.58 m too large at 10 km. Corrected on 23 Dec 2026 (JC).
 
 ## Stage 7: GIS package (23 Dec 2026)
 
-The licence list is in [`docs/gis-licences.md`](gis-licences.md) and waits for JC's decision. **The `hyperscale gis` command has not been built**, because the list decides what it may write.
+The licence list is in [`docs/gis-licences.md`](gis-licences.md). JC decided on 23 Dec 2026; the `hyperscale gis` command is described below.
 It found one conflict: the project offers every download as CC BY-NC-SA, but OpenStreetMap data cannot be given a non-commercial limit.
 
 ## Stage 8: separate trees in the eye-level view (23 Dec 2026)
@@ -344,3 +346,67 @@ On JC's Mac, in Chrome, at 1,600 px wide: about 4 ms for a single frame and 24 t
 - **Season.** "In leaf" is the default and the caption names the season.
 - **Survey points in the Point Cloud style.** The brief asks for a size limit first. Proposed: at most 1 MB more for each site, and no file over 5 MB. Nothing baked. For now that style draws the same leaf shapes in its own colours.
 - **Other sites.** Each needs about a minute and up to about 0.5 GB of reading. Sites surveyed only in Phase 1 or 2 would have assumed crown bases.
+
+## Decisions of 23 Dec 2026
+
+### Buildings that are hard to draw (JC left the choice to Claude)
+
+| Case | How it is drawn | Why |
+|---|---|---|
+| One part much taller, 100 m² or more in one piece | That part is its own block, with the survey's outline and its own height; the rest keeps its own 90th percentile | One height is wrong for both parts. At `chapelcross` two buildings now have a 13.4 m block with two 39 m blocks each |
+| One small part much taller | The whole building at its median height | It is usually a tree, mast or chimney |
+| Over half the outline has no survey | One block at the 90th percentile of what was surveyed, marked "partly surveyed" | The reactor building at `hunterston` (44.3 m) has a gap in its middle |
+| No roof in the survey | Storeys × 3 m where OpenStreetMap gives storeys, otherwise 6 m, marked as estimated | Most were probably built after the survey, so the survey's bare ground says nothing about them |
+
+A taller part is not counted as a second building. Parts were found at `chapelcross`, `clydebridge`, `ravenscraig` and `south-gyle`. South Gyle's is the college, 34.3 m, and is worth a look.
+
+### Buildings mapped as relations
+
+24 were missing in the browser: 13 at `south-gyle`, 3 at `wester-hermiston`, 2 each at `larbert` and `hunterston`, and 1 each at `hurlford`, `dunbar`, `coldstream` and `plean`. All are drawn now, with their courtyards.
+
+### False mounds
+
+Gaps of up to 5 ha are now filled from the surveyed ground around them, not from the radar. At `cockenzie` the radar had recorded the power station before it was demolished;
+at `hunterston` the gap is inside the reactor building. The ground there falls from 22.6 m to 1.4 m and from 35.2 m to 7.4 m. Five sites with gaps under 0.5 ha (`coldstream`, `duns`, `hurlford`,
+`irvine-i3`, `ochiltree`) keep their baked terrain; new Python builds use the new rule.
+
+### Curvature
+
+Both tiers now use NatureScot's formula. The share of the proposal in sight is the same at all eight listed viewpoints.
+
+### Printed roads
+
+Flush by default. South Gyle, Hunterston and Chapelcross each build as one watertight body with no overhangs, and South Gyle slices without errors. In a one-colour print the roads cannot be seen;
+`--road_raise 0.2` brings them back.
+
+### GIS packages
+
+`hyperscale gis --site <id>` writes one zip: a GeoPackage, the terrain at 2 m, flood and night-light grids, a QGIS project, metadata and a README that lists what is left out and why.
+It opens in the installed QGIS with every layer valid. Scottish sites only. Positions published in latitude and longitude are good to about 2 m, because the Ordnance Survey
+correction grid (OSTN15) is not installed. So the brief's test of three points within 1 m of their true position is not met for OpenStreetMap layers. The terrain is on the survey's own grid.
+Heights, trees and terrain from the 2025 national survey are left out until its credit line is confirmed.
+
+### Visibility maps
+
+`python -m hyperscale_landscapes.ztv larbert auchtertool-cato`. Two maps for each site, always apart, to 10 km. MODELLED. Area from which any proposed building could be seen:
+
+| | larbert, bare ground | larbert, with trees and buildings | auchtertool-cato, bare ground | auchtertool-cato, with trees and buildings |
+|---|---|---|---|---|
+| Stated height | 138.1 km² (43.2%) | 10.7 km² (4.8%) | 38.1 km² (13.2%) | 6.4 km² (3.0%) |
+| 25% lower | 126.6 km² | 7.5 km² | 25.9 km² | 5.6 km² |
+| 25% higher | 146.9 km² | 14.2 km² | 48.8 km² | 7.2 km² |
+| Eye at 2 m, not 1.6 m | 143.1 km² | 11.5 km² | 40.0 km² | 6.8 km² |
+| Assessed | 320.1 km² | 222.8 km² | 289.6 km² | 210.3 km² |
+
+- **Not assessed:** ground under trees or buildings, 97.2 km² at Larbert and 79.3 km² at Auchtertool. At Auchtertool 38.4 km² has no survey, mostly the Firth of Forth.
+- **Checks:** flat ground, one ridge, curvature at 10 km, and a sample of cells against the eye-level sight-line code (over 98% the same). All eight listed viewpoints agree on
+  whether anything could be seen: six yes, and two no (Kinnaird Primary School and Forth Valley Royal Hospital, both in Larbert).
+- **Limits:** a power line in the surface model is treated as solid, which can hide too much. Open water is not marked, so the area assessed includes it.
+- **Not done yet:** counts of mapped buildings and public paths. The code is written, but the public OpenStreetMap servers refused the requests on 23 Dec 2026.
+- **Where:** two layers in the app under "Data centres", drawn only on the model; A3 sheets and GeoTIFFs in `output/ztv/`. The maps are not in the GIS packages, because they are worked out from the proposed outlines.
+
+### Site frames
+
+- **`ravenscraig`:** the new frame (3.6 × 2.2 km, all of the red line) is worked out but not in place, for the same reason. It still has its old frame, with measured heights, woodland and separate trees.
+- **The other eight:** "main ground plus 500 m" would make several models narrower than they are now, for example 1.3 × 1.3 km at `south-gyle`. For JC to choose: that exact rule, or keep today's
+  width and extend a side only where the rule reaches farther. The second is recommended.
