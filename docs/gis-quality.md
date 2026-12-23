@@ -452,12 +452,25 @@ Branch `gis-10-visibility-and-choices`, on JC's Mac only.
 
 Branch `gis-11-ring-3d-trial`, on JC's Mac only. One site; the others wait for JC's decision.
 
-- **Drawn:** 7,351 buildings and 40,432 tree symbols in the 3 km ring. Of the buildings, 7,038 use a LiDAR height; 10 use storeys, 3 a mapped height and 300 an assumed height.
-- **Trees:** 117,322 were detected. One symbol is kept in each 10 m square up to 800 m from the model, 15 m to 1,500 m and 25 m beyond, so the symbols stand for 108,886 trees. Types come from the woodland surveys, as in the model.
+- **Drawn:** 7,351 buildings and 40,395 tree symbols in the 3 km ring. Of the buildings, 7,038 use a LiDAR height; 10 use storeys, 3 a mapped height and 300 an assumed height.
+- **Trees:** 117,312 were detected. One symbol is kept in each 10 m square up to 800 m from the model, 15 m to 1,500 m and 25 m beyond, so the symbols stand for 108,846 trees. Types come from the woodland surveys, as in the model.
 - **Processing:** 137 s on the first run and 118 s on the second (M3 Max), mostly reading the survey (79 to 90 s). Peak memory was 6.5 GB on the first run. Map data was already on disk.
-- **Size:** `auchtertool-cato.ring3d.json.gz` is 0.31 MB. The bundle grows by 49 bytes.
+- **Size:** `auchtertool-cato.ring3d.json.gz` is 0.31 MB. The bundle grows by 48 bytes.
 - **Speed** (M3 Max, 1724 x 1076 pixels, median time to draw one frame): opening view 7.4 ms with, 7.2 ms without; close view 6.1 ms with, 7.3 ms without, which is within the variation between runs. Building the shapes takes about 0.5 s after the ring appears. Not measured on a phone or an older computer.
 - **Print:** the STL is byte for byte the same with and without the ring's 3D detail, and so are the contents of the 3MF.
 - **Power lines:** the first run read pylon lines as rows of trees, because the model's copies of the lines, cut at its edge, replaced the ring's. Fixed before the numbers above.
 - **Not included:** shadows and ink outlines in the ring, the Anthropogenic and Point Cloud styles, and the downloaded offline viewer.
 - To make the file: `python -m hyperscale_landscapes.ring3d SITE`. It refuses New York sites.
+
+### South Gyle, the built-up test (23 Dec 2026)
+
+JC said yes to South Gyle after seeing Auchtertool. The other sites are not decided.
+
+- **Drawn:** 33,614 buildings in the ring (about 4.5 times Auchtertool's). When drawn, 32,458 use a LiDAR height, 213 storeys, 57 a mapped height and 877 an assumed height; 9 have outlines that give no block. The ring here already leaves out small buildings, to keep the bundle under 5 MB.
+- **Trees:** 105,641 detected; 49,083 symbols stand for 101,452 of them.
+- **Survey years:** 2011-2012, 2017-2019 and 2020-2021, so newer buildings may have no roof in the survey.
+- **Processing:** 140 s on the first run, 101 s of it reading the survey. Peak memory 6.0 GB. A second run took 166 s with Auchtertool running beside it.
+- **Size:** 0.52 MB. The bundle grows by 73 bytes, to 4.72 MB.
+- **Speed** (as measured above): opening view 7.6 ms a frame with, 7.3 ms without; close view 7.5 ms with, 7.0 ms without. Building the shapes takes about 0.7 s.
+- **Print:** STL and 3MF contents are the same with and without.
+- **Tower blocks:** tops within 6 m of a building over 15 m, and at least 70% as tall, were mostly the towers' own edges read as trees. They are now left out at both sites (258 here, 60 at Auchtertool). A few real tall trees beside such buildings may go with them.

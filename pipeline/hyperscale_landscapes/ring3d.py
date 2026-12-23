@@ -1,4 +1,4 @@
-"""Buildings and trees in 3D across the detail ring (trial, Auchtertool only, Dec 2026).
+"""Buildings and trees in 3D across the detail ring (trial at Auchtertool and South Gyle, Dec 2026).
 
 Writes ``data/sites/<site>.ring3d.json.gz``, a file of its own that the page
 loads after the model and the ring are on screen, and a ``ring3d`` note in the
@@ -18,7 +18,8 @@ Trees
   cell, and the cells grow with distance from the model (BANDS). A symbol that
   stands for several trees is drawn wider, so that a wood still reads as a
   wood: its crown radius is multiplied by the square root of their number, up
-  to WIDEST of a cell.
+  to WIDEST of a cell. A top beside a tall building and nearly as tall is taken
+  to be the building's own edge and left out (TOWER).
 
 The survey is read once for both, over the network, and is not kept: only the
 canopy grid is cached.
@@ -43,6 +44,7 @@ from .providers import DEFAULT_CACHE, BBox
 SCHEMA = "hyperscale-landscapes/ring3d@1"
 BANDS = [(800.0, 10.0), (1500.0, 15.0), (float("inf"), 25.0)]      # (metres from the model's edge, cell in metres)
 WIDEST = 0.6
+TOWER = {"taller_than_m": 15.0, "within_m": 6.0, "share_of_height": 0.7}
 
 
 def distance(x, y, W: float, H: float):
@@ -71,6 +73,17 @@ def thin(x, y, h, crown, d, bands=BANDS):
     if not keep:
         return np.zeros(0, int), np.zeros(0, int), np.zeros(0)
     return np.concatenate(keep), np.concatenate(count), np.concatenate(drawn)
+
+
+def tower_edges(x, y, h, outlines, heights, rule=TOWER):
+    """Which tops are probably the edge of a tall building that its outline misses."""
+    from shapely import STRtree, points
+    tall = [(g, z) for g, z in zip(outlines, heights) if z > rule["taller_than_m"]]
+    out = np.zeros(len(x), bool)
+    if tall and len(x):
+        i, j = STRtree([g for g, _ in tall]).query(points(x, y), predicate="dwithin", distance=rule["within_m"])
+        out[i[h[i] >= rule["share_of_height"] * np.array([z for _, z in tall])[j]]] = True
+    return out
 
 
 def cut_outside(geom, W: float, H: float) -> list:
@@ -134,6 +147,10 @@ def compute(site_id: str, bundle: dict, site: dict, cache_dir: Path = DEFAULT_CA
     tops, tr = {k: v[ok] for k, v in tops.items()}, c["transform"]
     e, n = tr.c + (tops["col"] + 0.5) * tr.a, tr.f + (tops["row"] + 0.5) * tr.e
     x, y = to_xy(*Transformer.from_crs(27700, 4326, always_xy=True).transform(e, n))
+    known = [(g, v[0] / 10) for k, v in ((heights or {}).get("rows") or {}).items()
+             if v[0] / 10 > TOWER["taller_than_m"] and k in raw and (g := BH.outline(raw[k], lambda lo, la: to_xy(np.asarray(lo), np.asarray(la)))) is not None]
+    edge = tower_edges(x, y, tops["h"], [g for g, _ in known], [z for _, z in known])
+    x, y, e, n, tops = x[~edge], y[~edge], e[~edge], n[~edge], {k: v[~edge] for k, v in tops.items()}
     d = distance(x, y, W, H)
     lap("find_trees")
     i, count, crown = thin(x, y, tops["h"], tops["crown_r"], d)
@@ -150,7 +167,7 @@ def compute(site_id: str, bundle: dict, site: dict, cache_dir: Path = DEFAULT_CA
     out = {"schema": SCHEMA, "label": "CONTEXT", "site": site_id, "pad_m": det["pad_m"], "frame": det["frame"], "survey_years": years, "survey_gap_fraction": round(gaps, 4),
            "buildings": {**(heights or {}), "in_ring": len(ids), "cut": cut},
            "trees": {**packed, "x0_m": round(x0, 2), "y0_m": round(y0, 2), "archetypes": trees.ARCHETYPES, "sources": trees.SOURCES,
-                     "detected": int((d > 0).sum()), "stands_for": int(count[on].sum()), "bands_m": [[None if b == float("inf") else b, s] for b, s in BANDS],
+                     "detected": int((d > 0).sum()), "stands_for": int(count[on].sum()), "tower_edges_left_out": int(edge.sum()), "tower_rule": TOWER, "bands_m": [[None if b == float("inf") else b, s] for b, s in BANDS],
                      "attribution": "Trees: " + " ".join(BH.lidar_credit(p) for p in dsm_used)}}
     lap("pack")
     return out, secs
@@ -185,7 +202,7 @@ def bake(site_id: str, out: Path | None = None) -> dict:
         checks[B["checks"][r[4]]] = checks.get(B["checks"][r[4]], 0) + 1
     return {"site": site_id, "file": str(f), "bytes": len(data), "bundle_bytes": path.stat().st_size, "seconds": round(time.time() - t0, 1), "steps": secs,
             "buildings_in_ring": B["in_ring"], "measured": len(B["rows"]), "checks": checks, "cut_at_edge": len(B["cut"]), "tallest_m": max(r[0] for r in B["rows"].values()) / 10,
-            "trees_detected": sec["trees"]["detected"], "trees_drawn": sec["trees"]["count"], "stands_for": sec["trees"]["stands_for"], "survey_gap_fraction": sec["survey_gap_fraction"],
+            "tower_edges_left_out": sec["trees"]["tower_edges_left_out"], "trees_detected": sec["trees"]["detected"], "trees_drawn": sec["trees"]["count"], "stands_for": sec["trees"]["stands_for"], "survey_gap_fraction": sec["survey_gap_fraction"],
             "bytes_buildings": len(gzip.compress(json.dumps(B).encode(), 9)), "bytes_trees": len(gzip.compress(json.dumps(sec["trees"]).encode(), 9))}
 
 

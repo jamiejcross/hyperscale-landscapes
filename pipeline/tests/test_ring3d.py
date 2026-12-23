@@ -28,6 +28,13 @@ def test_thinning_keeps_the_tallest_and_widens_what_stands_for_several():
     assert n.tolist() == [50] and wide == pytest.approx([R.WIDEST * 15])
 
 
+def test_a_top_beside_a_tower_and_nearly_as_tall_is_left_out():
+    from shapely.geometry import box
+    x, y, h = np.array([13.0, 13.0, 30.0, 53.0]), np.full(4, 5.0), np.array([25.0, 12.0, 25.0, 9.0])
+    # beside the tower and as tall; beside it but a lower tree; far away; beside a low building
+    assert R.tower_edges(x, y, h, [box(0, 0, 10, 10), box(40, 0, 50, 10)], [30.0, 10.0]).tolist() == [True, False, False, False]
+
+
 def test_a_building_on_the_edge_is_cut_back_to_the_part_outside():
     from shapely.geometry import box
     (piece,), = [R.cut_outside(box(-10, 5, 10, 15), 100, 40)]
