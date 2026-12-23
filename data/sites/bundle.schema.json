@@ -29,6 +29,19 @@
     "site": {
       "type": "string"
     },
+    "ring3d": {
+      "type": "object",
+      "description": "CONTEXT (screen only, trial): the companion file with the detail ring's building heights and trees (ring3d.py), loaded after the model. Never used for the print.",
+      "required": ["file", "bytes", "label", "buildings", "trees", "survey_years"],
+      "properties": {
+        "file": { "type": "string", "pattern": "^[a-z0-9-]+\\.ring3d\\.json\\.gz$" },
+        "bytes": { "type": "integer" },
+        "label": { "const": "CONTEXT" },
+        "buildings": { "type": "integer" },
+        "trees": { "type": "integer" },
+        "survey_years": { "type": "array", "items": { "type": "string" } }
+      }
+    },
     "eyelevel": {
       "type": "object",
       "description": "@8: the site's eye-level companion file (eyelevel.py), loaded only when an eye-level view is opened. Screen only.",

@@ -53,6 +53,8 @@ export const MODULES = {
   'hl/apron-math': 'js/scene/apron-math.js',
   'hl/ring': 'js/scene/ring.js',
   'hl/ring-math': 'js/scene/ring-math.js',
+  'hl/ring3d': 'js/scene/ring3d.js',
+  'hl/ring3d-math': 'js/scene/ring3d-math.js',
   'hl/data/overpass': 'js/data/overpass.js',
   'hl/data/cache': 'js/data/cache.js',
   'hl/config': 'js/config.js',

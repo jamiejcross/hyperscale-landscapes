@@ -32,6 +32,7 @@ import { createApron } from './apron.js';
 import { desaturate } from './apron-math.js';
 import { createRing } from './ring.js';
 import { plainContext } from './ring-math.js';
+import { createRing3d } from './ring3d.js';
 import { createPointCloud, strataMaterial } from './pointcloud.js';
 import { decodeSurvey } from './pointcloud-math.js';
 import { metresPerPx, niceBar } from './scalebar.js';
@@ -259,7 +260,7 @@ export function createScene(container) {
     if (pc && pc.group.visible) pc.update(camera, renderer, controls.target);
     renderer.render(scene, camera);
     const inked = stylisedLook(view.look) && view.ink && lookDef(view.look).inkPass !== false;
-    if (inked) ink.render(scene, camera, { hide: [ground, ...[...INKLESS, ...(painted() ? [] : POWER_AREA_MESHES)].map(id => meshes[id]).filter(Boolean), ...(props?.parts.lines || []), ...(props?.parts.trees || []), ...(pits ? [pits.group] : []), ...(supply ? [supply.group] : []), ...(spri ? [spri.group] : []), ...(records ? [records.group] : []), ...(sites ? [sites.group] : []), ...(dc ? [dc.group] : []), ...(apron ? apron.inkHide : [])], joinApron: !!apron && contextActive() && apron.root.visible });
+    if (inked) ink.render(scene, camera, { hide: [ground, ...[...INKLESS, ...(painted() ? [] : POWER_AREA_MESHES)].map(id => meshes[id]).filter(Boolean), ...(props?.parts.lines || []), ...(props?.parts.trees || []), ...(pits ? [pits.group] : []), ...(supply ? [supply.group] : []), ...(spri ? [spri.group] : []), ...(records ? [records.group] : []), ...(sites ? [sites.group] : []), ...(dc ? [dc.group] : []), ...(apron ? apron.inkHide : []), ...(ring3 ? ring3.inkHide : [])], joinApron: !!apron && contextActive() && apron.root.visible });
     if (inked && dc && dcOn) redrawDatacentre();
   }
 
@@ -290,6 +291,7 @@ export function createScene(container) {
   let groundAt = null;         // print terrain height (mm) at print x, y, for the camera floor
   let dc = null, dcOn = false, dcCut = null;     // proposed data centre (setDatacentre; screen only)
   let ring = null, ringOn = true, ringJob = 0, ringSoft = null;      // the detail ring (setContext), once built; ringSoft: another RING_SOFTEN, to compare
+  let ring3 = null, ring3On = true, ring3Done = null;                // the ring's buildings and trees in 3D (ring3d.js; trial), once built
   let aprons = {};                                  // the apron as it is with no ring ('plain') and outside the ring ('ring'); `apron` is the one shown
   let apron = null, apronOn = true, energyOn = true, apronEdge = null;   // the context apron (setContext): Landscape and Energy context
   // With either context shown, the camera may come down to the level of the terrain
@@ -637,10 +639,10 @@ export function createScene(container) {
   // detail: bundle.detail, the ring of survey LiDAR and full map data (ring.js),
   // built once the model is on screen; osm: the model's parsed features (its coast).
   function disposeContext() {
-    ringJob++; ring?.dispose(); ring = null;
+    ringJob++; ring3?.dispose(); ring3 = null; ring3Done = null; ring?.dispose(); ring = null;
     for (const a of Object.values(aprons)) a.dispose(); aprons = {}; apron = null; apronEdge = null;
   }
-  function setContext(context, { bbox, grid, heights, relief, on = apronOn, detail = null, osm = null } = {}) {
+  function setContext(context, { bbox, grid, heights, relief, on = apronOn, detail = null, osm = null, ring3d = null } = {}) {
     disposeContext();
     apronOn = !!on;
     if (!context?.elevation || !grid || !heights || !relief || !bbox) return null;
@@ -651,13 +653,13 @@ export function createScene(container) {
     ctxInner.add(apron.root);
     apron.setLabels(labelsOn);
     apronEdge = 'print';
-    if (detail) buildRing({ context, detail, grid, relief, at, osm, common });
+    if (detail) buildRing({ context, detail, grid, relief, at, osm, common, ring3d });
     refreshApron();
-    return { ...apron.stats, detail: detail ? { pad_m: detail.pad_m } : null };
+    return { ...apron.stats, detail: detail ? { pad_m: detail.pad_m, ring3d: ring3d ? { buildings: ring3d.buildings, trees: ring3d.trees, survey_years: ring3d.survey_years } : null } : null };
   }
   // The ring, and the apron outside it, after two frames of the model.
   let ringBuilt = Promise.resolve();
-  function buildRing({ context, detail, grid, relief, at, osm, common }) {
+  function buildRing({ context, detail, grid, relief, at, osm, common, ring3d }) {
     const mine = ringJob, frame = () => new Promise(r => setTimeout(r, 60));
     ringBuilt = (async () => {
       await frame(); await frame();
@@ -675,9 +677,32 @@ export function createScene(container) {
       ring.stats.totalMs = Math.round(performance.now() - t0);
       refreshApron();
       await ring.ready;
+      ring3Done = () => buildRing3d({ ring3d, detail, grid, relief, mine });
+      if (ringOn && ring3On) await wantRing3d();
     })().catch(e => console.error('detail ring:', e));
   }
-  function showDetail(on) { ringOn = !!on; refreshApron(); }            // Detail ring
+  // The ring's buildings and trees: their file is fetched, and they are built, once the ring itself is painted.
+  let ring3Job = null;
+  function wantRing3d() { if (!ring3Done) return ring3Job; const f = ring3Done; ring3Done = null; return ring3Job = f().catch(e => console.error('ring buildings and trees:', e)); }
+  async function buildRing3d({ ring3d, detail, grid, relief, mine }) {
+    if (!ring3d?.load) return;
+    const t0 = performance.now(), pack = await ring3d.load(), loadMs = Math.round(performance.now() - t0);
+    if (mine !== ringJob) return;
+    const r = await createRing3d({ ring, detail, pack, toMm: ring.toMm, grid, zExag: relief.zExag, seed, ramp: toonRamp, stop: () => mine !== ringJob });
+    if (!r) return;
+    if (mine !== ringJob) { r.dispose(); return; }
+    ring3 = r; r.stats.loadMs = loadMs; ring.root.add(r.root); refreshApron(); ring3d.onReady?.();
+  }
+  const ring3Shown = () => !!ring3 && ring3On && ringShown() && !cartoActive();     // Anthropogenic draws the model's buildings and trees flat too
+  function refreshRing3d() {
+    if (!ring3) return;
+    ring3.root.visible = ring3On && !cartoActive();
+    if (!ring3.root.visible) return;
+    ring3.setLook({ look: view.look, bgHex: horizonColour(), soften: ringSoft || (sites?.ringKey() ? { desat: 0, blend: 0 } : null) });
+    ring3.setVisible('buildings', shown.buildings !== false); ring3.setVisible('receptors', shown.receptors !== false); ring3.setVisible('trees', propShown.trees !== false);
+  }
+  function showRing3d(on) { ring3On = !!on; if (on && ringOn) wantRing3d(); refreshApron(); }
+  function showDetail(on) { ringOn = !!on; if (on && ring3On) wantRing3d(); refreshApron(); }            // Detail ring
   function setRingSoften(S) { ringSoft = S || null; refreshApron(); }   // (to compare softenings; null: RING_SOFTEN)
   function showContext(on) { apronOn = !!on; refreshApron(); }          // Landscape Context
   function showEnergy(on) { energyOn = !!on; refreshApron(); }          // Energy Context: pylons, poles and lines only
@@ -718,6 +743,7 @@ export function createScene(container) {
     const next = withRing && ring.painted ? aprons.ring : aprons.plain;
     if (next !== apron) { apron.setVisible(false); apron = next; apronEdge = null; }
     ring?.setVisible(on && withRing && ring.painted);
+    refreshRing3d();
     apron.setVisible(on);
     applyCameraLimits();
     if (!on) { applyLand(); return; }
@@ -902,7 +928,8 @@ export function createScene(container) {
   }
   // Caption small print for the look, generated from what is drawn.
   function lookNotes() {
-    const rg = ringShown() ? [`detail ring round the model (context, not printed), ${(ring.pad_m / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 })} km wide: ${ring.attribution.replace(/^Elevation: /, '')}; ${ring.osmAttribution}`] : [];
+    const rg = ringShown() ? [`detail ring round the model (context, not printed), ${(ring.pad_m / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 })} km wide: ${ring.attribution.replace(/^Elevation: /, '')}; ${ring.osmAttribution}`,
+      ...(ring3Shown() ? [`buildings and trees in the detail ring at heights from LiDAR${ring3.stats.years.length ? ` surveyed ${ring3.stats.years.join(', ').replaceAll('-', '–')}` : ''}; trees are simplified, and one symbol can stand for several trees`] : [])] : [];
     const ctx0 = apron && apronOn && stylised() ? [`terrain round the model (context, not printed): ${apron.attribution.replace(/^Elevation: /, '')}; ${apron.osmAttribution}`]
       : apron && energyOn && stylised() && apron.stats.supports ? [`electricity grid round the model (context, not printed): pylons, poles and lines, ${apron.osmAttribution}`] : [], ctx = [...rg, ...ctx0];
     if (!cartoActive()) {
@@ -1575,7 +1602,7 @@ export function createScene(container) {
   }
   function orbitEnd() { if (orbitBase) camera.position.copy(orbitBase.pos); camera.lookAt(controls.target); orbitBase = null; }
 
-  return { renderer, scene, camera, controls, view, meshes, focalMm, setContext, showContext, showEnergy, showDetail, setRingSoften, get ring() { return ring; }, ringReady: () => ringBuilt.then(() => ring?.ready), get detailOn() { return ringOn && !!ring; }, showLabels, get labelsOn() { return labelsOn; }, contextInfo, showScaleBar, setUnits, get scaleBarOn() { return scaleOn; }, get apron() { return apron; }, setModel, setDrape, setLook, setVisible, setView, setSpin, setPointBudget, setSurvey, wantSurvey, surveyNote, pointCloudInfo, get pointBudget() { return pcBudget; },
+  return { renderer, scene, camera, controls, view, meshes, focalMm, setContext, showContext, showEnergy, showDetail, showRing3d, get ring3d() { return ring3; }, ring3dReady: () => ringBuilt.then(() => ring3Job), get ring3dOn() { return ring3On; }, setRingSoften, get ring() { return ring; }, ringReady: () => ringBuilt.then(() => ring?.ready), get detailOn() { return ringOn && !!ring; }, showLabels, get labelsOn() { return labelsOn; }, contextInfo, showScaleBar, setUnits, get scaleBarOn() { return scaleOn; }, get apron() { return apron; }, setModel, setDrape, setLook, setVisible, setView, setSpin, setPointBudget, setSurvey, wantSurvey, surveyNote, pointCloudInfo, get pointBudget() { return pcBudget; },
     cameraAngles, setCameraAngles, setInkWidth, setBrushwork,
     setSun, setFov, setHeightScale, setBackground, setPrintColours, setScreenColours, setShadow, grab,
     pause, resume, pickGround, renderAt, keyNudge, orbitStart, orbitTo, orbitEnd, setCarto, setMist, setContours, lookNotes, cartoInfo, electricity, setGeology, showGeology, setGeologyLabels, setPits, showPits, showPitClass, get geology() { return (geology || pits) && { walls: !!geology, panel: geology?.panel, on: geologyOn, shown: !!geology?.mesh.visible || (!!pits && pitsOn && pits.anyShown), attribution: geology?.attribution ?? pitsMeta.attribution, sub: geology?.sub ?? pitsMeta.sub, instance: geology, nonCommercial: geology ? geology.nonCommercial : pitsMeta.nonCommercial }; }, setProps, setPropsVisible, setTreeFactor, get props() { return props; }, get pits() { return pits; }, setDatacentre, showDatacentre, datacentreInfo, showBoundary, get boundaryOn() { return boundaryOn; }, setWaterSupply, showWaterSupply, get supplyOn() { return supplyOn; }, setSurfaceWater, showSurfaceWater, setSurfaceWaterOpacity, get runoffOn() { return runoffOn; }, setPollutionPins, showPollutionPins, selectPollution, setPollutionLabels, setRecordPins, showRecordLayer, setSiteLayers, showSiteLayer, setSiteOpacity, repaintSites, get siteShown() { return sites ? sites.shown() : new Set(); }, get siteOpacity() { return sites?.opacity ?? null; }, get recordsShown() { return records ? records.shown() : new Set(); }, get spriOn() { return spriOn; }, setEmissions, showEmissions, setEmissionsView, get emisOn() { return emisOn; }, get emissions() { return emis ? { ...emis.current, opacity: emis.opacity } : null; }, get spriSelection() { return spri?.selection ?? null; }, get spriLabelsOn() { return spri?.labelsOn ?? true; }, get runoffOpacity() { return runoff?.opacity ?? null; }, get datacentreOn() { return dcOn; } };

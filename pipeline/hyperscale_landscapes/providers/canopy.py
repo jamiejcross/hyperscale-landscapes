@@ -253,9 +253,10 @@ def _bounds(box: BBox, epsg: int) -> tuple:
 
 
 def compute(bb: dict, osm_elements: list, cache_dir: Path = DEFAULT_CACHE, force: bool = False,
-            epsg: int | None = None) -> dict:
+            epsg: int | None = None, read=None) -> dict:
     """CHM over a site bbox ({min_lat, max_lat, min_lon, max_lon}), on a grid
     in the region's working CRS (EPSG:27700 in the UK, as before regions).
+    ``read``: used in place of lidar.read_surface, by a caller that has already read the survey.
 
     Returns {"chm": float32 m (0 = not tree / masked), "transform", "crs",
     "valid": bool (land with a height from some source), "meta": {...}}.
@@ -295,9 +296,10 @@ def compute(bb: dict, osm_elements: list, cache_dir: Path = DEFAULT_CACHE, force
     try:
         if not use_srsp:
             raise RuntimeError("no LiDAR surface provider for this region yet")
-        dtm, _, dtm_used, dtm_src = lidar.read_surface((e0, n0, e1, n1), cache_dir, RES_M, kind="dtm", force=force)
-        dsm, _, dsm_used, dsm_src = lidar.read_surface((e0, n0, e1, n1), cache_dir, RES_M, kind="dsm",
-                                                      force=force, match=dtm_src)
+        read = read or lidar.read_surface
+        dtm, _, dtm_used, dtm_src = read((e0, n0, e1, n1), cache_dir, RES_M, kind="dtm", force=force)
+        dsm, _, dsm_used, dsm_src = read((e0, n0, e1, n1), cache_dir, RES_M, kind="dsm",
+                                            force=force, match=dtm_src)
     except RuntimeError as e:
         log.info("No LiDAR DTM/DSM here (%s); canopy from the fallback only", e)
 

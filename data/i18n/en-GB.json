@@ -65,6 +65,8 @@
   "energy.layer.why": "The electricity network up to {km} km beyond the model: pylons, poles and overhead lines from OpenStreetMap, at recorded heights where known. The model's edge fades into the background. Shown on screen only, never printed. The camera stays above the terrain, and the soil sides and geology walls are switched off.",
   "detail.layer": "Detail ring",
   "detail.layer.why": "The {km} km round the model, drawn from the same kinds of data as the model itself: the survey LiDAR (Scottish Public Sector LiDAR, or USGS 3DEP in New York) and the full OpenStreetMap record of roads, buildings, water and woods, in softened colours. The dark line marks the edge of the printed model. Shown on screen only; it is never part of the print.",
+  "detail.3d": "Buildings and trees in 3D (trial)",
+  "detail.3d.why": "Buildings and trees in the detail ring stand at heights measured by LiDAR, in the same way as on the model. The trees are simplified, and are drawn more thinly with distance: farther out, one symbol can stand for several trees and is drawn wider. A building with no usable measurement has an estimated height. The Anthropogenic style draws buildings and trees flat, as it does on the model. Shown on screen only; it is never part of the print.",
   "geology.view": "Geological",
   "geology.view.why": "The model as a block of ground: the soil sides and the geology walls (BGS) on, with nothing drawn beyond the model, so the walls can be seen from low angles.",
   "views.title": "Context views",

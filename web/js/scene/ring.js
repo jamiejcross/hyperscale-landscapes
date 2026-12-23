@@ -193,5 +193,5 @@ export function createRing({ detail, bbox, grid, relief, seed, landcover, modelM
   function dispose() { job++; clearTiles(); for (const m of meshes) m.geometry.dispose(); bg.dispose(); border.material.dispose(); root.removeFromParent(); }
   const E = detail.elevation, stats = { triangles: bands.reduce((s, b) => s + b.indices.length / 3, 0), vertices: bands.reduce((s, b) => s + b.positions.length / 3, 0), bands: bands.length,
     features: detail.osm.elements.length, parseMs: Math.round(parseMs), decodeMs: Math.round(decodeMs), buildMs: Math.round(performance.now() - t0) };
-  return { root, border, rect, edge, zAt, setLook, setEdge, setVisible, dispose, stats, get ready() { return ready; }, get painted() { return !!plan && !fresh; }, pad_m: detail.pad_m, source: E.source, attribution: E.attribution, osmAttribution: detail.osm.attribution };
+  return { root, border, rect, edge, zAt, toMm, setLook, setEdge, setVisible, dispose, stats, get ready() { return ready; }, get painted() { return !!plan && !fresh; }, pad_m: detail.pad_m, source: E.source, attribution: E.attribution, osmAttribution: detail.osm.attribution };
 }

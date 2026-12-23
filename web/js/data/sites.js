@@ -47,6 +47,13 @@ export async function loadEyelevel(bundle) {
   return JSON.parse(strFromU8(gunzipSync(new Uint8Array(await r.arrayBuffer()))));
 }
 
+// Buildings and trees in 3D across the detail ring (pipeline ring3d.py; trial), fetched after the ring is on screen.
+export async function loadRing3d(bundle) {
+  const r = await fetch(`data/sites/${bundle.ring3d.file}`);
+  if (!r.ok) throw new Error(`ring buildings and trees ${r.status}`);
+  return JSON.parse(strFromU8(gunzipSync(new Uint8Array(await r.arrayBuffer()))));
+}
+
 // The site's thinned LiDAR returns (pipeline survey_points.py), unzipped; fetched only when the Point Cloud style is shown.
 export async function loadSurveyPoints(bundle) {
   const get = () => fetch(`data/sites/${bundle.survey_points.file}`), r = await get().catch(() => new Promise(ok => setTimeout(ok, 400)).then(get));   // one more try, as for the terrain file
