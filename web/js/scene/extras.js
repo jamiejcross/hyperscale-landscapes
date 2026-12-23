@@ -351,7 +351,7 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
     const host = contextSlot || ul.appendChild(document.createElement('li'));
     host.innerHTML = `<h3>${text('views.title')}</h3>
       <div class="context-views" role="group" aria-label="${text('views.title')}">${VIEWS.map(([v, k]) =>
-        `<label class="check"><input type="checkbox" name="context-view" value="${v}" data-context-view>${text(k)}${v === 'detail' ? whyButton(text('preview.why')) : ''}</label>`).join('')}</div>${ctx?.detail ? whyBox(`<p>${text('detail.layer.why', { km: (ctx.detail.pad_m / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 }) })}</p>`) : ''}`;
+        `<label class="check"><input type="checkbox" name="context-view" value="${v}" data-context-view>${text(k)}${v === 'detail' ? whyButton(text('preview.why')) : ''}</label>`).join('')}</div><div class="inline" data-eye-slot></div>${ctx?.detail ? whyBox(`<p>${text('detail.layer.why', { km: (ctx.detail.pad_m / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 }) })}</p>`) : ''}`;
     host.dataset.whyRoot = '';
     wireWhy(host);
     const boxes = [...host.querySelectorAll('[data-context-view]')];

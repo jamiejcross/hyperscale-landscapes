@@ -50,7 +50,6 @@ export function mountStudio(el, scene, host) {
         <button type="button" data-view="low">Low angle</button>
         <button type="button" data-view="top">From above</button>
         <button type="button" data-view="iso">Isometric</button>
-        <button type="button" name="eyeLevel" aria-pressed="false" hidden>Eye level</button>
       </div>
       <label class="range">Lens <input type="range" name="fov" min="10" max="60" value="${Math.round(scene.view.fov)}"><output name="fovV"></output></label>
       <label class="check"><input type="checkbox" name="spin"> Turn slowly</label>
@@ -181,8 +180,12 @@ export function mountStudio(el, scene, host) {
   el.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) scene.setView(b.dataset.view); });
 
   // Eye level: the host (app, offline viewer) supplies the mode when the site has the terrain for it.
-  q('eyeLevel').addEventListener('click', () => host.onEyeLevel?.());
-  function setEyeLevel({ available, on = false }) { q('eyeLevel').hidden = !available; q('eyeLevel').setAttribute('aria-pressed', String(!!on)); }
+  // The button stands with the context views in Layers (JC, 23 Dec 2026); with the camera buttons where there are none.
+  const eyeButton = Object.assign(document.createElement('button'), { type: 'button', name: 'eyeLevel', textContent: 'Eye level', hidden: true, onclick: () => host.onEyeLevel?.() });
+  function setEyeLevel({ available, on = false }) {
+    (document.querySelector('[data-eye-slot]') || el.querySelector('[data-view]').parentElement).append(eyeButton);
+    eyeButton.hidden = !available; eyeButton.setAttribute('aria-pressed', String(!!on));
+  }
 
   // The caption for saved images and animations, with the look's note (Guthrie) in the small print.
   function caption() {
