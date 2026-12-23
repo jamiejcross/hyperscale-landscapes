@@ -4,7 +4,7 @@
 import { createEyeLevel } from './eyelevel.js';
 import { createLand, nearDwelling, siteCentre } from './eyelevel-land.js';
 import { TILT_MAX, bearingTo, distanceToPolygons, parseGridRef, pictureAspect } from './eyelevel-math.js';
-import { compass, eyeCaption, eyeFacts, eyeManifest, fullState, methodNote, toView } from './eyelevel-caption.js';
+import { compass, eyeCaption, eyeFacts, eyeManifest, fullState, isPlaced, methodNote, toView } from './eyelevel-caption.js';
 import { sheetPDF, sheetPNG } from '../export/eyelevel-sheet.js';
 import { captionHeight, withCaption } from './caption.js';
 import { spell } from '../spelling.js';
@@ -19,19 +19,20 @@ const SOCIAL = { square: [1080, 1080], portrait: [1080, 1350], slide: [1920, 108
 //   onChange(), onToggle(on), filename(), footer(), version }
 export function mountEyeLevel(host) {
   const { container, panel, scene, t } = host;
-  let eye = null, S = null, land = null, facts = null, busy = null, picking = false, fallback = { labels: false, dc: true };
+  let eye = null, S = null, land = null, facts = null, start0 = null, busy = null, picking = false, fallback = { labels: false, dc: true };
   panel.hidden = true; panel.classList.add('eye-panel');
   const q = n => panel.querySelector(`[name="${n}"]`);
 
   function build() {
     const us = land.us, surf = land.dsm ? 'eye.surf.dsm' : 'eye.surf.osm', V = land.pack.viewpoints, R = land.pack.receptors;
     panel.innerHTML = `
-      <p class="hint">${t('eye.intro')}</p>
+      <p class="hint">${t(isPlaced(land.pack) ? 'eye.intro.placed' : land.pack.items?.length ? 'eye.intro' : 'eye.intro.none')}</p>
       <div class="eye-grid">
         <fieldset><legend>${t('eye.stand')}</legend>
           <select name="stand" aria-label="${t('eye.stand')}">
             ${V.length ? `<optgroup label="${t('eye.from.curated')}">${V.map((v, i) => `<option value="v${i}">${esc(v.name)}</option>`).join('')}</optgroup>` : ''}
             ${R.length ? `<optgroup label="${t('eye.from.receptors')}">${R.map((r, i) => `<option value="r${i}">${esc(r.name)}</option>`).join('')}</optgroup>` : ''}
+            ${start0 ? `<option value="d">${t('eye.from.default')}</option>` : ''}
             <option value="">${t('eye.from.placed')}</option>
           </select>
           <p class="hint" name="why"></p>
@@ -66,7 +67,7 @@ export function mountEyeLevel(host) {
       <p name="caption" class="hint eye-caption"></p>
       <p><button type="button" name="leave">${t('eye.leave')}</button></p>`;
     const V0 = () => V[+q('stand').value.slice(1)];
-    q('stand').onchange = () => { const v = q('stand').value; if (v[0] === 'v') goCurated(V0()); else if (v[0] === 'r') { const r = R[+v.slice(1)], [E, N] = land.frame.toGrid(...r.at); go({ E, N, dir: undefined, name: `${r.name} (nearest road, ${r.moved} m away)`, kind: 'receptor', id: null }); } };
+    q('stand').onchange = () => { const v = q('stand').value; if (v[0] === 'v') goCurated(V0()); else if (v === 'd') goDefault(); else if (v[0] === 'r') { const r = R[+v.slice(1)], [E, N] = land.frame.toGrid(...r.at); go({ E, N, dir: undefined, name: `${r.name} (nearest road, ${r.moved} m away)`, kind: 'receptor', id: null }); } };
     q('pick').onclick = () => pick(true);
     q('gridForm').onsubmit = e => { e.preventDefault(); const p = parseGridRef(q('gridref').value, land.frame.epsg); if (!p || !standable(...p)) { info(t('eye.gridref.bad')); return; } info(''); go({ E: p[0], N: p[1], dir: undefined, name: null, kind: 'typed', id: null }); };
     const on = (n, ev, fn) => q(n).addEventListener(ev, fn);
@@ -78,13 +79,15 @@ export function mountEyeLevel(host) {
     on('surf', 'change', () => set({ surf: q('surf').value })); on('labels', 'change', () => set({ labels: q('labels').checked }));
     if (land.trees) on('veg', 'change', () => { const v = q('veg').value; set({ veg: v === 'surface' ? 'surface' : 'trees', leaf: v === 'bare' ? 'bare' : 'in' }); });
     on('style', 'change', () => { const s = q('style').value; set({ avr: s === 'outline' ? 0 : 1, wire: s === 'wire' }); });
-    on('t', 'change', () => set({ t: q('t').value.slice(0, 16) }));
+    on('t', 'change', () => set({ t: q('t').value.slice(0, 16), leaf: undefined }));   // the leaves follow the new date
     on('leave', 'click', leave); on('roundIt', 'click', () => answer(true)); on('exact', 'click', () => answer(false));
     panel.querySelectorAll('[data-save]').forEach(b => { b.onclick = () => save(b.dataset.save); });
   }
   const info = s => { q('info').textContent = s; };
   const standable = (E, N) => { const p = land.frame.toApp(E, N); return !!land.ground(...p); };
   const goCurated = v => go({ E: v.coords[0], N: v.coords[1], dir: v.direction ?? undefined, name: v.name, kind: v.kind, id: v.id });
+
+  const goDefault = () => go({ ...start0, dir: undefined, name: null, kind: 'default', id: null });
 
   // ---- state ----
   let asked = false;
@@ -103,11 +106,11 @@ export function mountEyeLevel(host) {
     facts = eyeFacts(S, land, P, t);
     const c = eyeCaption(facts, { site: land.pack.name, t });
     q('caption').innerHTML = `<b>${esc(spell(c.title))}.</b> ${esc(spell(c.disclosure))}. ${esc(spell(c.legend))} ${esc(spell(c.sources))}${host.methodUrl ? ` <a href="${host.methodUrl}" target="_blank" rel="noopener">${esc(t('eye.method.link'))}</a>` : ''}`;
-    eye.root.setAttribute('role', 'img'); eye.root.setAttribute('aria-label', spell(`${c.title}. ${facts.direction}. ${facts.visibility || facts.proposal}`));
+    eye.root.setAttribute('role', 'img'); eye.root.setAttribute('aria-label', spell(`${c.title}. ${facts.direction}. ${facts.visibility || facts.noSight || facts.proposal}`));
   }
   function sync() {
     const V = land.pack.viewpoints, R = land.pack.receptors, vi = V.findIndex(v => v.id && v.id === S.id), ri = S.kind === 'receptor' ? R.findIndex(r => S.name?.startsWith(r.name)) : -1;
-    q('stand').value = vi >= 0 ? `v${vi}` : ri >= 0 ? `r${ri}` : ''; q('why').textContent = vi >= 0 ? `${spell(V[vi].why)} (${V[vi].source}${V[vi].why_status ? `; ${V[vi].why_status}` : ''})` : '';
+    q('stand').value = vi >= 0 ? `v${vi}` : ri >= 0 ? `r${ri}` : S.kind === 'default' ? 'd' : ''; q('why').textContent = vi >= 0 ? `${spell(V[vi].why)} (${V[vi].source}${V[vi].why_status ? `; ${V[vi].why_status}` : ''})` : '';
     if (document.activeElement !== q('gridref')) q('gridref').value = facts.grid.replace(/ \(.*/, '');
     q('h').value = S.h; q('reasonRow').hidden = !S.reason; if (S.reason) q('reason').value = S.reason;
     q('dir').value = Math.round(S.dir) % 360; q('dirV').value = `${Math.round(S.dir) % 360}° ${compass(S.dir)}`; q('tilt').value = S.tilt; q('tiltV').value = `${S.tilt}°`;
@@ -195,11 +198,12 @@ export function mountEyeLevel(host) {
       await new Promise(r => setTimeout(r, 20));
       land = createLand(pack); fallback.dc = host.showProposal?.() !== false;
       scene.pause(); eye = createEyeLevel({ container, land, base: host.base(), recolour: host.recolour, look: host.look() });
+      if (!pack.viewpoints.length) { const [E, N] = land.frame.toGrid(...defaultPoint(land)); start0 = { E, N }; } else start0 = null;
       container.classList.add('eye-on'); build(); wire(eye.root); survey();
       const V = pack.viewpoints; S = null; busy = null;
-      if (start && standable(start.E, start.N)) { const v = V.find(p => Math.hypot(p.coords[0] - start.E, p.coords[1] - start.N) < 1); go({ ...start, name: v?.name ?? null, id: v?.id ?? null, kind: v?.kind ?? 'placed' }); }
+      if (start && standable(start.E, start.N)) { const v = V.find(p => Math.hypot(p.coords[0] - start.E, p.coords[1] - start.N) < 1); go({ ...start, name: v?.name ?? null, id: v?.id ?? null, kind: v?.kind ?? (start0 && Math.hypot(start0.E - start.E, start0.N - start.N) < 1 ? 'default' : 'placed') }); }
       else if (V.length) goCurated(V[0]);
-      else { const p = defaultPoint(land), [E, N] = land.frame.toGrid(...p); go({ E, N, name: null, kind: 'placed', id: null }); }
+      else goDefault();
       host.onToggle?.(true); eye.root.focus({ preventScroll: true });
     } catch (err) { console.error(err); leave(); panel.hidden = false; panel.innerHTML = `<p class="status error">${esc(t('eye.error', { message: err.message }))}</p>`; }
     finally { busy = null; }

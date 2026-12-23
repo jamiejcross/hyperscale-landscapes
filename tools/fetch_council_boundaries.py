@@ -177,7 +177,8 @@ def from_raw(raw: dict, app: dict) -> dict:
     for r in raw.get(app["site"], []):
         if r["keyVal"] == app["keyVal"]:
             polys = [[list(zip(f[0::2], f[1::2]))] for f in r["rings"]]
-            return {"keyVal": r["keyVal"], "ref": r["ref"], "desc": r.get("desc", ""), "polygons": polys}
+            return {"keyVal": r["keyVal"], "ref": r["ref"], "desc": r.get("desc", ""), "polygons": polys,
+                    **({"retrieved": r["retrieved"]} if r.get("retrieved") else {})}
     raise KeyError(f"{app['site']} {app['keyVal']} not in the raw dump")
 
 
@@ -214,7 +215,7 @@ def main(argv=None) -> int:
                 continue
             rec = recs[0]
             dump.setdefault(app["site"], []).append(to_raw(app, rec, wfs_cache[host]))
-        f = feature(app, rec, retrieved)
+        f = feature(app, rec, rec.get("retrieved") or retrieved)   # a record added to the dump later keeps its own date
         feats.append(f)
         w = check_area(f["properties"]["area_ha"], app.get("form_area_ha"))
         flag = f"  WARNING {w}" if w else ""

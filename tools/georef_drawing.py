@@ -11,6 +11,8 @@ Each drawing has a small YAML file in tools/georef/ (file, scale, red-line style
    in EPSG:27700, sampled every 1 m) by translation-only ICP with trimmed matching (best 80 %),
    over a grid of rotations (+-4 deg) and scales (+-2 %), refined coarse to fine. A fit is
    accepted only when the trimmed RMS is 5 m or less; it is recorded on every feature.
+   Where the council's line is itself only a coarse tracing, a drawing with a `base_map` entry is
+   placed instead by the Ordnance Survey map drawn under it (fit_base_map).
 3. Shapes. Classify colours in the rendered page (the drawings use clipped or translucent
    fills, so vector paths are not reliable polygons), close small gaps, fill holes and
    vectorise the contours. Optionally reduce each shape to its minimum rotated rectangle
@@ -95,6 +97,9 @@ class Fit:
         if self.basis == "council red line":   # unchanged wording for the Scottish drawings
             return (f"fitted to council red line: {self.rms:.1f} m RMS, "
                     f"rotation {self.rot_deg:.1f}°, scale ×{self.scale:.2f}")
+        if self.basis == "base map":
+            return (f"fitted by its Ordnance Survey base map to OpenStreetMap buildings: {self.rms:.1f} m RMS "
+                    f"over the {self.n}% of building edges matched, rotation 0.0°, scale ×1.00")
         return (f"fitted to {self.basis} ({STATE_PLANE_NY.get(self.crs, f'EPSG:{self.crs}')}): "
                 f"{self.rms:.1f} m RMS over {self.n} ticks, rotation {self.rot_deg:.1f}°, scale ×{self.scale:.3f}")
 
@@ -190,6 +195,39 @@ def fit_points(page_pts: np.ndarray, council: np.ndarray, denom: float,
     return Fit(rms, round(float(th), 4), round(float(s), 4), t, c0, denom)
 
 
+def fit_base_map(line_pts: np.ndarray, edges: np.ndarray, denom: float, near: np.ndarray,
+                 reach: float = 60.0, cap: float = 4.0) -> Fit:
+    """Place a drawing by the Ordnance Survey base map drawn under it, where the council's red
+    line is too coarse to fit. Slides the drawing's base-map lines over mapped building outlines
+    (`edges`, 27700) and keeps the shift with the smallest mean distance, each distance capped at
+    `cap` so that buildings missing from either map don't pull it. Translation only: the drawing
+    is north-up at its stated scale. `near` is where the page origin is roughly expected."""
+    m = np.asarray(line_pts, float) * PT_M * denom
+    m = np.unique(np.round(np.c_[m[:, 0], -m[:, 1]], 2), axis=0)
+    tree = cKDTree(m)
+
+    def cost(t):
+        return np.minimum(tree.query(edges - t, distance_upper_bound=cap)[0], cap).mean()
+
+    t, half = np.asarray(near, float), reach
+    for step in (1.5, 0.5, 0.1):
+        g = np.arange(-half, half + 1e-9, step)
+        c = sorted((cost(t + (x, y)), x, y) for x in g for y in g)
+        if half == reach:                                 # one place must fit clearly better than any other
+            other = next(k[0] for k in c if np.hypot(k[1] - c[0][1], k[2] - c[0][2]) > 8)
+            typical = c[len(c) // 2][0]
+            if typical - c[0][0] < 1.3 * (typical - other):
+                raise ValueError("base-map fit rejected: more than one place fits about as well")
+        t = np.array(c[0][1:]) + t
+        half = step
+    d = tree.query(edges - t)[0]
+    hit = d < cap
+    if hit.mean() < 0.3:
+        raise ValueError(f"base-map fit rejected: only {hit.mean():.0%} of building edges matched")
+    return Fit(float(np.sqrt((d[hit] ** 2).mean())), 0.0, 1.0, t, np.zeros(2), denom,
+               basis="base map", n=round(100 * hit.mean()))
+
+
 def sample_ring_m(geom_bng, step=SAMPLE_M) -> np.ndarray:
     """Points every `step` metres along the exterior rings of a (Multi)Polygon in metres."""
     polys = geom_bng.geoms if hasattr(geom_bng, "geoms") else [geom_bng]
@@ -216,6 +254,8 @@ def match_path(d: dict, spec: dict) -> bool:
         return False
     w = d.get("width") or 0
     if "width" in spec and abs(w - spec["width"]) > 0.05:
+        return False
+    if "widths" in spec and not any(abs(w - x) <= 0.05 for x in spec["widths"]):
         return False
     if "min_width" in spec and w < spec["min_width"]:
         return False
@@ -321,12 +361,34 @@ def mask_polygons(mask: np.ndarray, px_per_m: float, close_m: float, open_m: flo
 
 # ------------------------------------------------------------------ per drawing
 
-def council_red_line(site: str, ref: str):
+def council_red_line(site: str, ref: str, easting: list | None = None):
+    """The council's red line in EPSG:27700. `easting` [min, max] keeps only the parts whose
+    centre lies between them: for an application in several parts, each on its own drawing."""
     for f in json.loads(RED_LINES.read_text())["features"]:
         p = f["properties"]
         if p["site"] == site and p["ref"] == ref:
-            return shp_transform(_to_bng.transform, shape(f["geometry"]))
+            g = shp_transform(_to_bng.transform, shape(f["geometry"]))
+            if easting:
+                g = MultiPolygon([q for q in getattr(g, "geoms", [g]) if easting[0] <= q.centroid.x <= easting[1]])
+            return g
     raise KeyError(f"no council red line for {site} {ref}")
+
+
+def mapped_buildings(site: str, lo, hi) -> np.ndarray:
+    """Points along the outlines of the OpenStreetMap buildings in a site's bundle, 27700, for
+    buildings of 40 m2 or more that lie wholly between the corners `lo` and `hi`."""
+    import gzip
+    b = json.loads(gzip.decompress((ROOT / "data" / "sites" / f"{site}.bundle.json.gz").read_bytes()))
+    out = []
+    for e in b["osm"]["elements"]:
+        ll = [(p["lon"], p["lat"]) for p in e.get("geometry") or [] if p]
+        if e["type"] != "way" or "building" not in e.get("tags", {}) or len(ll) < 4:
+            continue
+        g = Polygon(np.column_stack(_to_bng.transform(*np.array(ll).T)))
+        x0, y0, x1, y1 = g.bounds
+        if g.area >= 40 and x0 > lo[0] and y0 > lo[1] and x1 < hi[0] and y1 < hi[1]:
+            out.append(sample_ring_m(g))
+    return np.vstack(out)
 
 
 def to_wgs_geom(g_bng) -> dict:
@@ -356,11 +418,21 @@ def run(conf: dict, zones_by_id: dict | None = None, zoom: float | None = None, 
     import pymupdf
     zones_by_id = zones_by_id or {}
     page = pymupdf.open(DOCS / conf["file"])[conf.get("page", 0)]
-    council = council_red_line(conf["site"], conf["red_line"]["ref"])
+    council = council_red_line(conf["site"], conf["red_line"]["ref"], conf["red_line"].get("easting"))
     P = red_line_points(page, conf["red_line"]["match"])
     if len(P) == 0:
         raise ValueError(f"{conf['id']}: no red-line paths matched")
-    fit = fit_points(P, sample_ring_m(council), conf["scale"])
+    if conf.get("base_map"):
+        bm = conf["base_map"]
+        L = [red_line_points(page, {"type": "s", "color": c, "widths": bm["widths"], "tol": 0.01})
+             for c in bm["colors"]]
+        L = np.vstack([p for p in L if len(p)])
+        L = L[L[:, 0] < bm["max_x_pt"]]                       # leave out the notes and title block
+        o = np.array(bm["origin_27700"], float)
+        w = np.c_[L[:, 0], -L[:, 1]] * PT_M * conf["scale"] + o
+        fit = fit_base_map(L, mapped_buildings(conf["site"], w.min(0) + 20, w.max(0) - 20), conf["scale"], o)
+    else:
+        fit = fit_points(P, sample_ring_m(council), conf["scale"])
     if fit.rms > MAX_RMS:
         raise ValueError(f"{conf['id']}: fit rejected, {fit.rms:.1f} m RMS > {MAX_RMS} m")
 
@@ -380,7 +452,8 @@ def run(conf: dict, zones_by_id: dict | None = None, zoom: float | None = None, 
             g = Polygon(fit.page_to_world(c / zoom))
             if not g.is_valid:
                 g = g.buffer(0)
-            if g.is_empty or g.area < spec.get("min_area_m2", 500) or not inside.contains(g.centroid):
+            if g.is_empty or g.area < spec.get("min_area_m2", 500) \
+                    or g.area > spec.get("max_area_m2", np.inf) or not inside.contains(g.centroid):
                 continue
             polys.append(g)
         if spec.get("merge"):

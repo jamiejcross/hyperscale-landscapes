@@ -45,8 +45,8 @@ test('the baked trees decode to believable values and match the surface grid', (
     for (let i = 0; i < t.n; i++) assert.ok(t.h[i] > 1 && t.h[i] < 45.1 && t.r[i] >= 1 && t.r[i] <= 9 && t.base[i] <= 0.42 * t.h[i] + 0.11 && t.type[i] < 5, `${id} ${i}`);
   }
 });
-test('the tree settings are kept in the link; the usual ones are left out', () => {
+test('the tree settings are kept in the link', () => {
   const v = { E: 1, N: 2, h: 1.6, dir: 3, tilt: 0, proj: 'planar', hfov: 39.6, surf: 'dsm', avr: 1, t: '2026-12-21T12:00' };
   assert.deepEqual(parseView(viewSearch('', { eye: { ...v, veg: 'surface', leaf: 'bare' } })).eye, { ...v, veg: 'surface', leaf: 'bare' });
-  assert.deepEqual(parseView(viewSearch('', { eye: { ...v, veg: 'trees', leaf: 'in' } })).eye, v);
+  assert.deepEqual(parseView(viewSearch('', { eye: { ...v, veg: 'trees', leaf: 'in' } })).eye, { ...v, leaf: 'in' });
 });

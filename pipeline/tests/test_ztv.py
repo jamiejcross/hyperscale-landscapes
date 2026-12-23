@@ -14,7 +14,8 @@ MID = N * RES / 2
 flat = lambda v=0.0: np.full((N, N), v, np.float32)
 xs = (np.arange(N) + 0.5) * RES
 
-HAVE = {"larbert", "auchtertool-cato", "south-gyle", "chapelcross", "greenock"}
+HAVE = {"larbert", "auchtertool-cato", "south-gyle", "chapelcross", "greenock", "ravenscraig"}
+ANYWHERE = {"westerhill", "duns", "coldstream"}      # a height and a boundary, but no layout
 
 
 def dist():
@@ -78,6 +79,41 @@ def test_only_sites_with_a_stated_height():
     assert Z.targets({"properties": {"massing": {"buildings": [{"name": "x", "height_m": None, "geometry": {}}]}}}) == []
 
 
+def _site(**massing):
+    from pyproj import Transformer
+    back = Transformer.from_crs(27700, 4326, always_xy=True).transform
+    # a 300 m square with a 20 m wide access strip running 400 m east of it
+    ring = [(0, 0), (300, 0), (300, 100), (700, 100), (700, 120), (300, 120), (300, 300), (0, 300), (0, 0)]
+    red = {"type": "Polygon", "coordinates": [[back(285000 + x, 683000 + y) for x, y in ring]]}
+    return {"properties": {"massing": {"buildings": [], "red_line": {"geometry": red}, "extent": {"height_m": 15}, **massing}}}
+
+
+def test_anywhere_needs_a_height_a_boundary_and_no_layout():
+    assert Z.anywhere(_site())["height_m"] == 15
+    assert Z.anywhere(_site(extent={})) is None and Z.anywhere(_site(red_line=None)) is None
+    assert Z.anywhere(_site(extent={"height_m": 15, "layout_note": "published, not yet traced"})) is None
+
+
+def test_anywhere_tests_the_whole_site_but_not_its_access_strip():
+    a = Z.anywhere(_site())
+    assert a["geom"].area == pytest.approx(300 * 300 + 400 * 20, rel=0.01)
+    assert a["wide"].area == pytest.approx(300 * 300, rel=0.02)
+    p = Z.boundary_points(a["wide"]) - [285000, 683000]
+    assert len(p) == pytest.approx(36 + 24, abs=4)                      # a 50 m grid, and every 50 m of the edge
+    assert p[:, 0].min() < 2 and 298 < p[:, 0].max() < 315
+
+
+def test_wires_are_not_a_wall():
+    from pyproj import Transformer
+    back = Transformer.from_crs(27700, 4326, always_xy=True).transform
+    way = lambda kind, y: {"tags": {"power": kind}, "geometry": [dict(zip(("lon", "lat"), back(285000 + x, 683000 - y))) for x in (0, 500)]}
+    m = Z.wire_mask([way("line", 100), way("minor_line", 300), way("cable", 400)], (100, 100), (285000.0, 683000.0))
+    rows = np.flatnonzero(m[:, 50])
+    assert set(range(17, 23)) <= set(rows) and set(range(59, 61)) <= set(rows)
+    assert not m[25:57].any() and not m[63:].any()
+    assert Z.wire_mask([way("cable", 400)], (100, 100), (285000.0, 683000.0)) is None
+
+
 def test_counts_of_buildings_and_paths():
     from pyproj import Transformer
     ll = Transformer.from_crs(27700, 4326, always_xy=True).transform
@@ -99,7 +135,7 @@ def test_counts_of_buildings_and_paths():
     assert out["public_path_km"] == pytest.approx(0.8, abs=0.05) and got["public_path_km"] == pytest.approx(0.4, abs=0.05)
 
 
-@pytest.mark.parametrize("site", sorted(HAVE))
+@pytest.mark.parametrize("site", sorted(HAVE | ANYWHERE))
 def test_screen_layer_in_the_bundle(site):
     import gzip
     import json
@@ -136,9 +172,9 @@ def test_picture_lies_where_the_map_does():
     assert abs(cols.mean() * 5 + 2.5 - 500 - 302.5) < 8 and abs(1600 - (rows.mean() * 5 + 2.5) - 807.5) < 8
 
 
-def test_every_scottish_site_with_an_outline_and_a_height_has_the_layer_and_no_other():
+def test_every_scottish_site_with_a_height_and_an_outline_or_boundary_has_the_layer_and_no_other():
     import gzip
     import json
     have = {p.name.split(".")[0] for p in (Z.data_dir() / "sites").glob("*.bundle.json.gz") if "visibility" in json.loads(gzip.decompress(p.read_bytes()))}
-    could = {p.stem for p in (Z.data_dir() / "sites").glob("*.geojson") if "properties" in (d := json.loads(p.read_text())) and d["properties"].get("region", "GB-SCT") == "GB-SCT" and Z.targets(d)}
-    assert have == could == HAVE
+    could = {p.stem for p in (Z.data_dir() / "sites").glob("*.geojson") if "properties" in (d := json.loads(p.read_text())) and d["properties"].get("region", "GB-SCT") == "GB-SCT" and (Z.targets(d) or Z.anywhere(d))}
+    assert have == could == HAVE | ANYWHERE

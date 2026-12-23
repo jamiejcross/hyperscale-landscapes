@@ -9,7 +9,20 @@
     "local_authority": "North Lanarkshire",
     "local_authority_source": "OpenStreetMap boundaries (Nominatim reverse lookup)",
     "status": "pre-application",
-    "planning_refs": [],
+    "planning_refs": [
+      {
+        "ref": "26/00069/PAN",
+        "url": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=T9MARBBA0P100",
+        "title": "Pre-application notice",
+        "date": "2026-01-19"
+      },
+      {
+        "ref": "24/01025/PAN",
+        "url": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=SL35LHBA0P100",
+        "title": "Pre-application notice",
+        "date": "2024-10-09"
+      }
+    ],
     "stated_capacity_mw": 500,
     "grid_connection_mw": null,
     "stated_height_m": null,
@@ -24,7 +37,7 @@
     ],
     "location_precision": "pin on APRS map",
     "reported_by": "APRS",
-    "verification": "Figures as reported by APRS; not yet checked against planning documents.",
+    "verification": "Planning stage and references read from the council register on 23 December 2026. Other figures as reported by APRS; not yet checked against planning documents.",
     "sources": [
       {
         "title": "APRS map of proposed data centres in Scotland",

@@ -1,6 +1,6 @@
 # Zone of theoretical visibility: method note
 
-**Approved by JC, 23 Dec 2026, and built** (`pipeline/hyperscale_landscapes/ztv.py`; results in [`gis-quality.md`](gis-quality.md)). It covers `larbert` and `auchtertool-cato` only.
+**Approved by JC, 23 Dec 2026, and built** (`pipeline/hyperscale_landscapes/ztv.py`; results in [`gis-quality.md`](gis-quality.md)). It was approved for `larbert` and `auchtertool-cato`; the sites covered since are listed under "As built".
 
 A zone of theoretical visibility (ZTV) is a map of the places from which a proposal could be seen, given the shape of the land.
 It does not show that a proposal will be seen, or what the effect would be.
@@ -94,5 +94,21 @@ Never "will be seen from", "impact" or "homes".
 
 ## As built, 23 Dec 2026
 
-- Results, checks and limits are in "Visibility maps" in [`gis-quality.md`](gis-quality.md). Done at the five Scottish sites with building outlines and heights on record: `larbert`, `auchtertool-cato`, `greenock`, `chapelcross` and `south-gyle`. The in-app layer covers the model and its detail ring. No outline or height is assumed at the other 22 Scottish sites, and New York is not done.
+- Results, checks and limits are in "Visibility maps" in [`gis-quality.md`](gis-quality.md). Done at the five Scottish sites with building outlines and heights on record: `larbert`, `auchtertool-cato`, `greenock`, `chapelcross` and `south-gyle`. The in-app layer covers the model and its detail ring. `ravenscraig` was added the same day, from the buildings in application 26/00847/FUL. New York is not done.
 - Open water is left blank, and mapped buildings and public paths are counted, from OpenStreetMap data of 22 Dec 2026.
+
+## Sites with a height but no layout (JC, 23 Dec 2026)
+
+At `westerhill`, `duns` and `coldstream` the record gives a building height and a site boundary, but no layout. The layer there answers a different question:
+from which places could a building of that height be seen **if it stood anywhere inside the boundary**?
+
+- **Test points:** every 50 m across the site and along its edge, each on the ground as surveyed, at the stated height. Parts of the site narrower than 60 m, such as access strips, are left out.
+- **Result:** a cell counts if any one of those points could be seen from it. The number of buildings is not given.
+- **It over-states.** One building stands in one place, so it would be seen from no more ground than the map shows, and usually less. A "could not be seen" cell holds for every tested position.
+- **Trees and buildings now inside the boundary are taken as gone**, because the record does not say what would stay. Ground inside the boundary is left without colour.
+- The legend, note and caveat use their own wording. The 10 km map is not made for these sites.
+- The height is the one figure on record, at an early planning stage. The maps for heights 25% lower and higher are worked out but not shown.
+
+## Overhead power lines
+
+The highest LiDAR return along a power line is the wire. For the layers at `ravenscraig`, `westerhill`, `duns` and `coldstream`, cells within 15 m of a mapped line (7.5 m of a minor line) use the ground instead, so that wires don't block a view. Trees and buildings in that strip are left out too. The other five layers and the 10 km sheets were made before this and count wires as solid.

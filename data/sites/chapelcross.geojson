@@ -9,7 +9,26 @@
     "local_authority": "Dumfries and Galloway",
     "local_authority_source": "OpenStreetMap boundaries (Nominatim reverse lookup)",
     "status": "application lodged",
-    "planning_refs": [],
+    "planning_refs": [
+      {
+        "ref": "26/1649/PIP",
+        "url": "https://eaccess.dumgal.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=TLPCUJGBKSH00",
+        "title": "Planning permission in principle",
+        "date": "2026-09-28"
+      },
+      {
+        "ref": "26/0855/PAN",
+        "url": "https://eaccess.dumgal.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=TFA5JJGB07000",
+        "title": "Pre-application notice",
+        "date": "2026-05-11"
+      },
+      {
+        "ref": "26/0464/SCO",
+        "url": "https://eaccess.dumgal.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=TC7GM9GB06W00",
+        "title": "EIA scoping request",
+        "date": "2026-03-25"
+      }
+    ],
     "stated_capacity_mw": 1000,
     "grid_connection_mw": null,
     "stated_height_m": null,
@@ -24,7 +43,7 @@
     ],
     "location_precision": "pin on APRS map",
     "reported_by": "APRS",
-    "verification": "Figures as reported by APRS; not yet checked against planning documents.",
+    "verification": "Planning stage and references read from the council register on 23 December 2026. Other figures as reported by APRS; not yet checked against planning documents.",
     "sources": [
       {
         "title": "APRS map of proposed data centres in Scotland",
@@ -41,7 +60,7 @@
     ],
     "last_verified": null,
     "licence": "CC-BY-4.0",
-    "notes": "Land north of the former Chapelcross nuclear site. APRS reports the planning application was validated on 28 September 2026, with an EIA.",
+    "notes": "Land north of the former Chapelcross nuclear site. An application for planning permission in principle (26/1649/PIP) was validated on 28 September 2026; APRS reports that it has an EIA. On 8 December 2026 Scottish Ministers said they had called in all live applications for large data centres, and press reports name this one.",
     "model_bbox": {
       "min_lat": 55.01262,
       "max_lat": 55.03226,
@@ -318,6 +337,14 @@
         "why": "The approach from Annan, about 1.1 km from the site.",
         "why_status": "reviewed by JC, 23 Dec 2026",
         "source": "project team"
+      }
+    ],
+    "events": [
+      {
+        "date": "2026-12-08",
+        "event": "Scottish Ministers called in all live applications for large data centres; press reports name this one",
+        "source": "https://www.gov.scot/news/scotlands-national-data-centre-framework/",
+        "confidence": "reported"
       }
     ]
   }

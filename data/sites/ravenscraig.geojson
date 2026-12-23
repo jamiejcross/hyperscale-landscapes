@@ -8,8 +8,33 @@
     "developer": "Apatura",
     "local_authority": "North Lanarkshire",
     "local_authority_source": "OpenStreetMap boundaries (Nominatim reverse lookup)",
-    "status": null,
-    "planning_refs": [],
+    "status": "application lodged",
+    "planning_refs": [
+      {
+        "ref": "26/00847/FUL",
+        "url": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=TI7W5CBAKAW00",
+        "title": "Full application: data centre campus",
+        "date": "2026-12-08"
+      },
+      {
+        "ref": "26/01539/FUL",
+        "url": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=TPAZHGBAHRK00",
+        "title": "Full application: access roads",
+        "date": "2026-12-08"
+      },
+      {
+        "ref": "25/00838/PAN",
+        "url": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=T0BHY2BA0EC00",
+        "title": "Pre-application notice, 550 MW",
+        "date": "2025-07-31"
+      },
+      {
+        "ref": "25/00744/EIASCR",
+        "url": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=SZ6MVTBA0P100",
+        "title": "EIA screening request: council decided EIA not required, 18 July 2025",
+        "date": "2025-07-10"
+      }
+    ],
     "stated_capacity_mw": 550,
     "grid_connection_mw": null,
     "stated_height_m": null,
@@ -24,7 +49,7 @@
     ],
     "location_precision": "pin on APRS map",
     "reported_by": "APRS",
-    "verification": "Figures as reported by APRS; not yet checked against planning documents.",
+    "verification": "Planning stage, references, building outlines and heights read from the council register on 23 December 2026. Other figures as reported by APRS; not yet checked against planning documents.",
     "sources": [
       {
         "title": "APRS map of proposed data centres in Scotland",
@@ -41,18 +66,18 @@
     ],
     "last_verified": null,
     "licence": "CC-BY-4.0",
-    "notes": "Former Ravenscraig steelworks site. APRS reports that no Environmental Impact Assessment (EIA) is required.",
+    "notes": "Former Ravenscraig steelworks site. A full application (26/00847/FUL) was validated on 8 December 2026, and the council register shows that Scottish Ministers called it in on 9 December, so they will decide it instead of the council. It shows eight data centre buildings, three on a west site and five on an east site, traced here from the application's site drawings of January and November 2026. The boundary is the council's own map of the application, which is a coarser tracing than the line on the drawings and differs from it by up to about 65 m.",
     "model_bbox": {
       "min_lat": 55.77761,
       "max_lat": 55.79835,
       "min_lon": -3.98909,
       "max_lon": -3.93018
     },
-    "model_bbox_note": "3.6 × 2.2 km (east–west × north–south): the main ground of application 25/00838/PAN plus 500 m on every side; a modelling extent, not a site boundary.",
+    "model_bbox_note": "3.6 × 2.2 km (east–west × north–south): the main ground of application 26/00847/FUL plus 500 m on every side; a modelling extent, not a site boundary.",
     "frame": {
       "basis": "red line",
       "buffer_m": 500,
-      "planning_ref": "25/00838/PAN",
+      "planning_ref": "26/00847/FUL",
       "red_line_in_frame": 1.0,
       "checked": "2026-12-23",
       "previous": {
@@ -67,13 +92,13 @@
       }
     },
     "massing": {
-      "tier": "indicative",
+      "tier": "plans",
       "red_line": {
-        "ref": "25/00838/PAN",
-        "keyVal": "T0BHY2BA0EC00",
+        "ref": "26/00847/FUL",
+        "keyVal": "TI7W5CBAKAW00",
         "evidence": "documented",
         "source": "eplanning.northlanarkshire.gov.uk public access map (WFS Planning_Application_Polygons)",
-        "retrieved": "2026-11-26",
+        "retrieved": "2026-12-23",
         "area_ha": 64.64,
         "form_area_ha": null,
         "geometry": {
@@ -81,21 +106,157 @@
           "coordinates": [[[[-3.9455452,55.782764],[-3.9430301,55.7829768],[-3.9423777,55.7831149],[-3.9408478,55.7838488],[-3.9397078,55.7840752],[-3.9390112,55.784553],[-3.9390445,55.7848386],[-3.9384845,55.7851521],[-3.9385901,55.7862946],[-3.9425636,55.7869199],[-3.9426462,55.7875988],[-3.9429731,55.7882777],[-3.9428011,55.7890275],[-3.9431213,55.7891522],[-3.9433029,55.789226],[-3.9434303,55.7893321],[-3.9440861,55.7907293],[-3.9440034,55.7910294],[-3.9439648,55.791376],[-3.943464,55.7922489],[-3.942649,55.7932605],[-3.9428811,55.7934377],[-3.943152,55.7935513],[-3.9435967,55.7935817],[-3.9441406,55.7936075],[-3.9447624,55.7936384],[-3.9458002,55.7936156],[-3.9462316,55.7935891],[-3.9465578,55.7935525],[-3.9464401,55.7932909],[-3.9497164,55.7929363],[-3.9467897,55.7861021],[-3.9469949,55.785914],[-3.9455452,55.782764]]],[[[-3.9688104,55.7881362],[-3.9686722,55.7881924],[-3.9686212,55.7888989],[-3.9681697,55.7889177],[-3.9681989,55.7891762],[-3.9675895,55.7900107],[-3.9702826,55.7899618],[-3.9702934,55.7906739],[-3.9701289,55.790681],[-3.9701395,55.7907842],[-3.9703456,55.7907831],[-3.9703512,55.7910234],[-3.9700869,55.7910208],[-3.9701028,55.7914359],[-3.9699592,55.7914546],[-3.9700648,55.7916723],[-3.9701732,55.7916593],[-3.9703274,55.7920701],[-3.9705406,55.7921454],[-3.9709896,55.7921932],[-3.9713978,55.7922614],[-3.9718055,55.7923541],[-3.9719676,55.7924193],[-3.9720841,55.7924794],[-3.9721475,55.7925265],[-3.9722016,55.792561],[-3.9722523,55.7925976],[-3.9727613,55.7925894],[-3.9727697,55.7922728],[-3.9726506,55.7921941],[-3.972241,55.7919608],[-3.9721921,55.7914532],[-3.9723564,55.7914375],[-3.972293,55.7908306],[-3.9721654,55.790702],[-3.9720143,55.7889899],[-3.9718752,55.7888975],[-3.9717956,55.7882219],[-3.969366,55.7883384],[-3.9693413,55.7881321],[-3.9688104,55.7881362]]],[[[-3.9738914,55.7884861],[-3.9732852,55.7886414],[-3.9732739,55.7891094],[-3.9731891,55.7892248],[-3.973128,55.7893968],[-3.9730383,55.7895545],[-3.9730531,55.7897111],[-3.9731589,55.7898701],[-3.9731808,55.7902344],[-3.9732478,55.7903857],[-3.9733437,55.7904884],[-3.9734544,55.7906085],[-3.9736054,55.7911093],[-3.973799,55.7916252],[-3.9740211,55.7919116],[-3.9743129,55.7921969],[-3.9749384,55.7927668],[-3.9769228,55.7926759],[-3.9776355,55.7926919],[-3.9781187,55.7926566],[-3.9784328,55.7925887],[-3.9787578,55.7925284],[-3.9790913,55.7924994],[-3.9791494,55.7924941],[-3.979477,55.7924677],[-3.9798468,55.7923968],[-3.9801762,55.7922873],[-3.9804984,55.792174],[-3.9806585,55.7920578],[-3.9799159,55.7914988],[-3.9809045,55.7901466],[-3.9796869,55.7899342],[-3.9791982,55.7899303],[-3.9784633,55.7900247],[-3.9771134,55.7898262],[-3.9754535,55.789157],[-3.9738914,55.7884861]]]]
         }
       },
-      "other_red_lines": [],
-      "buildings": [],
+      "other_red_lines": [
+        {
+          "ref": "25/00838/PAN",
+          "keyVal": "T0BHY2BA0EC00",
+          "evidence": "documented",
+          "source": "eplanning.northlanarkshire.gov.uk public access map (WFS Planning_Application_Polygons)",
+          "retrieved": "2026-11-26",
+          "area_ha": 64.64,
+          "form_area_ha": null,
+          "record_type": "pre-application notice",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [[[[-3.9455452,55.782764],[-3.9430301,55.7829768],[-3.9423777,55.7831149],[-3.9408478,55.7838488],[-3.9397078,55.7840752],[-3.9390112,55.784553],[-3.9390445,55.7848386],[-3.9384845,55.7851521],[-3.9385901,55.7862946],[-3.9425636,55.7869199],[-3.9426462,55.7875988],[-3.9429731,55.7882777],[-3.9428011,55.7890275],[-3.9431213,55.7891522],[-3.9433029,55.789226],[-3.9434303,55.7893321],[-3.9440861,55.7907293],[-3.9440034,55.7910294],[-3.9439648,55.791376],[-3.943464,55.7922489],[-3.942649,55.7932605],[-3.9428811,55.7934377],[-3.943152,55.7935513],[-3.9435967,55.7935817],[-3.9441406,55.7936075],[-3.9447624,55.7936384],[-3.9458002,55.7936156],[-3.9462316,55.7935891],[-3.9465578,55.7935525],[-3.9464401,55.7932909],[-3.9497164,55.7929363],[-3.9467897,55.7861021],[-3.9469949,55.785914],[-3.9455452,55.782764]]],[[[-3.9688104,55.7881362],[-3.9686722,55.7881924],[-3.9686212,55.7888989],[-3.9681697,55.7889177],[-3.9681989,55.7891762],[-3.9675895,55.7900107],[-3.9702826,55.7899618],[-3.9702934,55.7906739],[-3.9701289,55.790681],[-3.9701395,55.7907842],[-3.9703456,55.7907831],[-3.9703512,55.7910234],[-3.9700869,55.7910208],[-3.9701028,55.7914359],[-3.9699592,55.7914546],[-3.9700648,55.7916723],[-3.9701732,55.7916593],[-3.9703274,55.7920701],[-3.9705406,55.7921454],[-3.9709896,55.7921932],[-3.9713978,55.7922614],[-3.9718055,55.7923541],[-3.9719676,55.7924193],[-3.9720841,55.7924794],[-3.9721475,55.7925265],[-3.9722016,55.792561],[-3.9722523,55.7925976],[-3.9727613,55.7925894],[-3.9727697,55.7922728],[-3.9726506,55.7921941],[-3.972241,55.7919608],[-3.9721921,55.7914532],[-3.9723564,55.7914375],[-3.972293,55.7908306],[-3.9721654,55.790702],[-3.9720143,55.7889899],[-3.9718752,55.7888975],[-3.9717956,55.7882219],[-3.969366,55.7883384],[-3.9693413,55.7881321],[-3.9688104,55.7881362]]],[[[-3.9738914,55.7884861],[-3.9732852,55.7886414],[-3.9732739,55.7891094],[-3.9731891,55.7892248],[-3.973128,55.7893968],[-3.9730383,55.7895545],[-3.9730531,55.7897111],[-3.9731589,55.7898701],[-3.9731808,55.7902344],[-3.9732478,55.7903857],[-3.9733437,55.7904884],[-3.9734544,55.7906085],[-3.9736054,55.7911093],[-3.973799,55.7916252],[-3.9740211,55.7919116],[-3.9743129,55.7921969],[-3.9749384,55.7927668],[-3.9769228,55.7926759],[-3.9776355,55.7926919],[-3.9781187,55.7926566],[-3.9784328,55.7925887],[-3.9787578,55.7925284],[-3.9790913,55.7924994],[-3.9791494,55.7924941],[-3.979477,55.7924677],[-3.9798468,55.7923968],[-3.9801762,55.7922873],[-3.9804984,55.792174],[-3.9806585,55.7920578],[-3.9799159,55.7914988],[-3.9809045,55.7901466],[-3.9796869,55.7899342],[-3.9791982,55.7899303],[-3.9784633,55.7900247],[-3.9771134,55.7898262],[-3.9754535,55.789157],[-3.9738914,55.7884861]]]]
+          }
+        }
+      ],
+      "buildings": [
+        {
+          "name": "East B (24 MW)",
+          "kind": "building",
+          "evidence": "documented",
+          "height_m": 25,
+          "height_basis": "25.0 m to the top of the cladding, dimensioned on DC Building LD1 Type 1 and LD2 Type 2 elevations; generator flues rise to 28.0 m and are not modelled",
+          "source": "26/00847/FUL, DC East Site Constraints Plan (Arcadis drawing 30294302-ARC-XXX-XX-DR-AR-00105 rev P05)",
+          "area_m2": 23562,
+          "georeference": "fitted by its Ordnance Survey base map to OpenStreetMap buildings: 1.2 m RMS over the 45% of building edges matched, rotation 0.0°, scale ×1.00",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [[[[-3.9448822,55.793376],[-3.9468915,55.793118],[-3.9468031,55.792851],[-3.9471865,55.7927899],[-3.9468486,55.7919583],[-3.9464869,55.7920021],[-3.9464408,55.7919817],[-3.9463939,55.7918683],[-3.9461588,55.7918931],[-3.9455251,55.791975],[-3.9454701,55.7919992],[-3.9453872,55.791992],[-3.9443881,55.7921198],[-3.9443698,55.7921286],[-3.9444128,55.7922378],[-3.9443955,55.7922677],[-3.9440303,55.7923157],[-3.9443568,55.7931475],[-3.944749,55.7931118],[-3.9448822,55.793376]]]]
+          }
+        },
+        {
+          "name": "East A-1",
+          "kind": "building",
+          "evidence": "documented",
+          "height_m": 25,
+          "height_basis": "25.0 m to the top of the cladding, dimensioned on DC Building LD1 Type 1 and LD2 Type 2 elevations; generator flues rise to 28.0 m and are not modelled",
+          "source": "26/00847/FUL, DC East Site Constraints Plan (Arcadis drawing 30294302-ARC-XXX-XX-DR-AR-00105 rev P05)",
+          "area_m2": 19862,
+          "georeference": "fitted by its Ordnance Survey base map to OpenStreetMap buildings: 1.2 m RMS over the 45% of building edges matched, rotation 0.0°, scale ×1.00",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [[[[-3.94761,55.7922548],[-3.9486129,55.7921311],[-3.9485802,55.7920006],[-3.9489038,55.7919448],[-3.9482352,55.7902772],[-3.948216,55.7902669],[-3.9478988,55.7903015],[-3.9477616,55.7900332],[-3.9467704,55.7901651],[-3.9470361,55.7908288],[-3.9470336,55.7908542],[-3.9469783,55.7908741],[-3.9469917,55.7909162],[-3.9470124,55.790956],[-3.947092,55.7909716],[-3.9473402,55.7915849],[-3.9473373,55.7916018],[-3.947282,55.7916217],[-3.9472915,55.7916617],[-3.9473162,55.7917057],[-3.9473959,55.7917235],[-3.9475252,55.7920596],[-3.9475547,55.7921247],[-3.9475856,55.7921432],[-3.9475894,55.7922192],[-3.94761,55.7922548]]]]
+          }
+        },
+        {
+          "name": "East A-2 (48 MW)",
+          "kind": "building",
+          "evidence": "documented",
+          "height_m": 25,
+          "height_basis": "25.0 m to the top of the cladding, dimensioned on DC Building LD1 Type 1 and LD2 Type 2 elevations; generator flues rise to 28.0 m and are not modelled",
+          "source": "26/00847/FUL, DC East Site Constraints Plan (Arcadis drawing 30294302-ARC-XXX-XX-DR-AR-00105 rev P05)",
+          "area_m2": 19841,
+          "georeference": "fitted by its Ordnance Survey base map to OpenStreetMap buildings: 1.2 m RMS over the 45% of building edges matched, rotation 0.0°, scale ×1.00",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [[[[-3.945515,55.7913961],[-3.9465101,55.7912641],[-3.9462444,55.7906004],[-3.9462469,55.790575],[-3.9463022,55.7905551],[-3.946293,55.7905214],[-3.9462679,55.7904711],[-3.9462155,55.7904719],[-3.9461845,55.7904534],[-3.9459405,55.7898485],[-3.9459432,55.7898273],[-3.9460022,55.7898053],[-3.9459932,55.7897758],[-3.9459681,55.7897234],[-3.9458848,55.7897078],[-3.9456592,55.7891724],[-3.9446677,55.789298],[-3.9447004,55.7894285],[-3.9443768,55.7894844],[-3.9450454,55.7911562],[-3.9453816,55.7911276],[-3.945515,55.7913961]]]]
+          }
+        },
+        {
+          "name": "East A-3",
+          "kind": "building",
+          "evidence": "documented",
+          "height_m": 25,
+          "height_basis": "25.0 m to the top of the cladding, dimensioned on DC Building LD1 Type 1 and LD2 Type 2 elevations; generator flues rise to 28.0 m and are not modelled",
+          "source": "26/00847/FUL, DC East Site Constraints Plan (Arcadis drawing 30294302-ARC-XXX-XX-DR-AR-00105 rev P05)",
+          "area_m2": 19870,
+          "georeference": "fitted by its Ordnance Survey base map to OpenStreetMap buildings: 1.2 m RMS over the 45% of building edges matched, rotation 0.0°, scale ×1.00",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [[[[-3.9467567,55.7898166],[-3.9476326,55.7897034],[-3.9476036,55.7895728],[-3.9479309,55.7895169],[-3.9472626,55.7878514],[-3.9472395,55.7878391],[-3.9469261,55.7878736],[-3.9467889,55.7876052],[-3.945794,55.7877372],[-3.9460635,55.788403],[-3.9460609,55.7884263],[-3.9460056,55.7884462],[-3.9460191,55.7884904],[-3.9460397,55.7885281],[-3.9461193,55.7885437],[-3.9463633,55.7891486],[-3.9463608,55.789174],[-3.9463093,55.7891938],[-3.9463188,55.7892338],[-3.9463435,55.7892778],[-3.9463922,55.789277],[-3.9464231,55.7892956],[-3.9466208,55.7897997],[-3.9467567,55.7898166]]]]
+          }
+        },
+        {
+          "name": "East A-4",
+          "kind": "building",
+          "evidence": "documented",
+          "height_m": 25,
+          "height_basis": "25.0 m to the top of the cladding, dimensioned on DC Building LD1 Type 1 and LD2 Type 2 elevations; generator flues rise to 28.0 m and are not modelled",
+          "source": "26/00847/FUL, DC East Site Constraints Plan (Arcadis drawing 30294302-ARC-XXX-XX-DR-AR-00105 rev P05)",
+          "area_m2": 19854,
+          "georeference": "fitted by its Ordnance Survey base map to OpenStreetMap buildings: 1.2 m RMS over the 45% of building edges matched, rotation 0.0°, scale ×1.00",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [[[[-3.9445424,55.7889681],[-3.9455337,55.7888362],[-3.945264,55.7881662],[-3.9452668,55.7881472],[-3.945322,55.7881273],[-3.9453129,55.7880936],[-3.9452879,55.7880454],[-3.9452083,55.7880276],[-3.9449642,55.7874207],[-3.9449669,55.7873995],[-3.9450222,55.7873796],[-3.9450046,55.787327],[-3.944988,55.7872956],[-3.9449355,55.7872964],[-3.9449085,55.787282],[-3.9446792,55.7867446],[-3.9436878,55.7868723],[-3.9437242,55.7870007],[-3.9433969,55.7870566],[-3.9440691,55.7887283],[-3.9444053,55.7886998],[-3.9445193,55.7889558],[-3.9445424,55.7889681]]]]
+          }
+        },
+        {
+          "name": "West B (128 MW)",
+          "kind": "building",
+          "evidence": "documented",
+          "height_m": 26.6,
+          "height_basis": "26.6 m to the top of the acoustic barrier, dimensioned on DC Building HD2 Type 6 elevations; generator flues rise 3.0 m higher and are not modelled",
+          "source": "26/00847/FUL, DC West Site Plan (Arcadis drawing 30294302-ARC-XXX-XX-DR-AR-00102 rev P10)",
+          "area_m2": 34502,
+          "georeference": "fitted by its Ordnance Survey base map to OpenStreetMap buildings: 0.9 m RMS over the 75% of building edges matched, rotation 0.0°, scale ×1.00",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [[[[-3.978642,55.7920709],[-3.9784241,55.7920459],[-3.978184,55.7922479],[-3.9772795,55.7920009],[-3.9769197,55.7923412],[-3.9760001,55.7920722],[-3.9761606,55.7918524],[-3.9761011,55.7917884],[-3.9761128,55.7916868],[-3.9762477,55.7916275],[-3.9762888,55.7914953],[-3.9764077,55.7914537],[-3.9764595,55.7913102],[-3.9765622,55.7912832],[-3.9766395,55.791198],[-3.9766195,55.7911365],[-3.9768023,55.7910241],[-3.9767929,55.7909482],[-3.9769117,55.7909067],[-3.9769635,55.7907632],[-3.9771384,55.7906605],[-3.9771236,55.7905894],[-3.9772931,55.7904931],[-3.9773453,55.7903021],[-3.9775158,55.7903342],[-3.9776884,55.7902427],[-3.9785927,55.7904881],[-3.9789611,55.7901508],[-3.9798693,55.7904168],[-3.9798268,55.7905221],[-3.9798687,55.7906831],[-3.9797419,55.7907343],[-3.9796756,55.7908146],[-3.9797008,55.7908665],[-3.9795712,55.7909193],[-3.9795301,55.7910516],[-3.9794167,55.7910899],[-3.9793421,55.7911735],[-3.9793568,55.7912398],[-3.9791792,55.7913457],[-3.9791834,55.7914281],[-3.9790672,55.7914664],[-3.9790261,55.7915987],[-3.9788433,55.791711],[-3.9788527,55.7917869],[-3.9786832,55.7918832],[-3.978642,55.7920709]]]]
+          }
+        },
+        {
+          "name": "West A-1 (48 MW)",
+          "kind": "building",
+          "evidence": "documented",
+          "height_m": 25,
+          "height_basis": "25.0 m to the top of the cladding, dimensioned on DC Building HD1 Type 5 elevations; generator flues rise to 28.0 m and are not modelled",
+          "source": "26/00847/FUL, DC West Site Plan (Arcadis drawing 30294302-ARC-XXX-XX-DR-AR-00102 rev P10)",
+          "area_m2": 13743,
+          "georeference": "fitted by its Ordnance Survey base map to OpenStreetMap buildings: 0.9 m RMS over the 75% of building edges matched, rotation 0.0°, scale ×1.00",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [[[[-3.9761468,55.7905813],[-3.9766216,55.7900664],[-3.9762512,55.7899202],[-3.9763098,55.7897988],[-3.975974,55.7897804],[-3.9757975,55.7896834],[-3.975677,55.7896932],[-3.9754834,55.7895917],[-3.9753713,55.7896014],[-3.9752201,55.7895595],[-3.9751435,55.7894926],[-3.9750458,55.7895068],[-3.9749032,55.7894679],[-3.9748294,55.7894009],[-3.974589,55.7893762],[-3.9744925,55.7893033],[-3.9742322,55.7893297],[-3.9740226,55.7893029],[-3.9735538,55.789824],[-3.974185,55.7900089],[-3.9742332,55.7900731],[-3.974376,55.7901152],[-3.9745419,55.7901125],[-3.9750445,55.7902598],[-3.9751071,55.7903285],[-3.9752413,55.7903676],[-3.9753615,55.790353],[-3.9761468,55.7905813]]]]
+          }
+        },
+        {
+          "name": "West A-2 (48 MW)",
+          "kind": "building",
+          "evidence": "documented",
+          "height_m": 25,
+          "height_basis": "25.0 m to the top of the cladding, dimensioned on DC Building HD1 Type 5 elevations; generator flues rise to 28.0 m and are not modelled",
+          "source": "26/00847/FUL, DC West Site Plan (Arcadis drawing 30294302-ARC-XXX-XX-DR-AR-00102 rev P10)",
+          "area_m2": 14857,
+          "georeference": "fitted by its Ordnance Survey base map to OpenStreetMap buildings: 0.9 m RMS over the 75% of building edges matched, rotation 0.0°, scale ×1.00",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [[[[-3.9707368,55.790088],[-3.9717498,55.7899798],[-3.9718562,55.7899147],[-3.9717657,55.7897386],[-3.9719274,55.789652],[-3.9715334,55.7884805],[-3.9713826,55.7884481],[-3.9713323,55.7883426],[-3.970188,55.7884704],[-3.9703172,55.7888551],[-3.9702587,55.7889226],[-3.9702886,55.7890141],[-3.9703869,55.7890648],[-3.9704959,55.7893864],[-3.9704608,55.7895265],[-3.9705721,55.7896135],[-3.9707368,55.790088]]]]
+          }
+        }
+      ],
       "zones": [],
-      "extent": {
+      "superseded_extent": {
         "area_m2": 65000,
         "height_m": 15,
         "count": 1,
         "stage": "screening",
         "source": "North Lanarkshire 25/00744/EIASCR, EIA Screening Request §3.4 (p. 11)",
         "quote": "a total GEA footprint of c. 65,000 sqm ... a maximum height of c. 15m (not including chiller plant/flues)",
-        "note": "Screening-stage figure. APRS quotes a 158,119 m² GEA footprint, probably from a later document not yet found. The red line is from the pre-application notice (25/00838/PAN), a different stage.",
+        "note": "Superseded: figures given in the 2025 EIA screening request, before the building drawings in application 26/00847/FUL. Kept for the record and not drawn. APRS quotes a 158,119 m² GEA footprint, probably from a later document not yet found.",
         "evidence": "indicative",
         "area_basis": "stated footprint",
         "retrieved": "2026-11-26"
       }
-    }
+    },
+    "events": [
+      {
+        "date": "2026-12-09",
+        "event": "Application called in by Scottish Ministers",
+        "source": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=TI7W5CBAKAW00",
+        "confidence": "record"
+      }
+    ]
   }
 }

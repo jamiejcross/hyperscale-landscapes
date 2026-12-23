@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { parseView, viewSearch } from '../../web/js/urlstate.js';
 import { dotsAlong, SHEET, widthAt100 } from '../../web/js/scene/eyelevel-math.js';
-import { compass, defaultTime } from '../../web/js/scene/eyelevel-caption.js';
+import { compass, defaultTime, eyeFacts, eyeManifest, leafAt } from '../../web/js/scene/eyelevel-caption.js';
 import { A3, pdfOf, pngWithDpi, sheetPlan } from '../../web/js/export/eyelevel-sheet.js';
 import { decodeGrid, nearDwelling, nearestRoadPoint, smooth } from '../../web/js/scene/eyelevel-land.js';
 
@@ -93,4 +93,26 @@ test('the dwelling check and the road finder', () => {
   assert.ok(nearDwelling(pack, 5, 5)); assert.ok(nearDwelling(pack, 18, 5)); assert.ok(!nearDwelling(pack, 25, 5)); assert.ok(!nearDwelling(pack, 105, 5));
   assert.deepEqual(nearestRoadPoint([{ p: [0, 0, 100, 0] }], 40, 30), { at: [40, 0], distance: 30 });
   assert.equal(nearestRoadPoint([{ p: [0, 0, 100, 0] }], 40, 300), null);
+});
+test('trees are in leaf from May to October unless the user chooses', () => {
+  assert.deepEqual(['01', '04', '05', '10', '11', '12'].map(m => leafAt(`2026-${m}-15T12:00`)), ['bare', 'bare', 'in', 'in', 'bare', 'bare']);
+});
+test('a block this tool placed is never given a line-of-sight result; a published layout is', () => {
+  const t = k => k, item = kind => ({ name: 'A', kind, evidence: 'indicative', style: 'dashed', heightM: 15, polys: [], source: 's' });
+  const S = { E: 1, N: 2, h: 1.6, dir: 0, tilt: 0, proj: 'planar', hfov: 39.6, surf: 'dtm', avr: 1, dc: true, t: '2026-12-21T12:00', kind: 'default' };
+  const P = { cam: { ground: 10, source: 'x' }, sight: { fraction: 0, visible: 0, total: 9 }, toBuilding: { distance: 100 }, ridges: [] };
+  const land = kind => ({ pack: { site: 'x', name: 'X', region: 'GB-SCT', bbox: { min_lon: -3, min_lat: 56, max_lat: 56.01 }, buildings: [], items: [item(kind)], zones: [], massing: { extent: { area_m2: 100, height_m: 15 } } }, frame: { epsg: 27700, toApp: () => [0, 0], toAppBearing: () => 0 }, lidar: { res_m: 1 }, bands: () => [{ to: 500, what: 'LiDAR' }], inModel: () => true });
+  const placed = eyeFacts(S, land('extent'), P, t), drawn = eyeFacts(S, land('building'), P, t);
+  assert.deepEqual([placed.visibility, placed.toBuilding, placed.noSight], [null, null, 'eye.vis.placed']);
+  assert.equal(eyeManifest(S, land('extent'), P, t).visibility, null); assert.equal(placed.viewpoint, 'eye.vp.default');
+  assert.equal(drawn.visibility, 'eye.vis.none'); assert.equal(drawn.noSight, null); assert.ok(drawn.toBuilding);
+});
+
+test('eye level is offered only where the bundle has LiDAR ground', async () => {
+  const { readFileSync } = await import('node:fs'), { gunzipSync } = await import('node:zlib');
+  const app = readFileSync(new URL('../../web/js/app.js', import.meta.url), 'utf8');
+  assert.match(app, /hasEyeLevel = \(\) => !!\(state\.bundle\?\.eyelevel && state\.bundle\.elevation\?\.lidar\)/);
+  assert.equal(app.match(/bundle\?\.eyelevel/g).length, 1);      // every check goes through it
+  const b = JSON.parse(gunzipSync(readFileSync(new URL('../../data/sites/killean-cowal.bundle.json.gz', import.meta.url))));
+  assert.equal(b.elevation.lidar, undefined);
 });

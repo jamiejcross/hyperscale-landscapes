@@ -9,7 +9,14 @@
     "local_authority": "Falkirk",
     "local_authority_source": "OpenStreetMap boundaries (Nominatim reverse lookup)",
     "status": "application lodged",
-    "planning_refs": [],
+    "planning_refs": [
+      {
+        "ref": "P/26/0237/FUL",
+        "url": "https://edevelopment.falkirk.gov.uk/online/applicationDetails.do?activeTab=summary&keyVal=TFY4B9HC05J00",
+        "title": "Full application: 300 MW data centre",
+        "date": "2026-06-04"
+      }
+    ],
     "stated_capacity_mw": 300,
     "grid_connection_mw": null,
     "stated_height_m": null,
@@ -24,7 +31,7 @@
     ],
     "location_precision": "pin on APRS map",
     "reported_by": "APRS",
-    "verification": "Figures as reported by APRS; not yet checked against planning documents.",
+    "verification": "Planning stage and references read from the council register on 23 December 2026. Other figures as reported by APRS; not yet checked against planning documents.",
     "sources": [
       {
         "title": "APRS map of proposed data centres in Scotland",
@@ -41,7 +48,7 @@
     ],
     "last_verified": null,
     "licence": "CC-BY-4.0",
-    "notes": "Glenbervie industrial estate; previously proposed at Plean. APRS reports a full planning application has been submitted.",
+    "notes": "Glenbervie industrial estate; previously proposed at Plean. A full application (P/26/0237/FUL) was validated on 4 June 2026. Scottish Ministers called in the application on 8 December 2026, so they will decide it instead of the council.",
     "model_bbox": {
       "min_lat": 56.02433,
       "max_lat": 56.03921,
@@ -171,6 +178,14 @@
         "why": "The regional hospital, about 430 m south of the site.",
         "why_status": "reviewed by JC, 23 Dec 2026",
         "source": "project team"
+      }
+    ],
+    "events": [
+      {
+        "date": "2026-12-08",
+        "event": "Application called in by Scottish Ministers",
+        "source": "https://edevelopment.falkirk.gov.uk/online/applicationDetails.do?activeTab=summary&keyVal=TFY4B9HC05J00",
+        "confidence": "record"
       }
     ]
   }

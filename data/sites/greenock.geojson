@@ -8,8 +8,15 @@
     "developer": null,
     "local_authority": "Inverclyde",
     "local_authority_source": "OpenStreetMap boundaries (Nominatim reverse lookup)",
-    "status": null,
-    "planning_refs": [],
+    "status": "application lodged",
+    "planning_refs": [
+      {
+        "ref": "26/0136/IC",
+        "url": "https://planning.inverclyde.gov.uk/Online/applicationDetails.do?activeTab=summary&keyVal=TIKFMBIMKXV00",
+        "title": "Planning permission in principle: data centre",
+        "date": "2026-07-22"
+      }
+    ],
     "stated_capacity_mw": null,
     "grid_connection_mw": null,
     "stated_height_m": null,
@@ -24,7 +31,7 @@
     ],
     "location_precision": "pin on APRS map",
     "reported_by": "APRS",
-    "verification": "Figures as reported by APRS; not yet checked against planning documents.",
+    "verification": "Planning stage and references read from the council register on 23 December 2026. Other figures as reported by APRS; not yet checked against planning documents.",
     "sources": [
       {
         "title": "APRS map of proposed data centres in Scotland",
@@ -41,7 +48,7 @@
     ],
     "last_verified": null,
     "licence": "CC-BY-4.0",
-    "notes": "APRS's map gives a location and a link only.",
+    "notes": "An application for planning permission in principle (26/0136/IC) was received on 22 July 2026. On 8 December 2026 Scottish Ministers said they had called in all live applications for large data centres, and press reports name this one.",
     "model_bbox": {
       "min_lat": 55.92216,
       "max_lat": 55.9392,
@@ -113,6 +120,14 @@
         }
       ],
       "zones": []
-    }
+    },
+    "events": [
+      {
+        "date": "2026-12-08",
+        "event": "Scottish Ministers called in all live applications for large data centres; press reports name this one",
+        "source": "https://www.gov.scot/news/scotlands-national-data-centre-framework/",
+        "confidence": "reported"
+      }
+    ]
   }
 }

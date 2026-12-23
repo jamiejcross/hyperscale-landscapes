@@ -49,12 +49,13 @@ def tier_for(buildings: list, zones: list, red_line) -> str | None:
     return None
 
 
-def red_line_entry(f: dict, form_area: dict) -> dict:
+def red_line_entry(f: dict, form_area: dict, record_type: dict) -> dict:
     p = f["properties"]
     return {
         "ref": p["ref"], "keyVal": p["keyVal"], "evidence": "documented",
         "source": p["source"], "retrieved": p["retrieved"],
         "area_ha": p["area_ha"], "form_area_ha": form_area.get((p["site"], p["ref"])),
+        **({"record_type": record_type[(p["site"], p["ref"])]} if (p["site"], p["ref"]) in record_type else {}),
         "geometry": f["geometry"],
     }
 
@@ -69,10 +70,12 @@ def drawn_entry(f: dict) -> dict:
 def build(red_lines: dict, drawn: dict, sources: dict) -> dict[str, dict]:
     """{site: owned massing keys} for every site that has planning geometry."""
     form_area = {(a["site"], a["ref"]): a.get("form_area_ha") for a in sources["applications"]}
+    # only where the record is not an application: a pre-application notice or a screening request
+    record_type = {(a["site"], a["ref"]): a["record_type"] for a in sources["applications"] if a.get("record_type")}
     order = [(a["site"], a["ref"]) for a in sources["applications"]]
     rl_by_site: dict[str, list] = {}
     for f in sorted(red_lines["features"], key=lambda f: order.index((f["properties"]["site"], f["properties"]["ref"]))):
-        rl_by_site.setdefault(f["properties"]["site"], []).append(red_line_entry(f, form_area))
+        rl_by_site.setdefault(f["properties"]["site"], []).append(red_line_entry(f, form_area, record_type))
     out: dict[str, dict] = {}
     sites = list(dict.fromkeys([s for s, _ in order] + [f["properties"]["site"] for f in drawn["features"]]))
     for site in sites:

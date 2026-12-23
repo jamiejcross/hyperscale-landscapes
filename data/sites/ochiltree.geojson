@@ -8,8 +8,15 @@
     "developer": "Apatura",
     "local_authority": "East Ayrshire",
     "local_authority_source": "OpenStreetMap boundaries (Nominatim reverse lookup)",
-    "status": null,
-    "planning_refs": [],
+    "status": "pre-application",
+    "planning_refs": [
+      {
+        "ref": "25/0003/EIASCR",
+        "url": "https://eplanning.east-ayrshire.gov.uk/online/applicationDetails.do?activeTab=summary&keyVal=SXN0NFGF05O00",
+        "title": "EIA screening request: council decided EIA required, 14 July 2025",
+        "date": "2025-06-03"
+      }
+    ],
     "stated_capacity_mw": 200,
     "grid_connection_mw": null,
     "stated_height_m": null,
@@ -24,7 +31,7 @@
     ],
     "location_precision": "pin on APRS map",
     "reported_by": "APRS",
-    "verification": "Figures as reported by APRS; not yet checked against planning documents.",
+    "verification": "Planning stage and references read from the council register on 23 December 2026. Other figures as reported by APRS; not yet checked against planning documents.",
     "sources": [
       {
         "title": "APRS map of proposed data centres in Scotland",
@@ -41,7 +48,7 @@
     ],
     "last_verified": null,
     "licence": "CC-BY-4.0",
-    "notes": "Farmland next to the former Killoch Colliery, near Cumnock. APRS reports that an EIA is required.",
+    "notes": "Farmland next to the former Killoch Colliery, near Cumnock. East Ayrshire Council decided on 14 July 2025 that an EIA is required (25/0003/EIASCR).",
     "model_bbox": {
       "min_lat": 55.44994,
       "max_lat": 55.46431,

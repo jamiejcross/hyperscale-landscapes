@@ -8,8 +8,27 @@
     "developer": "Data Vita",
     "local_authority": "North Lanarkshire",
     "local_authority_source": "OpenStreetMap boundaries (Nominatim reverse lookup)",
-    "status": "pre-application",
-    "planning_refs": [],
+    "status": "application lodged",
+    "planning_refs": [
+      {
+        "ref": "26/01110/PPP",
+        "url": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=TKO8PFBALZ000",
+        "title": "Planning permission in principle: data centre",
+        "date": "2026-09-03"
+      },
+      {
+        "ref": "25/01322/PAN",
+        "url": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=T7H37XBA0NC00",
+        "title": "Pre-application notice",
+        "date": "2025-12-17"
+      },
+      {
+        "ref": "26/00707/EIASCR",
+        "url": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=TGFAEFBA0EC00",
+        "title": "EIA screening request: council decided EIA not required, 19 June 2026",
+        "date": "2026-06-04"
+      }
+    ],
     "stated_capacity_mw": null,
     "grid_connection_mw": null,
     "stated_height_m": null,
@@ -24,7 +43,7 @@
     ],
     "location_precision": "pin on APRS map",
     "reported_by": "APRS",
-    "verification": "Figures as reported by APRS; not yet checked against planning documents.",
+    "verification": "Planning stage and references read from the council register on 23 December 2026. Other figures as reported by APRS; not yet checked against planning documents.",
     "sources": [
       {
         "title": "APRS map of proposed data centres in Scotland",
@@ -41,7 +60,7 @@
     ],
     "last_verified": null,
     "licence": "CC-BY-4.0",
-    "notes": "Green Belt land about 500 m from the existing Data Vita site; part of the proposed AI Growth Zone.",
+    "notes": "Green Belt land about 500 m from the existing Data Vita site; part of the proposed AI Growth Zone. An application for planning permission in principle (26/01110/PPP) was validated on 3 September 2026. Scottish Ministers called in the application on 8 December 2026, so they will decide it instead of the council.",
     "model_bbox": {
       "min_lat": 55.82915,
       "max_lat": 55.84353,
@@ -55,6 +74,14 @@
       "planning_ref": null,
       "red_line_in_frame": null,
       "checked": "2026-12-23"
-    }
+    },
+    "events": [
+      {
+        "date": "2026-12-08",
+        "event": "Application called in by Scottish Ministers",
+        "source": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=TKO8PFBALZ000",
+        "confidence": "record"
+      }
+    ]
   }
 }

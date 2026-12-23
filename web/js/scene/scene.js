@@ -457,7 +457,7 @@ export function createScene(container) {
           const i = Math.round(P[k] / dx), j = Math.round((Hmm - P[k + 1]) / dy);
           if (Math.abs(P[k] - i * dx) > 1e-3 || Math.abs(Hmm - P[k + 1] - j * dy) > 1e-3) continue;
           const f = waterFill[j * nx + i];
-          if (f > P[k + 2]) P[k + 2] = f;
+          if (Number.isFinite(f)) P[k + 2] = f;               // (only the sea's plain edge is lowered: every channel is filled upward)
         }
       } else if (waterOrig?.has(m)) P.set(waterOrig.get(m));
       a.needsUpdate = true;
@@ -731,7 +731,7 @@ export function createScene(container) {
     if (cartoActive() && screenT) return ['smooth', screenT.T.sample];
     if (waterFilled && waterFill) {
       const { nx, dx, dy, Hmm } = waterGrid;
-      return ['filled', (x, y) => { const g = groundAt(x, y), f = waterFill[Math.round((Hmm - y) / dy) * nx + Math.round(x / dx)]; return f > g ? f : g; }];
+      return ['filled', (x, y) => { const g = groundAt(x, y), f = waterFill[Math.round((Hmm - y) / dy) * nx + Math.round(x / dx)]; return Number.isFinite(f) ? f : g; }];
     }
     return ['print', groundAt];
   }

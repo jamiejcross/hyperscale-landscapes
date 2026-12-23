@@ -8,8 +8,15 @@
     "developer": "Thistle Sands Data Ltd",
     "local_authority": "East Lothian",
     "local_authority_source": "OpenStreetMap boundaries (Nominatim reverse lookup)",
-    "status": null,
-    "planning_refs": [],
+    "status": "pre-application",
+    "planning_refs": [
+      {
+        "ref": "25/00008/SCR",
+        "url": "https://pa.eastlothian.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=T3RBF1GN0BM00",
+        "title": "EIA screening and scoping: council decided EIA required",
+        "date": "2025-10-28"
+      }
+    ],
     "stated_capacity_mw": null,
     "grid_connection_mw": null,
     "stated_height_m": null,
@@ -24,7 +31,7 @@
     ],
     "location_precision": "pin on APRS map",
     "reported_by": "APRS",
-    "verification": "Figures as reported by APRS; not yet checked against planning documents.",
+    "verification": "Planning stage and dates from the council's screening and scoping letters. Other figures as reported by APRS; not yet checked against planning documents.",
     "sources": [
       {
         "title": "APRS map of proposed data centres in Scotland",
@@ -41,7 +48,7 @@
     ],
     "last_verified": null,
     "licence": "CC-BY-4.0",
-    "notes": "Grade 2 agricultural land along the southern edge of Dunbar. APRS reports that the capacity is not stated.",
+    "notes": "Grade 2 agricultural land along the southern edge of Dunbar. East Lothian Council decided that an EIA is required (25/00008/SCR) and gave its scoping opinion on 30 March 2026. APRS reports that the capacity is not stated.",
     "model_bbox": {
       "min_lat": 55.97836,
       "max_lat": 55.99273,

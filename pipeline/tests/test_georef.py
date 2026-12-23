@@ -97,3 +97,22 @@ def test_clipped_fill_becomes_a_building_of_the_right_size(page):
     truth = Polygon(to_world(BUILDING_M))
     assert g.area == pytest.approx(truth.area, rel=0.02)
     assert g.intersection(truth).area / g.union(truth).area > 0.97
+
+
+def _town(seed=3):
+    """Edge points of 40 scattered rectangles, 27700 metres round (0, 0)."""
+    rng = np.random.default_rng(seed)
+    out = []
+    for x, y, w, h in zip(rng.uniform(-300, 300, 40), rng.uniform(-300, 300, 40), rng.uniform(8, 40, 40), rng.uniform(8, 40, 40)):
+        s = np.arange(0, 1, 0.05)
+        out += [np.c_[x + w * s, np.full(20, y)], np.c_[x + w * s, np.full(20, y + h)], np.c_[np.full(20, x), y + h * s], np.c_[np.full(20, x + w), y + h * s]]
+    return np.vstack(out)
+
+
+def test_base_map_fit_finds_the_shift_and_refuses_a_poor_one():
+    edges, denom, origin = _town(), 1250, np.array([270000.0, 650000.0])
+    page = np.c_[edges[:, 0], -edges[:, 1]] / (G.PT_M * denom)      # north-up drawing, y down the page
+    fit = G.fit_base_map(page, edges + origin, denom, origin + [21.0, -13.0])
+    assert np.allclose(fit.t, origin, atol=0.2)
+    with pytest.raises(ValueError, match="base-map fit rejected"):
+        G.fit_base_map(page, _town(seed=99) + origin, denom, origin)

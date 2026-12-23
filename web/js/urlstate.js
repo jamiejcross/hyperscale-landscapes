@@ -101,7 +101,7 @@ export function eyeParams(v) {
   if (!v || !Number.isFinite(v.E) || !Number.isFinite(v.N)) return {};
   const n = (x, d) => String(+Number(x).toFixed(d));
   return { eye: `${n(v.E, 1)},${n(v.N, 1)}`, h: n(v.h, 2), ...(v.reason ? { hr: v.reason.slice(0, 80) } : {}), dir: n(((v.dir % 360) + 360) % 360, 1), tilt: n(v.tilt || 0, 1),
-    proj: v.proj === 'cyl' ? 'cyl' : 'planar', hfov: n(v.hfov, 1), surf: v.surf === 'dtm' ? 'dtm' : 'dsm', ...(v.veg === 'surface' ? { veg: 'surface' } : {}), ...(v.leaf === 'bare' ? { leaf: 'bare' } : {}), avr: v.avr === 0 ? '0' : '1', ...(v.wire ? { wire: '1' } : {}), t: v.t };
+    proj: v.proj === 'cyl' ? 'cyl' : 'planar', hfov: n(v.hfov, 1), surf: v.surf === 'dtm' ? 'dtm' : 'dsm', ...(v.veg === 'surface' ? { veg: 'surface' } : {}), ...(v.leaf ? { leaf: v.leaf } : {}), avr: v.avr === 0 ? '0' : '1', ...(v.wire ? { wire: '1' } : {}), t: v.t };
 }
 export function parseEye(p) {
   const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(p.get('eye') || ''); if (!m) return null;
@@ -111,7 +111,7 @@ export function parseEye(p) {
   if (['planar', 'cyl'].includes(p.get('proj'))) out.proj = p.get('proj');
   if (['dtm', 'dsm'].includes(p.get('surf'))) out.surf = p.get('surf');
   if (p.get('veg') === 'surface') out.veg = 'surface';
-  if (p.get('leaf') === 'bare') out.leaf = 'bare';
+  if (['bare', 'in'].includes(p.get('leaf'))) out.leaf = p.get('leaf');   // left out: the leaves follow the date
   if (['0', '1'].includes(p.get('avr'))) out.avr = +p.get('avr');
   if (p.get('wire') === '1') out.wire = true;
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(p.get('t') || '')) out.t = p.get('t');

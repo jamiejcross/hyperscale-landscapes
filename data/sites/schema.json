@@ -152,6 +152,10 @@
           ],
           "minimum": 0
         },
+        "stated_capacity_source": {
+          "type": "string",
+          "description": "Where stated_capacity_mw comes from, when it is not from reported_by."
+        },
         "grid_connection_mw": {
           "type": [
             "number",
@@ -703,6 +707,13 @@
             "number",
             "null"
           ]
+        },
+        "record_type": {
+          "enum": [
+            "pre-application notice",
+            "screening request"
+          ],
+          "description": "The council record the boundary was mapped for, when it is not an application."
         },
         "geometry": {
           "$ref": "#/$defs/geometry"

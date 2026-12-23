@@ -9,7 +9,25 @@
     "local_authority": "City of Edinburgh",
     "local_authority_source": "OpenStreetMap boundaries (Nominatim reverse lookup)",
     "status": "refused",
-    "planning_refs": [],
+    "planning_refs": [
+      {
+        "ref": "25/04239/PPP",
+        "url": "https://citydev-portal.edinburgh.gov.uk/idoxpa-web/applicationDetails.do?activeTab=summary&keyVal=T16TBMEWJO800",
+        "title": "Planning permission in principle: refused 9 February 2026",
+        "date": "2025-09-08"
+      },
+      {
+        "ref": "25/03575/SCR",
+        "url": "https://citydev-portal.edinburgh.gov.uk/idoxpa-web/applicationDetails.do?activeTab=summary&keyVal=SZ4X9BEW0XE00",
+        "title": "EIA screening request: council decided EIA not required, 30 July 2025",
+        "date": "2025-07-09"
+      },
+      {
+        "ref": "PPA-230-2794",
+        "url": "https://www.dpea.scotland.gov.uk/CaseDetails.aspx?id=128582",
+        "title": "Appeal, recalled by Scottish Ministers; on hold"
+      }
+    ],
     "stated_capacity_mw": 213,
     "grid_connection_mw": null,
     "stated_height_m": null,
@@ -24,7 +42,7 @@
     ],
     "location_precision": "pin on APRS map",
     "reported_by": "APRS",
-    "verification": "Figures as reported by APRS; not yet checked against planning documents.",
+    "verification": "Planning stage and references read from the council register on 23 December 2026. Other figures as reported by APRS; not yet checked against planning documents.",
     "sources": [
       {
         "title": "APRS map of proposed data centres in Scotland",
@@ -41,7 +59,7 @@
     ],
     "last_verified": null,
     "licence": "CC-BY-4.0",
-    "notes": "APRS reports that the City of Edinburgh Council planning sub-committee refused planning permission in principle in February 2026. The site had permission for offices.",
+    "notes": "The City of Edinburgh Council refused planning permission in principle (25/04239/PPP) on 9 February 2026. The refusal has been appealed (PPA-230-2794). Scottish Ministers have recalled the appeal, which means that they will decide it themselves, and the case was on hold on 23 December 2026. APRS reports that the site had permission for offices.",
     "model_bbox": {
       "min_lat": 55.9248,
       "max_lat": 55.93918,
@@ -80,6 +98,7 @@
           "retrieved": "2026-11-26",
           "area_ha": 5.42,
           "form_area_ha": null,
+          "record_type": "screening request",
           "geometry": {
             "type": "MultiPolygon",
             "coordinates": [[[[-3.3059543,55.9315234],[-3.3072181,55.9332099],[-3.3073918,55.9333388],[-3.3078791,55.9333455],[-3.3093725,55.9330444],[-3.3088811,55.9322888],[-3.3111524,55.9318248],[-3.3102412,55.9305507],[-3.3059543,55.9315234]]]]
@@ -104,6 +123,14 @@
         }
       ],
       "zones": []
-    }
+    },
+    "events": [
+      {
+        "date": "2026-02-09",
+        "event": "City of Edinburgh Council refused planning permission in principle",
+        "source": "https://citydev-portal.edinburgh.gov.uk/idoxpa-web/applicationDetails.do?activeTab=summary&keyVal=T16TBMEWJO800",
+        "confidence": "record"
+      }
+    ]
   }
 }

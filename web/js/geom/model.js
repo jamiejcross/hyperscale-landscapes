@@ -705,6 +705,16 @@ export function buildModel({ bbox, elev, osm, opts }) {
       waterFill[v] = Math.max(H.z[v], W[v], zTop[v]);
     }
   }
+  // Screen only: the heights as drawn. Where the coastline says sea, the ground
+  // is at sea level: coarse terrain leaves the open sea a metre or two above 0,
+  // and the looks that paint water from the heights would draw it as land.
+  let heights = H.z;
+  if (report.sea) {
+    const open = vertexAllIn(grid, seaCells.map((s, k) => (s && (masks.water?.[k] || taken[k] === 3) ? 1 : 0)));   // 3: the print's plain edge
+    const zSea = opts.base + (0 - H.elevMin) * opts.zExag * mmPerM;
+    heights = Float32Array.from(H.z);
+    for (let v = 0; v < open.length; v++) if (open[v]) heights[v] = waterFill[v] = zSea;
+  }
 
   // ---- Land ----
   const full = new Uint8Array(cx * cy).fill(1);
@@ -808,7 +818,7 @@ export function buildModel({ bbox, elev, osm, opts }) {
   report.buildingHeights = { sources: from, heights: tall, years: [...years].filter(Boolean).sort(), raisedM: opts.buildingMinM || 0, text: heightsText(from, [...years], opts.buildingMinM) };
   report.grid = { cols: nx, rows: grid.ny, cellMm: +grid.dx.toFixed(3) };
   report.elevation = { minM: H.elevMin, maxM: H.elevMax };
-  return { grid, layers, report, heights: H.z, vectors, screen, waterFill };
+  return { grid, layers, report, heights, vectors, screen, waterFill };
 }
 
 function clamp(v, a, b) { return Math.min(Math.max(v, a), b); }

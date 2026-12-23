@@ -1,0 +1,33 @@
+# North Lanarkshire 26/00847/FUL, DC East Site Constraints Plan (Arcadis 30294302-ARC-XXX-XX-DR-AR-00105 rev P05), 1:2000 at A0.
+# The register lists no separate east site plan; this drawing has the building footprints and the red line.
+# The page is rotated 90 degrees. The battery compound (separate Section 36 application) is left out.
+site: ravenscraig
+file: ravenscraig/26_00847_FUL__DC_EAST_SITE_CONSTRAINTS_PLAN.pdf
+scale: 2000
+red_line:
+  ref: 26/00847/FUL
+  easting: [277200, 279000]
+  match: {type: s, color: [1, 0, 0], width: 3.96}
+zoom: 3.0
+# The council's boundary is a coarse tracing (up to about 65 m off the drawn one), so the page is placed by the
+# Ordnance Survey base map under it. origin_27700 is the page's top-left corner, roughly, from the red line.
+base_map:
+  colors: [[0.5, 0.5, 0.5], [0.6, 0.6, 0.6], [0.67, 0.67, 0.67]]
+  widths: [0.24, 0.28]
+  max_x_pt: 2950
+  origin_27700: [276969.4, 657507.6]
+source: "26/00847/FUL, DC East Site Constraints Plan (Arcadis drawing 30294302-ARC-XXX-XX-DR-AR-00105 rev P05)"
+shapes:
+  - colours: [[250, 245, 214]]
+    tol: 4
+    close_m: 5
+    open_m: 2
+    min_area_m2: 5000
+    simplify_m: 1.0
+    order: north_to_south
+    count: 5
+    names: ["East B (24 MW)", "East A-1", "East A-2 (48 MW)", "East A-3", "East A-4"]
+    kind: building
+    evidence: documented
+    height_m: 25
+    height_basis: "25.0 m to the top of the cladding, dimensioned on DC Building LD1 Type 1 and LD2 Type 2 elevations; generator flues rise to 28.0 m and are not modelled"

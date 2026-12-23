@@ -8,8 +8,33 @@
     "developer": "Data Vita",
     "local_authority": "North Lanarkshire",
     "local_authority_source": "OpenStreetMap boundaries (Nominatim reverse lookup)",
-    "status": null,
-    "planning_refs": [],
+    "status": "consented",
+    "planning_refs": [
+      {
+        "ref": "25/00150/FUL",
+        "url": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=SRIUXBBAGDF00",
+        "title": "Full application: plant extension and generator building, permitted 5 December 2025",
+        "date": "2025-02-25"
+      },
+      {
+        "ref": "25/01159/PPP",
+        "url": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=T501KXBAIJ800",
+        "title": "Planning permission in principle: data centre, permitted 9 January 2026",
+        "date": "2025-11-10"
+      },
+      {
+        "ref": "25/01294/S42",
+        "url": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=T6ZQ6ABAJXH00",
+        "title": "Variation of 25/00150/FUL, permitted 24 February 2026",
+        "date": "2025-12-12"
+      },
+      {
+        "ref": "26/00350/MSC",
+        "url": "https://eplanning.northlanarkshire.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=TCIEYEBAFYV00",
+        "title": "Details required by conditions, permitted 25 May 2026",
+        "date": "2026-03-26"
+      }
+    ],
     "stated_capacity_mw": 40,
     "grid_connection_mw": null,
     "stated_height_m": null,
@@ -24,7 +49,7 @@
     ],
     "location_precision": "pin on APRS map",
     "reported_by": "APRS",
-    "verification": "Figures as reported by APRS; not yet checked against planning documents.",
+    "verification": "Planning stage and references read from the council register on 23 December 2026. Other figures as reported by APRS; not yet checked against planning documents.",
     "sources": [
       {
         "title": "APRS map of proposed data centres in Scotland",
@@ -41,7 +66,7 @@
     ],
     "last_verified": null,
     "licence": "CC-BY-4.0",
-    "notes": "Extension of an existing data centre; APRS reports an existing connection of about 24 MW rising to 40 MW, within the proposed North Lanarkshire AI Growth Zone.",
+    "notes": "Extension of an existing data centre. North Lanarkshire Council permitted a plant extension and generator building (25/00150/FUL) on 5 December 2025, and a further data centre in principle (25/01159/PPP) on 9 January 2026. APRS reports an existing connection of about 24 MW rising to 40 MW, within the proposed North Lanarkshire AI Growth Zone.",
     "model_bbox": {
       "min_lat": 55.82717,
       "max_lat": 55.84154,

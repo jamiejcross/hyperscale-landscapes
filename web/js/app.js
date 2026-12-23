@@ -257,10 +257,11 @@ async function chooseSite(entry) {
   $('site-facts').hidden = false;
   $('site-facts').innerHTML = `<strong>${esc(p.name)}</strong><dl>
     ${row('Developer', p.developer ? esc(p.developer) + by : null)}
-    ${row('Capacity', p.stated_capacity_mw != null ? `${p.stated_capacity_mw} MW${by}` : null)}
+    ${row('Capacity', p.stated_capacity_mw != null ? `${p.stated_capacity_mw} MW${p.stated_capacity_source ? ` (${esc(p.stated_capacity_source)})` : by}` : null)}
     ${row('Grid connection', p.grid_connection_mw != null ? `${p.grid_connection_mw} MW${by}` : null)}
     ${row('Site area', p.stated_site_area_ha != null ? `${siteArea(p)}${by}` : null)}
     ${row('Planning stage', p.status ? esc(p.status) : 'not stated')}
+    ${row('Planning records', p.region === 'US-NY' ? null : (p.planning_refs || []).map(r => `<a href="${esc(r.url)}" rel="noopener" target="_blank">${esc(r.ref)}</a>${r.title ? `: ${esc(r.title)}` : ''}`).join('<br>'))}
     ${row(p.region === 'US-NY' ? 'Municipality' : 'Council', esc(p.local_authority))}
   </dl><p>${esc(p.notes)}</p><p class="hint">${esc(p.verification || '')} The marker shows the reported location.${approx ? ` ${t('pick.approx', { m: PIN_ERROR_M })}` : ''} Model area: ${esc(p.model_bbox_note || 'a box around the site')}</p><p>${links}</p>${landNoteHtml(bundle)}`;
 }
@@ -471,14 +472,14 @@ function showPreview() {
   studio.refreshGeology();
   const counts = model.report.counts;
   studio.update();
-  studio.setEyeLevel({ available: !!state.bundle?.eyelevel });
+  studio.setEyeLevel({ available: hasEyeLevel() });
   let eye = null;
   if (pendingView) {           // a view from a shared link, applied once
     const { style, az, el } = pendingView; eye = pendingView.eye || null; pendingView = null;
     if (style) studio.setLook(style);
     if (az != null || el != null) { const a = scene.cameraAngles(); scene.setCameraAngles(az ?? a.az, el ?? a.el); }
   }
-  if (eye && state.bundle?.eyelevel) enterEyeLevel(eye); else writeUrl();
+  if (eye && hasEyeLevel()) enterEyeLevel(eye); else writeUrl();
   scene.renderer.domElement.setAttribute('aria-label', altText(model, osm));
   refreshCaption();
   $('pauses').textContent = 'Single-colour printers: pause to change filament at ' +
@@ -489,9 +490,11 @@ function showPreview() {
 // ---------------- Eye-level view (docs/claude-code-prompt-eye-level.md) ----------------
 // Its code and terrain load the first time it is opened. The pack is plain
 // JSON, so the offline viewer carries the same one.
+// It stands on the LiDAR ground, so a site without LiDAR (Killean) has no such view.
+const hasEyeLevel = () => !!(state.bundle?.eyelevel && state.bundle.elevation?.lidar);
 const PLACES = /^(city|town|village|hamlet|suburb|neighbourhood|locality|isolated_dwelling|farm)$/;
 async function eyePack() {
-  if (state.eyePack || !state.bundle?.eyelevel) return state.eyePack || null;
+  if (state.eyePack || !hasEyeLevel()) return state.eyePack || null;
   const m = state.model, [{ eyelevelPack }, { contextFeatures }, doc] = await Promise.all([import('./scene/eyelevel-land.js'), import('./scene/apron-math.js'), loadEyelevel(state.bundle)]);
   const P = m.model.grid.proj, C = contextFeatures(state.bundle.context?.osm?.elements || [], (lon, lat) => P.toXY(lon, lat), P.widthM, P.heightM);
   if (state.model !== m) return null;          // another model was built while this loaded
@@ -814,7 +817,7 @@ $('dl-viewer').onclick = async () => {
         caption: state.dcPlan ? dcCaptionLine(state.massing, state.dcPlan, { zExag: opts.zExag, region: state.region }) : '',
         text: { toggle: t('dc.toggle'), toggleWhy: t('dc.toggle.why'), why: t('dc.why'), boundary: t('dc.boundary'), boundaryWhy: t('dc.boundary.why') } } : null,
       survey: state.bundle?.survey_points ? await loadSurveyPoints(state.bundle) : null,
-      eyelevel: await eyePack(), text: { ...Object.fromEntries([...EXTRAS_KEYS, ...GEOLOGY_TEXT_KEYS].map(k => [k, t(k)])), ...(state.bundle?.eyelevel ? Object.fromEntries(Object.entries(stringsWith('eye.')).map(([k, v]) => [k, spell(v)])) : {}) },
+      eyelevel: await eyePack(), text: { ...Object.fromEntries([...EXTRAS_KEYS, ...GEOLOGY_TEXT_KEYS].map(k => [k, t(k)])), ...(hasEyeLevel() ? Object.fromEntries(Object.entries(stringsWith('eye.')).map(([k, v]) => [k, spell(v)])) : {}) },
       sub: `${state.bbox.minLat.toFixed(3)}–${state.bbox.maxLat.toFixed(3)}°N, ${Math.abs(state.bbox.maxLon).toFixed(3)}–${Math.abs(state.bbox.minLon).toFixed(3)}°W · ${regionInfo(state.region).units === 'us' ? `${(w / 1.609344).toFixed(1)} × ${(h / 1.609344).toFixed(1)} mi (${w.toFixed(1)} × ${h.toFixed(1)} km)` : `${w.toFixed(1)} × ${h.toFixed(1)} km`} · from the ${opts.printSize} mm print model`,
       drape: state.drape, drapeKind: state.surface === 'landcover' ? 'landcover' : state.surface,
       alt: draftAlt({ name: state.name, report: model.report, exaggeration: scaleText(opts.zExag, opts.buildingExag), surface: SURFACES[state.surface].label.toLowerCase() }),

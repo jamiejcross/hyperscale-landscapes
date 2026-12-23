@@ -1,0 +1,44 @@
+# North Lanarkshire 26/00847/FUL, DC West Site Plan (Arcadis 30294302-ARC-XXX-XX-DR-AR-00102 rev P10), 1:1000 at A0.
+# Two of the three parts of the red line. Buildings are the yellow fill; the generator gantries are part of it.
+# Heights are the dimensioned heights on the elevations (drawings HD1 and HD2), above ground floor level.
+site: ravenscraig
+file: ravenscraig/26_00847_FUL__DC_WEST_SITE_PLAN.pdf
+scale: 1000
+red_line:
+  ref: 26/00847/FUL
+  easting: [276000, 277200]
+  match: {type: s, color: [1, 0, 0], width: 3.97}
+# The council's boundary is a coarse tracing (up to about 65 m off the drawn one), so the page is placed by the
+# Ordnance Survey base map under it. origin_27700 is the page's top-left corner, roughly, from the red line.
+base_map:
+  colors: [[0.5, 0.5, 0.5], [0.6, 0.6, 0.6], [0.67, 0.67, 0.67]]
+  widths: [0.24, 0.28]
+  max_x_pt: 2950
+  origin_27700: [275803.2, 657465.8]
+source: "26/00847/FUL, DC West Site Plan (Arcadis drawing 30294302-ARC-XXX-XX-DR-AR-00102 rev P10)"
+shapes:
+  - colours: [[243, 222, 137]]
+    tol: 6
+    close_m: 14
+    min_area_m2: 25000
+    simplify_m: 2.5
+    order: west_to_east
+    count: 1
+    names: ["West B (128 MW)"]
+    kind: building
+    evidence: documented
+    height_m: 26.6
+    height_basis: "26.6 m to the top of the acoustic barrier, dimensioned on DC Building HD2 Type 6 elevations; generator flues rise 3.0 m higher and are not modelled"
+  - colours: [[243, 222, 137]]
+    tol: 6
+    close_m: 14
+    min_area_m2: 5000
+    max_area_m2: 25000
+    simplify_m: 2.5
+    order: west_to_east
+    count: 2
+    names: ["West A-1 (48 MW)", "West A-2 (48 MW)"]
+    kind: building
+    evidence: documented
+    height_m: 25
+    height_basis: "25.0 m to the top of the cladding, dimensioned on DC Building HD1 Type 5 elevations; generator flues rise to 28.0 m and are not modelled"

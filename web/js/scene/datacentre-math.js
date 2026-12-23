@@ -156,6 +156,7 @@ export function redLineLabel(rl) {
   const kind = rl?.kind || 'application boundary';
   if (kind === 'tax parcels named in the application') return 'tax parcels named in the application (solid red line; not an application boundary)';
   if (kind === 'remediation site boundary') return 'remediation site boundary from DEC (solid line; context, not an application boundary)';
+  if (rl?.record_type) return `site boundary in the ${rl.record_type}, from the council's public-access map (solid red line)`;
   return `application boundary from the council's public-access map (solid red line)`;
 }
 
@@ -163,7 +164,7 @@ export function redLineLabel(rl) {
 // wording; parcel and remediation lines name their own source.
 export function redLineSource(rl, p) {
   if (!rl?.kind || rl.kind === 'application boundary')
-    return `${p.local_authority} Council's public-access map, application ${rl.ref} (retrieved ${rl.retrieved}); contains OS data © Crown copyright and database right 2026`;
+    return `${p.local_authority} Council's public-access map, ${rl.record_type || 'application'} ${rl.ref} (retrieved ${rl.retrieved}); contains OS data © Crown copyright and database right 2026`;
   return `${redLineLabel(rl).replace(/ \(.*\)$/, '')}: ${rl.source}, ${rl.ref} (retrieved ${rl.retrieved})`;
 }
 
@@ -180,14 +181,14 @@ export function captionLine(massing, plan, { zExag, inPrint = false, region } = 
   if (plan.zones.length) parts.push(`height-parameter zones from the parameter plan (tint, solid edge)`);
   if (ext.length) {
     const e = massing.extent;
-    parts.push(`extent placed by us from the stated footprint (${fmt(areaM2Of(e))} m²${Number.isFinite(e.area_m2) ? '' : `, converted from ${fmt(e.area_sqft)} sq ft`}${e.count > 1 ? ` × ${e.count}` : ''}, ${e.stage || 'stated'} stage); no layout published (dashed)`);
+    parts.push(`extent placed by us from the stated footprint (${fmt(areaM2Of(e))} m²${Number.isFinite(e.area_m2) ? '' : `, converted from ${fmt(e.area_sqft)} sq ft`}${e.count > 1 ? ` × ${e.count}` : ''}, ${e.stage || 'stated'} stage); ${e.layout_note || 'no layout published'} (dashed)`);
   }
   const hs = [...new Set(plan.items.map(i => i.heightM))].sort((a, b) => a - b);
   const ft = [...new Set(plan.items.map(i => i.heightFt).filter(Number.isFinite))].sort((a, b) => a - b);
   const conv = ft.length ? ` (converted from ${ft.length > 1 ? `${ft[0]}–${ft.at(-1)}` : ft[0]} ft)` : '';
   if (hs.length) parts.push(`heights ${hs.length > 1 ? `${hs[0]}–${hs.at(-1)}` : `~${hs[0]}`} m${conv} from the record`);
   if (plan.outside) parts.push(`${plan.outside} further building${plan.outside > 1 ? 's' : ''} in the record lie${plan.outside > 1 ? '' : 's'} outside the model area`);
-  if (/PAN$/.test(rl?.ref || '') && ext.length) parts.push('the red line is from the pre-application notice, a different stage from the stated footprint');
+  if (rl?.record_type === 'pre-application notice' && ext.length) parts.push('the red line is from the pre-application notice, a different stage from the stated footprint');
   if (zExag) parts.push(zExag === 1 ? 'terrain and buildings at true height, buildings on level platforms' : `terrain ×${zExag}, buildings true height on level platforms`);
   if (inPrint) parts.push('included in the print file');
   return `Proposed data centre${ref}: ${parts.join('; ')}.${osCredit(region)}`;

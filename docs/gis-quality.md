@@ -440,7 +440,8 @@ Branch `gis-10-visibility-and-choices`, on JC's Mac only.
   - Heights at `chapelcross` are maximum or indicative (9, 15 and 40 m). `greenock` shows developable areas at a maximum of 18 m, not building designs.
   - "None could be seen" has its own pale colour, so that land colours are not read as part of the map. Uncoloured means open water, inside the proposed outlines, or not surveyed.
   - The layer is not drawn in the Point Cloud style.
-  - **No building outline or height on record, so no layer (22):** blackdog, clydebridge, cockenzie, coldstream, data-vita-fortis, data-vita-lancaster-road, data-vita-south-lanridge, drumshangie, dunbar, duns, freeport-west-calder, haspielaw, hunterston, hurlford, irvine-i3, killean-cowal, newhouse, ochiltree, plean, ravenscraig, wester-hermiston, westerhill.
+  - **Later the same day:** four more sites were added, `ravenscraig` from drawn buildings, and `westerhill`, `duns` and `coldstream` by the "anywhere inside the boundary" method. See "Corrections and four more visibility maps". The list first given here was wrong to say that those four had no height on record.
+  - **No height, or no boundary or outline, on record, so no layer (18):** blackdog, clydebridge, cockenzie, data-vita-fortis, data-vita-lancaster-road, data-vita-south-lanridge, drumshangie, dunbar, freeport-west-calder, haspielaw, hunterston, hurlford, irvine-i3, killean-cowal, newhouse, ochiltree, plean, wester-hermiston.
 - **Community councils:** boundary, name and stated status at all 27 Scottish sites. No contact details.
 - **Survey points:** 24 sites, at most 1 MB each. One random return for each square of about 2.8 m, and up to three in trees. Larger sites use wider squares (3.84 m at `ravenscraig`).
   - No file at `blackdog` (Phase 1), `chapelcross` (National LiDAR Programme) or `killean-cowal` (no LiDAR surface), nor in New York. They keep the even scatter.
@@ -514,3 +515,24 @@ JC asked for every other Scottish site with LiDAR, and for wider rings where pos
 - **How they fit:** a new last thinning step, used only at these two sites, rounds outlines more than 1,500 m from the model to 0.00001 degree (at most about 0.6 m out). The room kept spare in a bundle went from 200 kB to 50 kB. Both bundles are now 4.85 and 4.89 MB, so there is little room for new layers there. The visibility layer at `south-gyle` was made again for the wider ring.
 - **Partial surveys:** `blackdog` has survey for 39% of the area and `cockenzie` for 56%, partly because of the sea. There are no trees outside the survey.
 - **Speed at the largest site** (`clydebridge`, M3 Max, measured with other work running): 7.3 ms a frame with, 5.2 ms without.
+
+## Corrections and four more visibility maps (23 Dec 2026)
+
+On JC's Mac only. JC approved five corrections, the "anywhere inside the boundary" method, and tracing Ravenscraig from the drawings in 26/00847/FUL.
+
+- **Eye level, placed blocks:** where our code chose the position of the block (`westerhill`, `duns`, `coldstream`), the caption says so and gives no line-of-sight result.
+- **Eye level, season:** broadleaved trees open bare from November to April and in leaf otherwise. The line of sight does not change with the season.
+- **Eye level at `killean-cowal`:** the button was offered but could not open, because the site has no LiDAR. It is now hidden there. This fault was older than the review.
+- **Killean's sea** is drawn at sea level on screen. The print was compared before and after at `killean-cowal`, `hunterston`, `cockenzie`, `blackdog`, `greenock` and `duns`, and every part was identical.
+- **Planning details** were read from the council registers and the DPEA on 23 Dec 2026. Pre-application notices and screening requests are no longer called applications.
+- **`ravenscraig`:** eight buildings traced from the site development plans, 166,091 m² together, 25 m high (West B: 26.6 m). Heights are the dimensions printed on the elevations. Generator flues, 3 m higher, are not modelled. The drawings were placed by their Ordnance Survey base map, because the council's own boundary is too coarse to fit (up to about 65 m from the drawn line). Fit: 0.9 m (west) and 1.2 m (east) RMS.
+
+| Site | Method | Height | With trees and buildings, km² (of assessed) | Bare ground, km² (of assessed) |
+|---|---|---|---|---|
+| ravenscraig | drawn buildings | 25 to 26.6 m | 3.8 (51.7) | 43.8 (96.9) |
+| westerhill | anywhere inside the boundary, 183 points | 15 m | 5.7 (54.9) | 36.2 (88.3) |
+| duns | anywhere inside the boundary, 445 points | 24 m | 29.0 (81.2) | 38.8 (88.1) |
+| coldstream | anywhere inside the boundary, 340 points | 15 m | 18.8 (84.6) | 55.0 (97.7) |
+
+- **Power lines:** the LiDAR surface includes the wires, which stood in the first run as a solid wall. At `coldstream` this hid about a third of the visible area (12.2 km², now 18.8). A strip along each mapped overhead line (15 m either side, 7.5 m for a minor line) now uses the ground instead. Trees and buildings inside a strip are left out with the wires.
+- **Not yet changed:** the five earlier layers (`larbert`, `auchtertool-cato`, `greenock`, `chapelcross`, `south-gyle`) and the 10 km sheets still count wires as solid, so they can hide too much.

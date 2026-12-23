@@ -150,3 +150,10 @@ test('only an application boundary is captioned as one', () => {
     assert.match(redLineLabel(rl), /not an application boundary/);
   }
 });
+test('a boundary from a pre-application notice or a screening request is not called an application', () => {
+  for (const id of ['westerhill', 'duns', 'coldstream']) {
+    const p = JSON.parse(readFileSync(new URL(`../../data/sites/${id}.geojson`, import.meta.url))).properties, rl = p.massing.red_line;
+    assert.match(redLineLabel(rl), /^site boundary in the (pre-application notice|screening request)/, id);
+    assert.doesNotMatch(`${redLineLabel(rl)} ${redLineSource(rl, p)}`.replaceAll('pre-application', ''), /application/, id);
+  }
+});

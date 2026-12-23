@@ -36,7 +36,7 @@ def test_area_check_warns_only_above_five_percent():
 
 
 def test_saved_dump_reproduces_the_red_lines_file(tmp_path):
-    raw = DATA / "docs" / "_boundaries_27700_2026-11-26.json"
+    raw = DATA / "docs" / "_boundaries_27700_2026-12-23.json"
     if not raw.exists():
         pytest.skip("planning documents folder not present (git-ignored)")
     out = tmp_path / "rl.geojson"
@@ -100,6 +100,6 @@ def test_site_files_are_up_to_date_and_validate():
         jsonschema.validate(doc, schema)
         assert doc["geometry"] is None    # planning geometry lives in massing, screen only
         tiers[s["id"]] = (doc["properties"].get("massing") or {}).get("tier")
-    assert tiers["larbert"] == tiers["south-gyle"] == tiers["chapelcross"] == "plans"
-    assert tiers["auchtertool-cato"] == tiers["greenock"] == tiers["ravenscraig"] == "indicative"
+    assert tiers["larbert"] == tiers["south-gyle"] == tiers["chapelcross"] == tiers["ravenscraig"] == "plans"
+    assert tiers["auchtertool-cato"] == tiers["greenock"] == "indicative"
     assert tiers["hunterston"] is None

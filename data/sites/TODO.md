@@ -14,8 +14,8 @@ everywhere).
    (database right, reg. 20), with APRS credited on every site. See
    DATA_LICENCES.md, "Planning records and drawings". Asking APRS how they'd
    like to be credited is still a courtesy worth doing.
-2. **Planning references.** No site has a planning reference yet. For each,
-   add the council's reference and portal URL (`planning_refs`). That is what
+2. **Planning references.** *Partly done, 23 Dec 2026:* references and stages read from the
+   council and ministerial registers for 20 sites. For the rest, add the council's reference and portal URL (`planning_refs`). That is what
    lets `status` move from "as reported" to verified.
 3. ~~**Footprints.**~~ **Done and decided (JC, 26 Nov 2026):** council-mapped
    red lines for 9 sites (`tools/fetch_council_boundaries.py`) and building
@@ -32,7 +32,7 @@ everywhere).
 5. **Site roles.** `plean` is recorded as *related infrastructure* (the grid
    connection for Larbert), not as a data-centre site. `data-vita-fortis` is an
    extension of an existing data centre. Please confirm these readings.
-6. **Status left empty where APRS doesn't state a stage outright**, e.g.
+6. *Mostly done, 23 Dec 2026.* **Status left empty where APRS doesn't state a stage outright**, e.g.
    Ochiltree ("this application"), Cockenzie ("preferred supplier chosen"),
    Auchtertool ("EIA screening"). Please set these from the planning portals.
 7. **Auchtertool extent.** APRS's pin lies about 300 m north of the Mossmorran
