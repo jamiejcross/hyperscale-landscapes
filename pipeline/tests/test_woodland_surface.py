@@ -41,7 +41,7 @@ def _section(h_m=12.0):
 
 
 def test_build(offline_cache, tmp_path, monkeypatch):
-    """Watertight and support-free with the layer on, in the land's colour or its own; and everything else unchanged."""
+    """Watertight and support-free with the layer on, always in its own green; and everything else unchanged."""
     import trimesh
     monkeypatch.setattr(W, "load", lambda *a, **k: _section())
     opts = dict(**FIXTURE_BBOX, elevation="srtm", labels=False)
@@ -52,7 +52,7 @@ def test_build(offline_cache, tmp_path, monkeypatch):
     assert on["layers"]["woodland"]["watertight"] and on["union"]["watertight"] and on["stats"]["support_free"]
     for k, v in off["layers"].items():
         assert on["layers"][k] == v, k
-    assert "woodland" in on["print_objects"]["Land"]["layers"] and green["print_objects"]["Woodland"]["faces"] == on["layers"]["woodland"]["faces"]
+    assert on["print_objects"]["Woodland"]["colour"] == "#4F7A3A" and "woodland" not in on["print_objects"]["Land"]["layers"] and green["print_objects"]["Woodland"]["faces"] == on["layers"]["woodland"]["faces"]
     assert on["woodland"]["years"] == ["2020-2021"] and "test credit" in on["attribution"]
     g = trimesh.load(green["outputs"]["3mf"]).geometry["Woodland"]
     k = on["world"]["scale_mm_per_m"]

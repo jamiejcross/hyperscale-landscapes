@@ -79,7 +79,7 @@
   "pick.approx": "Location approximate: no boundary is on record. The dashed circle ({m} m) is how far other pins on the same map were from their site; it is not a boundary.",
   "accuracy.intro": "What is known about each layer: when it was surveyed, how fine it is and what may be missing. \"Not stated\" means the publisher gives no figure.",
   "print.woodland": "Woodland",
-  "print.woodland.hint": "Adds the tree canopy to the print files as one raised layer at true height, from LiDAR surveyed {years}. It is printed in the land's colour, or in green with the Woodland colours. Single trees stay on screen only.",
+  "print.woodland.hint": "Adds the tree canopy to the print files as one raised layer at true height, from LiDAR surveyed {years}. It is printed in green, with the Woodland colours. Single trees stay on screen only.",
   "print.woodland.modelled": "{pct}% of the canopy comes from a modelled map (Meta/WRI), not from the survey.",
   "print.woodland.scale": "Trees are at true height; the terrain is not",
   "print.raise.none": "Every building here is at least one 0.2 mm printed layer tall at this size.",

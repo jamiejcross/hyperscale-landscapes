@@ -897,11 +897,9 @@ export function nudgeDuplicates(mesh, eps = 0.0005) {
 
 const SUBLAYERS = { rail: ['rail', 'railDisused'] };
 export function printObjects(model, preset) {
-  // woodland with no colour of its own is printed in the land's
-  const own = preset.objects.some(o => o.layers.includes('woodland')), of = o => (!own && model.layers.woodland && o.layers.includes('terrain') ? [...o.layers, 'woodland'] : o.layers);
   return preset.objects.map(o => ({
-    name: o.name, slot: o.slot, colour: o.colour, layers: of(o),
-    mesh: nudgeDuplicates(concat(of(o).flatMap(l => SUBLAYERS[l] || [l]).map(l => model.layers[l]).filter(Boolean))),
+    name: o.name, slot: o.slot, colour: o.colour, layers: o.layers,
+    mesh: nudgeDuplicates(concat(o.layers.flatMap(l => SUBLAYERS[l] || [l]).map(l => model.layers[l]).filter(Boolean))),
   }));
 }
 

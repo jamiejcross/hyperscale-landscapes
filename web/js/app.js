@@ -94,7 +94,10 @@ for (const id of ['power-and-place', 'residues', 'woodland', 'full', 'classic'])
   state.presets[id] = await (await fetch(`data/presets/${id}.json`)).json();
   $('preset').append(new Option(state.presets[id].name, id, id === 'power-and-place', id === 'power-and-place'));   // step 4, beside the 3MF
 }
-$('preset').addEventListener('change', () => { if ($('preset').value === 'woodland') $('woodland').checked = true; studio?.update(); });   // Studio's "Print colours" follows the set
+// Woodland is always printed in green (JC, 23 Dec 2026): ticking it chooses a set that has a colour for it.
+const hasWoodland = id => state.presets[id].objects.some(o => o.layers.includes('woodland'));
+$('preset').addEventListener('change', () => { const id = $('preset').value; if (id === 'woodland') $('woodland').checked = true; else if (!hasWoodland(id)) $('woodland').checked = false; studio?.update(); });
+$('woodland').addEventListener('change', () => { if ($('woodland').checked && !hasWoodland($('preset').value)) $('preset').value = 'woodland'; else if (!$('woodland').checked && $('preset').value === 'woodland') $('preset').value = 'power-and-place'; studio?.update(); });   // Studio's "Print colours" follows the set
 
 // ---------------- Step 1: choose an area ----------------
 const picker = createPicker($('map'), {

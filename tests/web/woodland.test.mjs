@@ -19,6 +19,7 @@ test('woodland takes the land\'s filament unless the set has one for it', () => 
   const tri = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), indices: new Uint32Array([0, 1, 2]) }, model = { layers: { terrain: tri, woodland: tri } };
   const set = id => JSON.parse(fs.readFileSync(new URL(`../../data/presets/${id}.json`, import.meta.url)));
   const n = (id, name, m = model) => printObjects(m, set(id)).find(o => o.name === name).mesh.indices.length;
-  assert.equal(n('power-and-place', 'Land'), 6); assert.equal(n('woodland', 'Land'), 3); assert.equal(n('woodland', 'Woodland'), 3);
+  assert.equal(n('power-and-place', 'Land'), 3); assert.equal(n('woodland', 'Land'), 3);
+  assert.equal(set('woodland').objects.find(o => o.name === 'Woodland').colour, '#4F7A3A'); assert.equal(n('woodland', 'Woodland'), 3);
   assert.equal(n('power-and-place', 'Land', { layers: { terrain: tri } }), 3);
 });

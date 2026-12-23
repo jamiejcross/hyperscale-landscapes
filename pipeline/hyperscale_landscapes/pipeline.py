@@ -1072,6 +1072,9 @@ def build(opts: BuildOptions) -> dict:
 
     r = _build_core(opts, out_dir, cache_dir, hook=_phase2_hook)
     meshes = r["layers"]
+    # Woodland is always printed in green (JC, 23 Dec 2026): a set without a colour for it gives way to one that has.
+    if "woodland" in meshes and not preset.get("single") and not any("woodland" in o["layers"] for o in preset["objects"]):
+        preset = load_preset("woodland")
     terrain = meshes["terrain"]
     sources = r["sources"]
     info = r["info"]
@@ -1087,8 +1090,6 @@ def build(opts: BuildOptions) -> dict:
     objects = {}
     for obj in preset["objects"]:
         ls = list(obj["layers"])
-        if "terrain" in ls and "woodland" in meshes and not any("woodland" in o["layers"] for o in preset["objects"]):
-            ls.append("woodland")          # no colour of its own: the same filament as the land
         ms = [meshes[l] for l in ls if l in meshes and len(meshes[l].faces)]
         colour = obj["colour"]
         if preset["id"] == "classic":   # honour --colour_* for the classic layout
