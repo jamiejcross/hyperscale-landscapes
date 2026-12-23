@@ -1,0 +1,22 @@
+{
+  "choose": [
+    {"why": "OpenStreetMap height first", "tags": {"height": "12.5 m", "building:levels": "2"}, "measured": {"p90": 9.1, "med": 8.0}, "h": 12.5, "source": "osm"},
+    {"why": "then LiDAR, before storeys", "tags": {"building:levels": "2"}, "measured": {"p90": 9.1, "med": 8.0}, "h": 9.1, "source": "lidar"},
+    {"why": "a measured shed stays low", "tags": {}, "measured": {"p90": 2.4, "med": 2.2}, "h": 2.4, "source": "lidar"},
+    {"why": "possible tree: used, and listed", "tags": {}, "measured": {"p90": 9.0, "med": 3.0, "check": "possible tree"}, "h": 9.0, "source": "lidar"},
+    {"why": "one part much taller: used, and listed", "tags": {}, "measured": {"p90": 38.9, "med": 13.4, "check": "part much taller"}, "h": 38.9, "source": "lidar"},
+    {"why": "no roof found: storeys", "tags": {"building:levels": "3"}, "measured": {"p90": 0.4, "med": 0.1, "check": "no roof found"}, "h": 9, "source": "storeys"},
+    {"why": "no roof found: 6 m", "tags": {}, "measured": {"p90": 0.4, "med": 0.1, "check": "no roof found"}, "h": 6, "source": "assumed"},
+    {"why": "under a power line: 6 m", "tags": {}, "measured": {"p90": 30, "med": 28, "check": "under a power line"}, "h": 6, "source": "assumed"},
+    {"why": "no survey", "tags": {}, "measured": null, "h": 6, "source": "assumed"},
+    {"why": "a height that is not a number is no height", "tags": {"height": "tall", "building:levels": "?"}, "measured": null, "h": 6, "source": "assumed"},
+    {"why": "zero is no height", "tags": {"height": "0"}, "measured": {"p90": 5.5, "med": 5.0}, "h": 5.5, "source": "lidar"}
+  ],
+  "text": [
+    {"counts": {"lidar": 2240, "storeys": 5, "assumed": 12}, "years": ["2020-2021"], "raised": 0, "text": "Building heights: 2,240 measured by LiDAR (2020–2021), 17 estimated"},
+    {"counts": {"lidar": 100, "osm": 3}, "years": ["2021-2022", "2011-2012"], "raised": 0, "text": "Building heights: 100 measured by LiDAR (2011–2012, 2021–2022), 3 recorded in OpenStreetMap"},
+    {"counts": {"assumed": 20}, "years": [], "raised": 0, "text": "Building heights: 20 estimated (none measured)"},
+    {"counts": {"lidar": 10}, "years": ["2025"], "raised": 4, "text": "Building heights: 10 measured by LiDAR (2025); buildings under 4 m raised to 4 m so they print"},
+    {"counts": {}, "years": [], "raised": 0, "text": ""}
+  ]
+}

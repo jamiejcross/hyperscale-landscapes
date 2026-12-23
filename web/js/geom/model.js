@@ -22,13 +22,14 @@ import earcut from '../../vendor/earcut.js';
 import { makeProjection, pointInPolygon, polygonsOf, ringArea } from '../geo.js';
 import { RECEPTOR_BUILDINGS } from '../data/overpass.js';
 import { scaleBar } from '../region.js';
+import { heightOf, heightsText } from './building-height.js';
 
 // Print-millimetre constants, matching the Python tier where they overlap.
 export const MM = {
   base: 5.0, bury: 1.5, minStrip: 0.8, minRoad: 0.6,
-  raise: { water: 0.3, roads: 0.5, power: 0.4, powerLine: 0.35, rail: 0.4, railDisused: 0.25, residues: 0.3 },
+  raise: { water: 0.3, roads: 0.2, power: 0.4, powerLine: 0.35, rail: 0.4, railDisused: 0.25, residues: 0.3 },
   peg: 1.2, turbinePeg: 1.4, outline: 0.6, pointDisc: 1.6,
-  buildingMin: 0.6, buildingBury: 1.0,
+  buildingBury: 1.0,
   edge: 0.5,            // terrain-only margin round the model: no layer reaches the sides
   floorMin: 1.0,
   engrave: 0.4,
@@ -480,6 +481,15 @@ function labelMask(grid, lines, region) {
   return maskOf(cv);
 }
 
+// One building: its outline (print mm) raised to its height above the highest
+// ground under it, and where that height came from.
+export function buildingBlock(f, zAt, mmPerM, { buildingExag = 1, buildingMinM = 0, heightStat } = {}) {
+  let lo = Infinity, hi = -Infinity;
+  for (const [x, y] of f.rings[0]) { const z = zAt(x, y); lo = Math.min(lo, z); hi = Math.max(hi, z); }
+  const { h, source } = heightOf(f, heightStat);
+  return { mesh: extrude(f.rings, lo - MM.buildingBury, hi + Math.max(h * buildingExag, buildingMinM || 0) * mmPerM), source, h };
+}
+
 // ---------------------------------------------------------------------------
 // The build
 // ---------------------------------------------------------------------------
@@ -517,7 +527,7 @@ export function buildModel({ bbox, elev, osm, opts }) {
       || receptorPoints.some(([px, py]) => pointInPolygon(px, py, rings));
     for (const piece of pieces) {
       const own = holes.filter(h => pointInPolygon(h[0][0], h[0][1], [piece]));
-      footprints.push({ rings: [piece, ...own], tags: t, receptor, centre: [cxm, cym] });
+      footprints.push({ rings: [piece, ...own], osm: b.osm, tags: t, measured: b.measured, receptor, centre: [cxm, cym] });
     }
     fillPolys(bCanvas, grid, { type: 'Polygon', coordinates: b.geometry.coordinates });
   }
@@ -704,16 +714,16 @@ export function buildModel({ bbox, elev, osm, opts }) {
   };
 
   // ---- Buildings and receptors ----
-  const bl = [], rl = [];
+  // Every building at its true height, on screen and in print. A lower limit
+  // applies only when asked for (opts.buildingMinM, metres), and is stated.
+  const bl = [], rl = [], from = {}, tall = [], years = new Set(), counted = new Set();
   for (const f of footprints) {
-    const outer = f.rings[0];
-    let lo = Infinity, hi = -Infinity;
-    for (const [x, y] of outer) { const z = zAt(x, y); lo = Math.min(lo, z); hi = Math.max(hi, z); }
-    const t = f.tags;
-    let h = parseFloat(t.height);
-    if (Number.isNaN(h)) h = (parseFloat(t['building:levels']) || 2) * 3;
-    const m = extrude(f.rings, lo - MM.buildingBury, hi + Math.max(h * opts.buildingExag * mmPerM, MM.buildingMin));
-    if (m) (f.receptor ? rl : bl).push(m);
+    const { mesh: m, source, h } = buildingBlock(f, zAt, mmPerM, opts);
+    if (!m) continue;
+    (f.receptor ? rl : bl).push(m);
+    if (f.osm && counted.has(f.osm)) continue;      // a building cut in two by the edge counts once
+    counted.add(f.osm); tall.push(h); from[source] = (from[source] || 0) + 1;
+    if (source === 'lidar') years.add(f.measured.years);
   }
   layers.buildings = concat(bl);
   layers.receptors = concat(rl);
@@ -768,6 +778,7 @@ export function buildModel({ bbox, elev, osm, opts }) {
   for (const f of osm.features) if (f.layer === 'power') report.powerGroups[powerGroup(f.kind)]++;
 
   report.counts = { buildings: bl.length, receptors: rl.length, roads: nRoads, pegs: pegMeshes.filter(Boolean).length };
+  report.buildingHeights = { sources: from, heights: tall, years: [...years].filter(Boolean).sort(), raisedM: opts.buildingMinM || 0, text: heightsText(from, [...years], opts.buildingMinM) };
   report.grid = { cols: nx, rows: grid.ny, cellMm: +grid.dx.toFixed(3) };
   report.elevation = { minM: H.elevMin, maxM: H.elevMax };
   return { grid, layers, report, heights: H.z, vectors, screen, waterFill };

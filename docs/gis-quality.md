@@ -65,3 +65,98 @@ South Gyle, Auchtertool and Greenock were built at ×1 and ×2 in both tiers. Py
 Not replaced: JC sees the new look first. `docs/img/`: `auchtertool-context.png`, `detail-ring.jpg`, `site-layers.jpg`.
 `web/img/home/`: `hero`, `model`, `scotland`, `new-york`, `og` (all sizes). `plan` is seen from directly above, so the change barely shows.
 `docs/img/eyelevel-sheet.jpg` is already at true scale.
+
+## Stage 2: building heights measured from LiDAR (23 Dec 2026)
+
+### Every Scottish site
+
+Height is the 90th percentile of the surface model minus the ground model, at 1 m, inside each outline drawn in by 1 m.
+"Change" compares it with the height drawn before. "Under 2 m" counts outlines of 20 m² or more; "no roof found" counts all sizes.
+
+| Site | Buildings | Measured | Average change | Changed by over 3 m | Median, over 1,000 m² | Under 2 m | No roof found | Highest |
+|---|---|---|---|---|---|---|---|---|
+| auchtertool-cato | 224 | 224 | 1.4 m | 8% | 7.7 m | 2 | 3 | 15.7 m |
+| blackdog | 236 | 234 | 1.3 m | 8% | 10.1 m | 13 | 19 | 14.3 m |
+| chapelcross | 195 | 195 | 2.3 m | 19% | 8.9 m | 9 | 14 | 38.9 m |
+| clydebridge | 1,767 | 1,718 | 2.6 m | 32% | 9.0 m | 18 | 34 | 27.6 m |
+| cockenzie | 2,601 | 2,587 | 2.1 m | 14% | 8.0 m | 43 | 64 | 23.8 m |
+| coldstream | 131 | 129 | 1.9 m | 22% | 4.7 m | 12 | 33 | 15.1 m |
+| data-vita-fortis | 1,348 | 1,333 | 1.7 m | 5% | 9.6 m | 6 | 7 | 27.8 m |
+| data-vita-lancaster-road | 1,496 | 1,492 | 1.6 m | 4% | 8.8 m | 4 | 4 | 30.0 m |
+| data-vita-south-lanridge | 245 | 242 | 2.0 m | 22% | 7.6 m | 13 | 19 | 18.4 m |
+| drumshangie | 642 | 636 | 2.3 m | 19% | 6.6 m | 58 | 58 | 11.1 m |
+| dunbar | 1,090 | 1,075 | 2.9 m | 28% | 8.1 m | 299 | 304 | 11.3 m |
+| duns | 10 | 8 | 1.3 m | 12% | 6.2 m | 0 | 0 | 7.8 m |
+| freeport-west-calder | 847 | 829 | 2.8 m | 33% | 7.3 m | 195 | 197 | 15.3 m |
+| greenock | 224 | 216 | 1.5 m | 1% | – | 1 | 1 | 8.8 m |
+| haspielaw | 125 | 119 | 2.9 m | 39% | 6.6 m | 50 | 51 | 14.5 m |
+| hunterston | 159 | 158 | 3.5 m | 32% | 8.1 m | 24 | 27 | 60.7 m |
+| hurlford | 124 | 115 | 2.3 m | 17% | 7.6 m | 10 | 12 | 10.7 m |
+| irvine-i3 | 185 | 170 | 2.2 m | 17% | 8.9 m | 0 | 0 | 20.6 m |
+| killean-cowal | 20 | 0 | – | – | – | – | – | – |
+| larbert | 2,927 | 2,895 | 2.0 m | 12% | 8.8 m | 11 | 29 | 15.1 m |
+| newhouse | 456 | 446 | 1.8 m | 9% | 7.7 m | 10 | 11 | 18.4 m |
+| ochiltree | 28 | 28 | 1.6 m | 21% | 6.8 m | 4 | 4 | 9.3 m |
+| plean | 131 | 128 | 1.9 m | 18% | 6.3 m | 17 | 19 | 13.5 m |
+| ravenscraig | 1,928 | 1,895 | 2.5 m | 20% | 10.5 m | 104 | 111 | 57.9 m |
+| south-gyle | 2,857 | 2,809 | 2.2 m | 15% | 9.8 m | 24 | 120 | 20.1 m |
+| wester-hermiston | 192 | 186 | 2.4 m | 28% | 10.7 m | 1 | 2 | 21.1 m |
+| westerhill | 1,533 | 1,514 | 1.6 m | 9% | 8.6 m | 16 | 25 | 21.9 m |
+
+`python -m hyperscale_landscapes.providers.building_heights SITE` prints this, with every building that was flagged and why.
+The brief's test gave nearly the same results. Its counts are lower because it left out outlines under 20 m².
+
+- **No roof found** falls back to storeys, then 6 m. Dunbar (304) and Freeport (197) stand out. The likely reason is houses built after the
+  survey (2011–2016 and 2020–2021); this has not been checked against a dated source.
+- **Chapelcross, 38.9 m:** two buildings of about 5,100 and 5,600 m² (`w255713942`, `w255712698`) whose median is about 13 m, with one much taller
+  part each. The block is drawn at 38.9 m throughout, which is too bulky. They are flagged "part much taller" with others at Ravenscraig,
+  Hunterston, Clydebridge, Wester Hermiston, Coldstream, Haspielaw and Auchtertool.
+- **OpenStreetMap height and LiDAR more than 3 m apart:** Cockenzie `w65482659` (6.0 and 0.1 m), `w372571073` (6.0 and 14.9 m); Data Vita Fortis
+  `w52592932` (10 and 15.5 m), `w56344029` (10 and 14.0 m, also in Newhouse); South Gyle `w1412158850` (2.5 and 5.9 m). OpenStreetMap is used.
+- **Buildings mapped as relations are missing in the browser:** South Gyle 13, Wester Hermiston 3, Larbert 2, Hurlford 1, Dunbar 1, and none at
+  10 other sites. The map server did not answer for the remaining sites. Not added yet.
+
+### Baked so far
+
+`south-gyle`, `larbert`, `chapelcross` and `auchtertool-cato` only. Every other site keeps its old heights until JC approves a rebake. A trial of all
+27 outside the repository added at most 19 kB to a bundle; the largest would be `clydebridge` at 4.70 MB (the limit is 5 MB).
+
+### In print
+
+One 0.2 mm layer is 4.3 m on the ground at 150 mm, and 2.6 m at 250 mm (3.2 km models). South Gyle, layers per building:
+
+| Print | Layer | One layer | Different heights | Buildings that vanish |
+|---|---|---|---|---|
+| 150 mm | 0.2 mm | 4.3 m | 7 | 67 of 2,398 |
+| 150 mm | 0.12 mm | 2.6 m | 13 | 3 of 2,398 |
+| 250 mm | 0.2 mm | 2.6 m | 12 | 8 of 2,786 |
+| 250 mm | 0.12 mm | 1.5 m | 18 | none |
+
+(The groups of 12 or more layers in the raw counts are clusters of touching buildings on a slope, left out of "different heights".)
+
+- **250 mm at 0.12 mm** shows building heights properly. At 150 mm and 0.2 mm most buildings are one or two layers.
+- Buildings are printed at true height. An option raises those lower than one layer, and then the base, caption and file say so
+  (`--building_min` in Python; "Raise buildings lower than …" in the browser). It is off by default and never changes the screen.
+- **Roads** now stand 0.2 mm proud (were 0.5 mm). Share of buildings lower than the road:
+
+| | 0.5 mm, 150 mm print | 0.2 mm, 150 mm print | 0.5 mm, 250 mm print | 0.2 mm, 250 mm print |
+|---|---|---|---|---|
+| south-gyle | 96% | 22% | 33% | 6% |
+| larbert | 99% | 11% | 23% | 5% |
+
+  Flush roads (`--road_raise 0`) also build as one watertight model. JC chooses.
+- **Not changed, for JC:** water stands 0.3 mm above its bed; power and rail 0.4 mm, power lines 0.35 mm, disused rail 0.25 mm and residues
+  0.3 mm above the ground. At 150 mm, 0.4 mm is 8.5 m, higher than 87% of South Gyle's buildings.
+- **Sliced** in Bambu Studio 2.9.2 for the A1 without supports, South Gyle single-colour STL at 150 mm: 34 layers and 33 g at 0.2 mm, 57 layers and
+  30 g at 0.12 mm. The four-colour 3MF did not slice from the command line (a filament-assignment error); it has not been tried in the app window.
+  Nothing has been printed.
+
+### Eye-level views
+
+Buildings are now the same blocks as on the model, not ragged raised cells, at sites with measured heights. Lines of sight still use the LiDAR
+surface. A block at the 90th percentile can stand slightly above the survey's roof, so part of the proposal may be drawn as visible just below a
+block's top edge. The detail ring draws buildings flat, so it has no second height.
+
+### New wording (draft, for JC review)
+
+`print.raise*` in `data/i18n/en-GB.json`; the sentence on blocks in `web/method.html`; "Building heights: …" in captions and files.

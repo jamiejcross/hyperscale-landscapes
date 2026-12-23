@@ -85,7 +85,9 @@ class BuildOptions:
     building_exag: float = 1.0      # PLAN.md D2: true height by default
     roads: str = "major-residential"
     base: float = 5.0
-    road_raise: float = 0.5
+    building_heights: str = "lidar" # lidar (measured, where there is a survey) | osm (tags and estimates only)
+    building_min: float = 0.0       # raise lower buildings to this height in metres, and say so; 0 = never
+    road_raise: float = 0.2         # one 0.2 mm layer (was 0.5: 10.7 m on the ground at 150 mm)
     river_width: float = 45.0
     sea_level: float = 3.0
     no_buildings: bool = False
@@ -129,6 +131,13 @@ def scale_text(terrain: float, buildings: float = 1.0) -> str:
 def exaggeration_note(opts: BuildOptions) -> str:
     """The disclosure that must accompany every export (models are evidence)."""
     return scale_text(opts.z_exag, opts.building_exag)
+
+
+def building_heights_note(r: dict, opts: BuildOptions) -> str:
+    """How the heights of the buildings in this build were found."""
+    from .providers.building_heights import heights_text
+    h = r.get("building_heights") or {}
+    return heights_text(h.get("sources", {}), list(h.get("programmes", {}).values()), opts.building_min)
 
 
 def _build_core(opts, out_dir: Path, cache_dir: Path, hook=None):
@@ -209,10 +218,14 @@ def _build_core(opts, out_dir: Path, cache_dir: Path, hook=None):
     if opts.no_buildings:
         buildings_in = []
         sources["buildings"] = "disabled"
+        height_meta = {}
     else:
-        bldg_result = bldg_provider.fetch(bbox, cache_dir, prefer=opts.buildings_source)
+        bldg_result = bldg_provider.fetch(bbox, cache_dir, prefer=opts.buildings_source, heights=opts.building_heights)
         buildings_in = bldg_result.data
         sources["buildings"] = bldg_result.source
+        height_meta = bldg_result.metadata.get("height_sources", {})
+        if height_meta.get("sources", {}).get("lidar"):
+            sources["building_heights"] = "scottish-lidar-buildings"
         if opts.max_buildings and len(buildings_in) > opts.max_buildings:
             log.info("Capping buildings at %d (fetched %d)", opts.max_buildings, len(buildings_in))
             buildings_in = buildings_in[:opts.max_buildings]
@@ -594,7 +607,7 @@ def _build_core(opts, out_dir: Path, cache_dir: Path, hook=None):
         # Building heights use their own exaggeration (default 1 = true
         # scale).  Multiplying by z_exag made buildings look twice as tall
         # as their footprints suggest on a 2x-exaggerated terrain.
-        height = b["height"] * opts.building_exag
+        height = max(b["height"] * opts.building_exag, opts.building_min)
         extrude_h = (top_terr - base_z) + height + BUILDING_BURY + BUILDING_SAFETY
         try:
             bm = trimesh.creation.extrude_polygon(poly, extrude_h)
@@ -859,6 +872,13 @@ def _build_core(opts, out_dir: Path, cache_dir: Path, hook=None):
 
     counts = {"buildings": len(bld_meshes), "roads": len(road_meshes),
               "water": len(water_meshes)}
+    # Where the heights of the buildings in the model came from (not those left out).
+    drawn, no_roof = {}, []
+    for _, b in bld_info:
+        s = b.get("height_source", "overture")
+        drawn[s] = drawn.get(s, 0) + 1
+        if b.get("lidar_check") == "no roof found":
+            no_roof.append(b["osm"])
     for name, meshes in extra_layers.items():
         counts[name] = len([m for m in meshes if m is not None and len(m.faces)])
     return {
@@ -868,6 +888,7 @@ def _build_core(opts, out_dir: Path, cache_dir: Path, hook=None):
         "terrain": layer_meshes["terrain"], "buildings": layer_meshes["buildings"],
         "roads": layer_meshes["roads"], "water": layer_meshes["water"],
         "counts": counts,
+        "building_heights": {**height_meta, "sources": drawn, "no_roof_found": no_roof} if height_meta else None,
         "filtered": {"buildings_in_river": filtered_river,
                      "buildings_outside": filtered_outside,
                      "buildings_invalid": skipped},
@@ -944,6 +965,7 @@ def _phase2_hook(ctx, *, terrain, bld_meshes, bld_info, road_meshes, water_meshe
              if not (k == "coastline" and not ctx.get("n_sea"))}, short=True)
         spec = [(opts.name or "Terrain model", lbl.NAME_MM),
                 (exaggeration_note(opts), lbl.TEXT_MM),
+                *([(f"Buildings under {opts.building_min:g} m raised to {opts.building_min:g} m", lbl.TEXT_MM)] if opts.building_min else []),
                 (attrib, lbl.TEXT_MM)]
         # The region's date and scale-bar units; Scotland's engraving is unchanged.
         from . import regions
@@ -1028,7 +1050,7 @@ def build(opts: BuildOptions) -> dict:
             "watertight": bool(mesh.is_watertight) if len(mesh.faces) else None}
 
     meta = {"Designer": "Hyperscale Landscapes " + __version__,
-            "Description": exaggeration_note(opts),
+            "Description": ". ".join(t for t in (exaggeration_note(opts), building_heights_note(r, opts)) if t),
             "Copyright": attribution,
             "LicenseTerms": "Map data ODbL 1.0; see manifest for all sources",
             "CreationDate": time.strftime("%Y-%m-%d")}
@@ -1066,7 +1088,7 @@ def build(opts: BuildOptions) -> dict:
             bundle = _screen_bundle(opts, out_dir)
         size = write_viewer(out_viewer, layer_meshes=meshes, opts=opts, preset=preset,
                             features=info.get("feature_list"), sources_text=attribution,
-                            disclosure=exaggeration_note(opts),
+                            disclosure=exaggeration_note(opts), building_heights=building_heights_note(r, opts),
                             report={"buildings": r["counts"].get("buildings", 0)},
                             heights=r["heights_mm"], relief_min_m=r["relief_min_m"], bundle=bundle,
                             screen=r.get("screen"), vectors=r.get("vectors"),
@@ -1106,6 +1128,7 @@ def build(opts: BuildOptions) -> dict:
                     if k not in ("min_lat", "max_lat", "min_lon", "max_lon",
                                  "out_dir", "cache_dir", "force")},
         "disclosure": exaggeration_note(opts),
+        "building_heights": {"text": building_heights_note(r, opts), **r["building_heights"]} if r.get("building_heights") else None,
         "attribution": attribution,
         "provenance": {layer: provenance.lookup(src) for layer, src in sources.items()},
         "world": {"width_m": r["width_m"], "height_m": r["height_m"],

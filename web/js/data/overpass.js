@@ -163,7 +163,8 @@ function whole(el, full) {
 
 // Split raw Overpass JSON into the layers the model uses. context: the
 // bundle's wider context OSM (optional), for outlines cut by the model's box.
-export function parseOSM(osm, { context } = {}) {
+// heights: Map of OpenStreetMap id to a LiDAR measurement (geom/building-height.js).
+export function parseOSM(osm, { context, heights = null } = {}) {
   const out = { buildings: [], roads: [], waterways: [], water: [], coastlines: [], features: [] };
   const full = context?.elements ? new Map(context.elements.map(e => [`${e.type}/${e.id}`, e])) : null;
   for (const el of osm.elements || []) {
@@ -173,7 +174,8 @@ export function parseOSM(osm, { context } = {}) {
       if (g?.type === 'Polygon') {
         const c = classify(t);
         const receptor = c?.[0] === 'receptors';
-        out.buildings.push({ geometry: g, tags: cleanTags(t, 'buildings'), receptor });
+        const id = `w${el.id}`;
+        out.buildings.push({ osm: id, geometry: g, tags: cleanTags(t, 'buildings'), receptor, measured: heights?.get(id) || null });
         // A building can also be a feature (a church, a works, a storage
         // tank): record it as one too, as the Python tier does.
         if (c && c[0] !== 'landcover') out.features.push({ layer: c[0], kind: c[1], status: status(t),

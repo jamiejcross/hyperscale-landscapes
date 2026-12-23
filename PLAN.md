@@ -386,6 +386,16 @@ Terrain and Electricity Grid, on by default.
 - **Links** do not store the terrain scale, so links shared before this change now open at ×1.
 - **Eye-level viewpoints:** JC accepted the 15 draft viewpoints (Auchtertool, Chapelcross, Larbert, Cayuga) on 23 Dec 2026.
 
+**GIS quality, Stage 2: measured building heights (decision record, 23 Dec 2026).** Results in `docs/gis-quality.md`.
+
+- **Order of sources:** OpenStreetMap `height`, LiDAR (DATA), storeys × 3 m (ASSUMED), 6 m (ASSUMED). One rule in both tiers
+  (`providers/building_heights.py`, `web/js/geom/building-height.js`), tested against one table.
+- **Kept apart from OpenStreetMap:** heights are in the bundle's `building_heights` section, keyed by type and id (schema @11).
+- **90th percentile, not the median:** proposed; JC to confirm. Both are stored, so the choice needs no new measurement.
+- **The browser's 0.6 mm minimum is removed**, which fixes the known problem of Stage 1. A minimum is offered for print files only, and stated.
+- **Roads 0.2 mm proud** (were 0.5 mm) in both tiers: proposed; JC to confirm or choose flush.
+- **Four sites baked.** The others wait for JC.
+
 ---
 
 ## 12. Risks

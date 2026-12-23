@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { PALETTES, EVIDENCE } from './palettes.js';
 import { NEAR_CLEAR_M, siteCentre } from './eyelevel-land.js';
-import { CURVATURE, PLANAR, bearingTo, curvatureDrop, distanceToPolygons, dotsAlong, hiddenByItems, lineOfSight, pictureAspect, placeCamera, projector, proposalPoints, ridges, visibility } from './eyelevel-math.js';
+import { CURVATURE, PLANAR, bearingTo, behindBlock, blockTops, curvatureDrop, distanceToPolygons, dotsAlong, hiddenByItems, lineOfSight, pictureAspect, placeCamera, projector, proposalPoints, ridges, visibility } from './eyelevel-math.js';
 import { DASH_M, GAP_M } from './datacentre-math.js';
 
 const rad = d => d * Math.PI / 180;
@@ -171,12 +171,12 @@ export function createEyeLevel({ container, land, base = null, recolour = null, 
   const matPoints = material({ hasMap: { value: 1 }, bright: { value: 2.1 } }, { POINTS: 1 }); matPoints.uniforms.map = matModel.uniforms.map;
   // the model: a vertex at the middle of every 2 m cell (and along the model's edge), on the 4 m ground, carrying what stands there
   {
-    const { A, above, kind, masked } = land, nx = A.w + 2, ny = A.h + 2, z = new Float32Array(nx * ny);
+    const { A, drawn, kind, masked } = land, nx = A.w + 2, ny = A.h + 2, z = new Float32Array(nx * ny);
     const at_ = (i, n, cells, L) => (i === 0 ? 0 : i === n - 1 ? L : (i - 0.5) / cells * L), X = c => at_(c, nx, A.w, W), Y = r => H - at_(r, ny, A.h, H);
     for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) z[r * nx + c] = land.dtm(X(c), Y(r));
     const cell = (c, r) => Math.min(A.h - 1, Math.max(0, r - 1)) * A.w + Math.min(A.w - 1, Math.max(0, c - 1));
-    // New York buildings are drawn as solids below, not as raised cells
-    gridMesh(groups.model, matModel, { nx, ny, x: X, y: Y, z: (c, r) => z[r * nx + c], extra: land.dsm ? (c, r) => { const i = cell(c, r); return [above[i], kind[i], masked[i]]; } : null, pointMat: matPoints });
+    // buildings are drawn as solids below, not as raised cells
+    gridMesh(groups.model, matModel, { nx, ny, x: X, y: Y, z: (c, r) => z[r * nx + c], extra: land.dsm ? (c, r) => { const i = cell(c, r); return [drawn[i], kind[i], masked[i]]; } : null, pointMat: matPoints });
   }
   let ctxCanvas = null, matCtx = null;
   const curtain = (edge, a, b) => {                  // closes the join between two terrains
@@ -208,13 +208,13 @@ export function createEyeLevel({ container, land, base = null, recolour = null, 
       curtain(ringOf(e.x0, e.y0, e.x1, e.y1, 20), cz, (x, y) => land.bare(out(x, e.x0, e.x1), out(y, e.y0, e.y1)) ?? cz(x, y));
     }
   }
-  // ---- solids: the proposal, and New York's buildings ----
+  // ---- solids: the proposal, and the buildings standing now ----
   const solidMat = colour => new THREE.ShaderMaterial({ vertexShader: SOLID_VERT, fragmentShader: SOLID_FRAG, side: THREE.DoubleSide, uniforms: { eye: shared.eye, curve: shared.curve, sun: shared.sun, ambient: shared.ambient, bright: shared.bright, colour } });
   const propColour = { value: vec('#d9d1bd') };
   const prop = pack.items?.length ? new THREE.Mesh(solids(pack.items.map(it => ({ polys: it.polys, z0: Math.min(it.low, it.level) - 1, z1: it.top }))), solidMat(propColour)) : null;
   if (prop) { prop.frustumCulled = false; scene.add(prop); }
-  const built = !land.dsm && pack.buildings?.length ? new THREE.Mesh(solids(pack.buildings.filter(b => b.top != null).map(b => ({ polys: [b.rings], z0: b.top - b.h - 12, z1: b.top }))), solidMat(shared.building)) : null;
-  if (built) { built.frustumCulled = false; scene.add(built); }
+  const blocks = list => { if (!list.length) return null; const m = new THREE.Mesh(solids(list.map(b => ({ polys: [b.rings], z0: b.top - b.h - 12, z1: b.top }))), solidMat(shared.building)); m.frustumCulled = false; scene.add(m); return m; };
+  const standing = (land.blocks && pack.buildings || []).filter(b => b.top != null), built = blocks(standing.filter(b => !b.under)), under = blocks(standing.filter(b => b.under));   // under: inside a proposed footprint
 
   let C = null, ground = null, nearAt = null;
   // The 100 m round the lens, painted at about 2.5 cm a pixel (the whole model's canvas is about 80 cm).
@@ -273,7 +273,13 @@ export function createEyeLevel({ container, land, base = null, recolour = null, 
     }
     P.sight = withProp ? visibility(eye, proposalPoints(pack.items), surface) : null;
     P.ridges = ridges(eye, surface, land.maxAt(eye), { stepDeg: 0.12 });
-    if (built && v.surf === 'dsm') for (const r of P.ridges) { const at = ([d]) => land.onBlock(v.x + Math.sin(rad(r.az)) * d, v.y + Math.cos(rad(r.az)) * d); r.skyBlock = at(r.sky); r.pts = r.pts.filter(p => !at(p)); }
+    if (built && v.surf === 'dsm') {
+      const tops = blockTops(eye, withProp ? standing.filter(b => !b.under) : standing, P.ridges.length);
+      P.ridges.forEach((r, i) => {
+        const at = p => land.onBlock(v.x + Math.sin(rad(r.az)) * p[0], v.y + Math.cos(rad(r.az)) * p[0]) || behindBlock(tops[i], p);
+        r.skyBlock = at(r.sky); r.pts = r.pts.filter(p => !at(p));
+      });
+    }
     if (withProp) for (const r of P.ridges) {          // which ridge points the proposal's buildings stand in front of
       const back = ([d, t]) => hiddenByItems(eye, [v.x + Math.sin(rad(r.az)) * d, v.y + Math.cos(rad(r.az)) * d, eye[2] + t * d], pack.items);
       r.skyBack = back(r.sky); r.back = r.pts.map(back);
@@ -388,6 +394,7 @@ export function createEyeLevel({ container, land, base = null, recolour = null, 
     paintNear(v.x, v.y);
     if (prop) prop.visible = v.dc !== false && v.avr !== 0 && !v.wire;
     if (built) built.visible = v.surf === 'dsm';
+    if (under) under.visible = v.surf === 'dsm' && (v.dc === false || !pack.items?.length);
     setSun(v.sun);
   }
   const drawTo = (g, v, P, w, h, u, o) => { sky(g, w, h); g.drawImage(canvas, 0, 0); linework(g, v, P, w, h, u, o); };

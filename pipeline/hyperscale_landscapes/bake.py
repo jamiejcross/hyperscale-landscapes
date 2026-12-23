@@ -57,6 +57,11 @@ ring and records the width drawn with the ring off (``pad_plain_m``), the
 offset that meets the ring (``offset_ring_m``) and the water outlines the
 print was made with (``osm.outlines``).
 
+Schema @11 (23 Dec 2026, GIS quality brief) adds ``building_heights``: heights
+measured from LiDAR inside each building outline, keyed by OpenStreetMap type
+and id and kept apart from the OpenStreetMap data (providers/building_heights.py).
+The print and the screen both read it. Scotland only.
+
     python -m hyperscale_landscapes.bake auchtertool-cato
     python -m hyperscale_landscapes.bake --reuse auchtertool-cato     # keep the bundle's OSM and elevation
     python -m hyperscale_landscapes.bake --context auchtertool-cato   # add or refresh only the context section
@@ -66,6 +71,7 @@ print was made with (``osm.outlines``).
     python -m hyperscale_landscapes.bake --regulatory lysander       # New York: add or refresh only the DEC records
     python -m hyperscale_landscapes.bake --environment lysander      # New York: add or refresh only DEC's environmental quality layers
     python -m hyperscale_landscapes.eyelevel auchtertool-cato         # the eye-level companion file
+    python -m hyperscale_landscapes.bake --heights auchtertool-cato   # add or refresh only the measured building heights
     python -m hyperscale_landscapes.bake --layers auchtertool-cato    # add or refresh only the site layers
     python -m hyperscale_landscapes.bake --layers=nature,heritage auchtertool-cato   # only those named
     python -m hyperscale_landscapes.bake --detail auchtertool-cato    # add or refresh only the detail ring, and the context that moves out with it
@@ -94,7 +100,7 @@ ZOOM = 14
 MAX_BUNDLE_BYTES = 5_000_000
 LIDAR_RES_M = 4.0
 CONTEXT_ROOM_BYTES = 350_000       # kept for the context section when the detail ring is fitted
-SCHEMA = "hyperscale-landscapes/site-bundle@10"
+SCHEMA = "hyperscale-landscapes/site-bundle@11"
 M_PER_DEG_LAT = 111_320.0          # as web/js/geo.js
 # One tree: x, y (uint16, from the bbox SW corner, in TREE_XY_UNIT), h (uint16 dm),
 # archetype (uint8), source (uint8), crown radius (uint8 dm, capped at 25.5 m).
@@ -176,6 +182,33 @@ def base_bundle(bb: dict, site_id: str | None) -> dict:
             "osm": osm, "elevation": elevation}
 
 
+def add_heights(bundle: dict) -> dict:
+    """Add or refresh ``building_heights`` (@11); absent where there is no LiDAR surface model."""
+    from .providers import building_heights as BH
+    sec = BH.section(BH.measure(bundle["bbox"], bundle["osm"]["elements"], DEFAULT_CACHE))
+    bundle["schema"] = SCHEMA
+    bundle.pop("building_heights", None)
+    if sec:
+        bundle["building_heights"] = {**sec, "fetched": time.strftime("%Y-%m-%d")}
+    return bundle
+
+
+def bake_heights(site_id: str, out=None) -> dict:
+    """Only the measured building heights; every other section is kept. ``out``: write
+    somewhere else, leaving the site's own bundle as it is."""
+    from pathlib import Path
+    sites = data_dir() / "sites"
+    site = json.loads((sites / f"{site_id}.geojson").read_text())
+    if region_of(site, site_id).code == "US-NY":
+        raise SystemExit(f"{site_id}: no building heights in New York (3DEP is bare ground only)")
+    path = sites / f"{site_id}.bundle.json.gz"
+    before = path.read_bytes()
+    bundle = add_heights(json.loads(gzip.decompress(before)))
+    after = _write(Path(out) if out else path, bundle)
+    sec = bundle.get("building_heights")
+    return {"site": site_id, "bundle_before": len(before), "bundle_after": len(after), "measured": len(sec["rows"]) if sec else 0}
+
+
 def region_of(site: dict, site_id: str | None):
     """A curated site's own region (Scotland when the record has none); an
     area that is not a curated site takes its region from its bbox."""
@@ -197,6 +230,8 @@ def add_sections(bundle: dict, site: dict, site_id: str | None) -> dict:
     bundle["subsurface"] = subsurface_section(site, bb)
     bundle["water"] = water_section(site)
     bundle["pollution"] = pollution_section(site)
+    if site_id:
+        add_heights(bundle)
     return add_ring(bundle, site, site_id) if site_id else add_context(bundle, site)
 
 
@@ -721,6 +756,8 @@ if __name__ == "__main__":
             print(json.dumps(bake_layers(sid, [n for n in layers.partition("=")[2].split(",") if n] or None)), flush=True)
         elif "--detail" in args or ring_pad is not None:
             print(json.dumps(bake_detail(sid, ring_pad)), flush=True)
+        elif "--heights" in args:
+            print(json.dumps(bake_heights(sid)), flush=True)
         elif "--water" in args:
             print(json.dumps(bake_water(sid)), flush=True)
         elif "--environment" in args:

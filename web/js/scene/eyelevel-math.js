@@ -123,6 +123,24 @@ export function hiddenByItems(eye, p, items, skip = 0.5) {
   return false;
 }
 
+// Where the walls of blocks are crossed by lines of sight at evenly spaced
+// azimuths: for each azimuth, [distance m, tangent of the wall's top]. A ridge
+// point farther off and lower than one of these stands behind that block.
+export function blockTops(eye, blocks, n) {
+  const out = Array.from({ length: n }, () => []), step = 2 * Math.PI / n;
+  for (const { rings, top } of blocks) for (const ring of rings) for (let i = 0; i < ring.length; i++) {
+    const [x0, y0] = ring[i], [x1, y1] = ring[(i + 1) % ring.length], ax = x0 - eye[0], ay = y0 - eye[1], bx = x1 - eye[0], by = y1 - eye[1];
+    let a = Math.atan2(ax, ay), turn = Math.atan2(bx, by) - a; if (turn > Math.PI) turn -= 2 * Math.PI; if (turn < -Math.PI) turn += 2 * Math.PI;
+    if (turn < 0) a += turn;
+    for (let k = Math.ceil(a / step); k * step <= a + Math.abs(turn); k++) {
+      const sx = Math.sin(k * step), sy = Math.cos(k * step), ex = bx - ax, ey = by - ay, den = sx * ey - sy * ex; if (Math.abs(den) < 1e-9) continue;
+      const d = (ax * ey - ay * ex) / den; if (d > 0.5) out[((k % n) + n) % n].push([d, (top - curvatureDrop(d) - eye[2]) / d]);
+    }
+  }
+  return out;
+}
+export const behindBlock = (tops, [d, t]) => tops.some(([bd, bt]) => bd < d - 3 && t < bt);
+
 // ---- ridge lines ----
 // Every azimuth is walked outwards, keeping the highest angle so far. A ridge
 // is a point the land beyond drops out of sight behind; the last one is the

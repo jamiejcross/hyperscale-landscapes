@@ -77,3 +77,9 @@ Work noted for later, not yet planned or approved. Site-record checks are in
 - A ring for areas the user draws
 - North, south, east and west section cuts must slice the ring exactly as they slice the terrain round it
 - Softening: confirm the default (`RING_SOFTEN` in `web/js/scene/ring-math.js`)
+
+## Building heights (from docs/claude-code-prompt-gis-quality.md, Dec 2026)
+
+- New York: measure heights from the USGS 3DEP point clouds. Its gridded product is bare ground only
+- Draw buildings mapped as OpenStreetMap relations in the browser (at least 20 are missing; see docs/gis-quality.md)
+- Buildings with one much taller part: draw the parts at their own heights

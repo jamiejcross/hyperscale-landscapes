@@ -102,7 +102,7 @@ const studio = mountStudio($('studio'), scene, {
     const notes = [lookNote(scene), geologyNote(scene)].filter(Boolean).join(' · ');
     const w = [waterLine(), polLine(), siteLine()].filter(Boolean).join(' ');
     $('attr').textContent = sources();
-    $('caption').textContent = `${exag()}. ${sources()}. ${D.caption.footer}${notes ? ` · ${notes}` : ''}.${w ? ` ${w}` : ''}`; writeUrl();
+    $('caption').textContent = `${exag()}. ${D.caption.heights ? `${D.caption.heights} ` : ''}${sources()}. ${D.caption.footer}${notes ? ` · ${notes}` : ''}.${w ? ` ${w}` : ''}`; writeUrl();
     document.querySelectorAll('.swatch[data-swatch]').forEach(s => { s.style.background = layerSwatch(s.dataset.swatch, scene.view.look, s.dataset.screen); });
   },
 });

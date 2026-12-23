@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "hyperscale-landscapes/site-bundle@10",
-  "title": "Curated-site bundle (gzipped JSON), schema @9",
+  "$id": "hyperscale-landscapes/site-bundle@11",
+  "title": "Curated-site bundle (gzipped JSON), schema @11",
   "description": "Written by pipeline/hyperscale_landscapes/bake.py. Earlier bundles (@2-@6) remain valid input: the web app reads osm and elevation and treats the other sections as optional. @5 adds water, @6 pollution, @7 region and the New York sections (landcover, imagery, indigenous). @9 adds the site layers (nature, heritage). A bundle without region is Scottish (GB-SCT).",
   "type": "object",
   "required": [
@@ -22,7 +22,8 @@
         "hyperscale-landscapes/site-bundle@7",
         "hyperscale-landscapes/site-bundle@8",
         "hyperscale-landscapes/site-bundle@9",
-        "hyperscale-landscapes/site-bundle@10"
+        "hyperscale-landscapes/site-bundle@10",
+        "hyperscale-landscapes/site-bundle@11"
       ]
     },
     "site": {
@@ -38,6 +39,19 @@
         "horizon_km": {"type": "number"},
         "dsm": {"type": "boolean"},
         "dsm_years": {"type": ["string", "null"]}
+      }
+    },
+    "building_heights": {
+      "type": "object",
+      "description": "@11: heights measured from LiDAR inside each building outline, keyed by OpenStreetMap type and id (providers/building_heights.py). Read by the print and the screen. Scotland only.",
+      "required": ["fields", "programmes", "checks", "rows", "attribution"],
+      "properties": {
+        "fields": {"const": ["p90_dm", "med_dm", "cells", "programme", "check"]},
+        "height_is": {"enum": ["p90", "med"]},
+        "evidence": {"const": "DATA"},
+        "programmes": {"type": "array", "items": {"type": "object", "required": ["id", "years"], "properties": {"id": {"type": ["string", "null"]}, "years": {"type": ["string", "null"]}}}},
+        "checks": {"type": "array", "items": {"type": "string"}},
+        "rows": {"type": "object", "propertyNames": {"pattern": "^[wr][0-9]+$"}, "additionalProperties": {"type": "array", "items": {"type": "integer"}, "minItems": 5, "maxItems": 5}}
       }
     },
     "nature": {"$ref": "#/$defs/site_layer"},

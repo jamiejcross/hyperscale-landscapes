@@ -95,7 +95,13 @@ def _build_parser() -> argparse.ArgumentParser:
     b.add_argument("--roads", default="major-residential",
                    choices=list(ROAD_TYPES_BY_PROFILE))
     b.add_argument("--base", type=float, default=5.0, help="Base thickness mm (default 5)")
-    b.add_argument("--road_raise", type=float, default=0.5)
+    b.add_argument("--road_raise", type=float, default=0.2,
+                   help="How far roads stand above the ground in mm (default 0.2, one layer; 0 = flush)")
+    b.add_argument("--building_heights", default="lidar", choices=["lidar", "osm"],
+                   help="lidar: measured heights where Scotland has a LiDAR survey (default); "
+                        "osm: OpenStreetMap heights and estimates only")
+    b.add_argument("--building_min", type=float, default=0.0,
+                   help="Raise lower buildings to this many metres so that they print; the caption says so (default 0, never)")
     b.add_argument("--river_width", type=float, default=45.0)
     b.add_argument("--sea_level", type=float, default=3.0)
     b.add_argument("--elevation", default="auto", choices=["auto", "lidar", "copernicus", "srtm"],

@@ -11,6 +11,7 @@ import { listSites, loadEyelevel, loadSite } from './data/sites.js';
 import { fetchOSM, parseOSM } from './data/overpass.js';
 import { loadElevation, ATTRIBUTION as ELEV_ATTRIBUTION } from './data/elevation.js';
 import { readBoundary } from './data/upload.js';
+import { decodeHeights } from './geom/building-height.js';
 import { buildModel, printObjects, pauseHeights, concat, nudgeDuplicates } from './geom/model.js';
 import { planDatacentre, datacentrePrintMesh } from './geom/datacentre-plan.js';
 import { captionLine as dcCaptionLine, datacentreAvailable, redLineSource } from './scene/datacentre-math.js';
@@ -343,7 +344,7 @@ $('options').onsubmit = async e => {
     const elev = await loadElevation(state.bbox, state.bundle);
     status.textContent = t('build.loading.features');
     const raw = state.bundle?.osm || await fetchOSM(state.bbox, s => { status.textContent = featureStatus(s); });
-    const osm = parseOSM(raw, { context: state.bundle?.osm ? modelOutlines(state.bundle.context?.osm) : null });
+    const osm = parseOSM(raw, { context: state.bundle?.osm ? modelOutlines(state.bundle.context?.osm) : null, heights: decodeHeights(state.bundle?.building_heights) });
     status.textContent = t('build.loading.geometry');
     await new Promise(r => setTimeout(r, 30));
     const sources = { elevation: elev.attribution, features: OSM_ATTR };
@@ -382,12 +383,12 @@ const paintSwatches = () => document.querySelectorAll('#layer-list .swatch[data-
 function showPreview() {
   const { model, osm, opts, form } = state.model;
   eyeMode?.leave(); state.eyePack = null;
-  $('preview').hidden = false; $('export').hidden = false;
+  $('preview').hidden = false; $('export').hidden = false; showRaise();
   if (!scene) {
     scene = createScene($('view'));
     scene.setUnits(regionInfo(state.region).units);
     studio = mountStudio($('studio'), scene, {
-      caption: () => captionLines({ name: state.name, exaggeration: exaggerationText(), sources: sourcesText(), legend: boundaryLegend(), water: waterLegend(), pollution: pollutionLegend(), site: siteLegendLine(), land: siteNote()?.short }),
+      caption: () => captionLines({ name: state.name, exaggeration: exaggerationText(), sources: sourcesText(), legend: boundaryLegend(), water: waterLegend(), pollution: pollutionLegend(), site: siteLegendLine(), land: siteNote()?.short, heights: heightsLine() }),
       filename: () => `${slug()}-${new Date().toISOString().slice(0, 10)}`,
       printColours: printColourMap, fontCSS: fontFaceCSS, layerList: () => $('layer-list'),
       alt: () => draftAlt({ name: state.name, report: state.model.model.report, exaggeration: exaggerationText(), surface: SURFACES[state.surface].label.toLowerCase() }),
@@ -584,6 +585,8 @@ function exaggerationText() {
   const k = scene?.view.heightScale ?? 1, { zExag, buildingExag } = state.model.opts;
   return scaleText(zExag * k, buildingExag * k);
 }
+// How the buildings' heights are known, for every caption and print file.
+const heightsLine = () => state.model?.model.report.buildingHeights?.text || '';
 function sourcesText(withWater = true) {
   const sat = surfaceAttribution(), w = state.bundle?.water;
   // screen only (print files use their own fixed sources): the water layers, while shown
@@ -618,11 +621,11 @@ function geologyCounts() {
   const n = Object.values(c.wall_samples).reduce((a, b) => a + b, 0);
   return `BGS records: ${n} geology samples along the walls (every ${c.sample_step_m} m); ${c.pits.coal} coal-mine, ${c.pits.unknown} unknown-type and ${c.pits.quarry} quarry points (BritPits); ${c.boreholes_on_walls} of ${c.boreholes_in_bundle} boreholes drawn on the walls; ${c.mine_plans} mine plan${c.mine_plans === 1 ? '' : 's'} matched.`;
 }
-function captionText(opts, form, { print = false } = {}) {
+function captionText(opts, form, { print = false, heights = heightsLine() } = {}) {
   // Print files state the model's own exaggeration; the studio's extra height is view-only.
   const exag = print ? scaleText(opts.zExag, opts.buildingExag) : exaggerationText();
   const src = print ? [elevAttr(), `Map data ${OSM_ATTR}`].join('; ') : sourcesText();
-  let s = `${state.name || 'Terrain model'}. ${exag}. ${src}. Generated ${new Date().toISOString().slice(0, 10)}.`;
+  let s = `${state.name || 'Terrain model'}. ${exag}. ${heights ? `${heights}. ` : ''}${src}. Generated ${new Date().toISOString().slice(0, 10)}.`;
   return s;
 }
 
@@ -690,10 +693,26 @@ function save(blob, name) {
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
+// Print files are at true height unless this is ticked: then buildings lower than one
+// 0.2 mm layer are raised to it, and the base label, caption and file say so. On screen nothing changes.
+const LAYER_MM = 0.2;
+const layerMetres = () => Math.ceil(LAYER_MM / state.model.model.grid.mmPerM * 10) / 10;
+function showRaise() {
+  const m = layerMetres(), n = state.model.model.report.buildingHeights.heights.filter(h => h * state.model.opts.buildingExag < m).length;
+  $('raise-low-label').textContent = t('print.raise', { m }); $('raise-low').disabled = !n; if (!n) $('raise-low').checked = false;
+  $('raise-low-hint').textContent = n ? t('print.raise.hint', { m, n: n.toLocaleString('en-GB') }) : t('print.raise.none');
+}
+function printModel() {
+  const { model, opts, elev, osm } = state.model;
+  if (!$('raise-low').checked) return model;
+  const m = layerMetres(), labels = opts.labels && [opts.labels[0], opts.labels[1], [t('print.raise.label', { m }), 3.6], ...opts.labels.slice(2)];
+  return buildModel({ bbox: state.bbox, elev, osm, opts: { ...opts, buildingMinM: m, labels } });
+}
 $('dl-3mf').onclick = async () => {
-  const { model, opts, form } = state.model;
+  const { opts, form } = state.model;
   const btn = $('dl-3mf'); btn.disabled = true;
   try {
+    const model = printModel();
     const preset = state.presets[$('options').elements.preset.value];
     const parts = printObjects(model, preset).map(o => ({ ...o }));
     // Proposed data-centre buildings, only when asked for (otherwise the file is unchanged).
@@ -706,7 +725,7 @@ $('dl-3mf').onclick = async () => {
       title: state.name || 'Terrain model', parts,
       metadata: {
         Designer: 'Hyperscale Landscapes (browser)',
-        Description: captionText(opts, form, { print: true }) + (dcMesh ? ` ${t('dc.print.note')} ${dcCaptionLine(state.massing, state.dcPlan, { zExag: opts.zExag, inPrint: true, region: state.region })}` : ''),
+        Description: captionText(opts, form, { print: true, heights: model.report.buildingHeights.text }) + (dcMesh ? ` ${t('dc.print.note')} ${dcCaptionLine(state.massing, state.dcPlan, { zExag: opts.zExag, inPrint: true, region: state.region })}` : ''),
         Copyright: `${elevAttr()}; Map data ${OSM_ATTR}`,
         LicenseTerms: 'Map data ODbL 1.0',
         CreationDate: new Date().toISOString().slice(0, 10),
@@ -716,7 +735,7 @@ $('dl-3mf').onclick = async () => {
   } finally { btn.disabled = false; }
 };
 $('dl-stl').onclick = () => {
-  const { model } = state.model;
+  const model = printModel();
   const ids = ['terrain', 'water', 'buildings', 'receptors', 'roads', 'rail', 'railDisused', 'power', 'residues'];
   const meshes = ids.map(i => model.layers[i]);
   if (state.dcPrint && state.dcPlan?.items.length) meshes.push(datacentrePrintMesh(state.dcPlan));   // only when asked for
@@ -734,7 +753,7 @@ $('dl-viewer').onclick = async () => {
       .filter(id => ELECTRICITY.includes(id) || model.layers[id]?.indices.length);
     const legend = shown.map(id => { const L = screenLayer(id); return { id, swatch: L.swatch, name: L.name, colour: L.colour_screen, why: L.why }; });
     const { w, h } = bboxSizeKm(state.bbox);
-    const caption = captionLines({ name: state.name, exaggeration: scaleText(opts.zExag, opts.buildingExag), sources: sourcesText(false), legend: boundaryLegend(), land: siteNote()?.short });
+    const caption = captionLines({ name: state.name, exaggeration: scaleText(opts.zExag, opts.buildingExag), sources: sourcesText(false), legend: boundaryLegend(), land: siteNote()?.short, heights: heightsLine() });
     const blob = await buildViewer({
       model, legend, colours, printColours: printColourMap(), caption, zExag: opts.zExag, slug: slug(),
       seed: siteSeed(), view: { look: scene.view.look, brushwork: scene.view.brushwork, relief: scene.view.relief, crowns: scene.view.crowns, mist: { ...scene.view.mist }, contours: scene.view.contours, ctx: state.ctxView, labels: scene.labelsOn,

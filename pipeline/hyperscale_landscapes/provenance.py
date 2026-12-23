@@ -61,6 +61,15 @@ SOURCES: dict[str, dict] = {
         "url": "https://remotesensingdata.gov.scot/",
         "status": "verified",
     },
+    "scottish-lidar-buildings": {
+        "name": "Scottish Public Sector LiDAR DSM and DTM (building heights)",
+        "licence": "OGL-UK-3.0",
+        "short": "",
+        "attribution": ("Building heights: Scottish Government LiDAR (surface minus terrain). Contains public "
+                        "sector information licensed under the Open Government Licence v3.0"),
+        "url": "https://remotesensingdata.gov.scot/",
+        "status": "verified",
+    },
     "meta-wri-chm": {
         "name": "High Resolution Canopy Height Maps by WRI and Meta (v1, 1 m)",
         "licence": "CC-BY-4.0",
@@ -166,7 +175,7 @@ def attribution_line(sources: dict[str, str], short: bool = False) -> str:
     seen, parts = set(), []
     for src in sources.values():
         rec = lookup(src)
-        text = (rec.get("short") if short else None) or rec.get("attribution") or ""
+        text = rec["short"] if short and "short" in rec else rec.get("attribution") or ""
         if text and text not in seen:
             seen.add(text); parts.append(text)
     return "; ".join(parts)

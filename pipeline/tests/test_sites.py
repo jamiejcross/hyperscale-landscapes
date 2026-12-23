@@ -38,7 +38,8 @@ def test_curated_bundles_are_small_and_valid():
                                "hyperscale-landscapes/site-bundle@4", "hyperscale-landscapes/site-bundle@5",
                                "hyperscale-landscapes/site-bundle@6", "hyperscale-landscapes/site-bundle@7",
                                "hyperscale-landscapes/site-bundle@8", "hyperscale-landscapes/site-bundle@9",
-                               "hyperscale-landscapes/site-bundle@10")
+                               "hyperscale-landscapes/site-bundle@10",
+                               "hyperscale-landscapes/site-bundle@11")
         if b.get("region") == "US-NY":   # @7: US sections under their own keys, nothing Scottish
             check_us_bundle(b, s["id"])
             continue

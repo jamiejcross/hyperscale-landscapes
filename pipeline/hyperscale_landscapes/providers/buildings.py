@@ -21,8 +21,8 @@ OVERTURE_S3_PATH = (
     f"/theme=buildings/type=building/*"
 )
 
-DEFAULT_FLOOR_HEIGHT = 3.0  # metres per floor when height is null
-DEFAULT_BUILDING_HEIGHT = 6.0  # fallback when both height and num_floors are null
+DEFAULT_FLOOR_HEIGHT = 3.0  # Overture: metres per floor when height is null
+DEFAULT_BUILDING_HEIGHT = 6.0  # Overture: when both height and num_floors are null
 
 
 # ---------------------------------------------------------------------------
@@ -120,11 +120,14 @@ def _parse_polygon_wkt(wkt: str) -> list[tuple[float, float]] | None:
 
 
 
-def _fetch_osm(bbox: BBox, cache_dir: Path) -> list[dict]:
-    """Fetch building footprints from OSM Overpass API."""
+def _fetch_osm(bbox: BBox, cache_dir: Path) -> dict:
+    """Building footprints from OSM Overpass, with each building's id and the
+    tags its height can come from, and the power lines, supports and turbines
+    that a LiDAR height must be kept clear of:
+    {"buildings": [...], "structures": [Overpass elements]}."""
 
     cache_file = cache_dir / (
-        f"osm_buildings_v2_{bbox.min_lat:.4f}_{bbox.max_lat:.4f}"
+        f"osm_buildings_v3_{bbox.min_lat:.4f}_{bbox.max_lat:.4f}"
         f"_{bbox.min_lon:.4f}_{bbox.max_lon:.4f}.json"
     )
 
@@ -144,56 +147,72 @@ def _fetch_osm(bbox: BBox, cache_dir: Path) -> list[dict]:
     out body;
     >;
     out skel qt;
+    nwr["power"]({bbox_str});
+    out tags geom({bbox_str});
     """
-
-    osm_data = overpass_query(query, timeout=180)
-
-    # Build node lookup
-    nodes = {}
-    for el in osm_data.get("elements", []):
-        if el["type"] == "node":
-            nodes[el["id"]] = (el["lon"], el["lat"])
-
-    # Parse ways into building footprints
-    buildings = []
-    for el in osm_data.get("elements", []):
-        if el["type"] != "way":
-            continue
-        tags = el.get("tags", {})
-        if "building" not in tags:
-            continue
-
-        coords = []
-        for nid in el.get("nodes", []):
-            if nid in nodes:
-                coords.append(nodes[nid])
-        if len(coords) < 3:
-            continue
-
-        # Parse height
-        h = DEFAULT_BUILDING_HEIGHT
-        if "height" in tags:
-            try:
-                h = float(tags["height"].replace("m", "").strip())
-            except ValueError:
-                pass
-        elif "building:levels" in tags:
-            try:
-                h = float(tags["building:levels"]) * DEFAULT_FLOOR_HEIGHT
-            except ValueError:
-                pass
-
-        # Building *type* only (used for the receptors layer); never names.
-        buildings.append({"coords": coords, "height": h,
-                          "kind": tags.get("building", "yes"),
-                          "amenity": tags.get("amenity")})
-
-    log.info("OSM returned %d buildings", len(buildings))
+    out = parse_osm(overpass_query(query, timeout=180))
+    log.info("OSM returned %d buildings", len(out["buildings"]))
 
     with open(cache_file, "w") as f:
-        json.dump(buildings, f)
+        json.dump(out, f)
 
-    return buildings
+    return out
+
+
+def parse_osm(osm_data: dict) -> dict:
+    """The answer to _fetch_osm's query, as it is cached."""
+    els = osm_data.get("elements", [])
+    nodes = {el["id"]: (el["lon"], el["lat"]) for el in els if el["type"] == "node"}
+    structures = [el for el in els if "power" in el.get("tags", {}) and (el["type"] == "node" or "geometry" in el)]
+    buildings, seen = [], set()
+    for el in els:
+        tags = el.get("tags", {})
+        if el["type"] != "way" or "building" not in tags or "nodes" not in el or el["id"] in seen:
+            continue
+        coords = [nodes[nid] for nid in el["nodes"] if nid in nodes]
+        if len(coords) < 3:
+            continue
+        seen.add(el["id"])
+        # Building *type* only (used for the receptors layer); never names.
+        buildings.append({"osm": f"w{el['id']}", "coords": coords,
+                          "tags": {k: tags[k] for k in ("height", "building:levels") if k in tags},
+                          "kind": tags.get("building", "yes"),
+                          "amenity": tags.get("amenity")})
+    return {"buildings": buildings, "structures": structures}
+
+
+def _with_heights(bbox: BBox, osm: dict, cache_root: Path, measure: bool) -> tuple[list[dict], dict]:
+    """Give each building its height and where it came from (building_heights.choose)."""
+    from .. import regions
+    from . import building_heights as BH
+    got, why = None, None
+    if not measure:
+        why = "not asked for"
+    elif regions.for_bbox(bbox).canopy_lidar != "srsp":
+        why = "no LiDAR surface model for this region"
+    else:
+        els = [{"type": "way", "id": int(b["osm"][1:]), "tags": {"building": b["kind"]},
+                "geometry": [{"lon": x, "lat": y} for x, y in b["coords"]]} for b in osm["buildings"]]
+        bb = dict(min_lat=bbox.min_lat, max_lat=bbox.max_lat, min_lon=bbox.min_lon, max_lon=bbox.max_lon)
+        try:
+            got = BH.measure(bb, els + osm["structures"], cache_root)
+            why = None if got else "no LiDAR surface model here"
+        except Exception as e:      # the build goes on, and says that the heights are estimates
+            log.warning("Building heights could not be measured (%s)", e)
+            why = f"LiDAR could not be read ({type(e).__name__})"
+    M, counts, checks, data = (got or {}).get("buildings", {}), {}, {}, []
+    for b in osm["buildings"]:
+        m = M.get(b["osm"])
+        h, src = BH.choose(b["tags"], m)
+        rec = {**b, "height": h, "height_source": src}
+        if m:
+            rec["lidar"] = m
+            if "check" in m:
+                rec["lidar_check"] = m["check"]
+                checks[m["check"]] = checks.get(m["check"], 0) + 1
+        counts[src] = counts.get(src, 0) + 1
+        data.append(rec)
+    return data, {"sources": counts, "checks": checks, "programmes": (got or {}).get("programmes", {}), "not_measured": why}
 
 
 # ---------------------------------------------------------------------------
@@ -204,7 +223,8 @@ def fetch(bbox: BBox, cache_dir: Path = DEFAULT_CACHE, **kwargs) -> ProviderResu
     """Fetch building footprints for bbox. Tries Overture Maps first, then OSM.
 
     Returns ProviderResult where:
-      .data = list of {"coords": [(lon, lat), ...], "height": float}
+      .data = list of {"coords": [(lon, lat), ...], "height": float,
+              "height_source": "osm" | "lidar" | "storeys" | "assumed", ...}
       .source = "overture-maps" or "osm-overpass"
     """
     cache = Path(cache_dir) / "buildings"
@@ -219,7 +239,11 @@ def fetch(bbox: BBox, cache_dir: Path = DEFAULT_CACHE, **kwargs) -> ProviderResu
     for name in order:
         fn, source = fetchers[name]
         try:
-            buildings = fn(bbox, cache)
+            got = fn(bbox, cache)
+            if name == "osm":
+                buildings, heights = _with_heights(bbox, got, Path(cache_dir), kwargs.get("heights", "lidar") == "lidar")
+            else:
+                buildings, heights = got, {"sources": {"overture": len(got)}, "checks": {}, "programmes": {}, "not_measured": "Overture heights used"}
             break
         except Exception as e:  # try the next source
             log.warning("%s buildings failed (%s)", name, e)
@@ -233,6 +257,7 @@ def fetch(bbox: BBox, cache_dir: Path = DEFAULT_CACHE, **kwargs) -> ProviderResu
         cached=False,
         metadata={
             "count": len(buildings),
+            "height_sources": heights,
             "heights": {
                 "min": min((b["height"] for b in buildings), default=0),
                 "max": max((b["height"] for b in buildings), default=0),

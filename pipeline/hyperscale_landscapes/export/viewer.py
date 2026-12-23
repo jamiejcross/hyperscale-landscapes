@@ -176,7 +176,7 @@ def screen_sections(bundle: dict | None) -> list[str]:
 
 
 def write_viewer(path, *, layer_meshes: dict, opts, preset: dict, features,
-                 sources_text: str, disclosure: str, report: dict,
+                 sources_text: str, disclosure: str, report: dict, building_heights: str = "",
                  heights=None, relief_min_m: float | None = None, bundle: dict | None = None,
                  screen: dict | None = None, vectors: dict | None = None, water_fill=None) -> int:
     """`heights`: the terrain top as a print-mm grid (row 0 north), needed to
@@ -263,6 +263,8 @@ def write_viewer(path, *, layer_meshes: dict, opts, preset: dict, features,
     caption = {"title": name, "disclosure": disclosure, "sources": sources_text,
                "footer": f"Made {date} with Hyperscale Landscapes",
                "top": f"{name} · {disclosure} · {sources_text.split(';')[0]} and others · {date}"}
+    if building_heights:
+        caption["heights"] = f"{building_heights}."
     strings = web_dir() / "data/i18n/en-GB.json"
     text = json.loads(strings.read_text()) if strings.exists() else {}
     colours = {k: v["colour_screen"] for k, v in layers_meta.items()}

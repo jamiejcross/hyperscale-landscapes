@@ -6,6 +6,7 @@
 // the user chooses otherwise, which the image then states.
 import { allCoords, makeProjection, polygonsOf, pointInPolygon } from '../geo.js';
 import { captionLines } from '../scene/caption.js';
+import { heightOf } from '../geom/building-height.js';
 
 const MAJOR_ROADS = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'motorway_link', 'trunk_link', 'primary_link']);
 
@@ -104,13 +105,13 @@ export function computeSection({ line, bbox, elev, osm }) {
   };
 
   const items = { buildings: [], water: [], points: [], spans: [] };
-  // buildings (OSM heights; default two storeys)
+  // buildings, at the model's own heights (geom/building-height.js)
   for (const b of osm.buildings) {
     if (!nearLine(b.geometry)) continue;
     const rings = b.geometry.coordinates.map(r => r.map(toXY));
     for (const [s0, s1] of intervals(L, rings)) {
       const g = Math.min(ground(s0), ground(s1));
-      const h = num(b.tags.height, num(b.tags['building:levels'], 2) * 3);
+      const { h } = heightOf(b);
       items.buildings.push({ s0, s1, base: g, top: g + h, receptor: !!b.receptor, kind: b.tags.building });
     }
   }
@@ -186,7 +187,7 @@ export function sectionSVG(sec, { vex = 1, caption, width = 1600, fontCSS = '' }
   const H = top + ph + m.b;
   const X = s => m.l + s * kx, Y = z => top + ph - (z - lo) * ky;
 
-  const capLines = [caption.title + '  ·  ' + caption.disclosure, ...wrapText(caption.sources, 190), caption.footer];
+  const capLines = [caption.title + '  ·  ' + caption.disclosure, ...(caption.heights ? wrapText(caption.heights, 190) : []), ...wrapText(caption.sources, 190), caption.footer];
   const capH = 16 + capLines.length * 18;
   const out = [];
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${H + capH}" viewBox="0 0 ${width} ${H + capH}" font-family="${FONT}" font-size="13">`);

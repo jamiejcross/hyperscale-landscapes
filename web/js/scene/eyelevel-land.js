@@ -9,9 +9,9 @@
 import { groundUnder, bboxOf } from './datacentre-math.js';
 import { distanceToPolygons, gridFrame } from './eyelevel-math.js';
 import { pointInPolygon } from '../geo.js';
+import { heightOf } from '../geom/building-height.js';
 
 export const NEAR_CLEAR_M = 4;      // surface-model cells this close to the lens are drawn as bare ground
-export const ASSUMED_LEVEL_M = 3, ASSUMED_LEVELS = 2;   // as geom/model.js: buildings with no stated height
 const DWELLING_NO = /^(industrial|commercial|retail|warehouse|office|school|kindergarten|college|university|hospital|clinic|church|chapel|mosque|temple|cathedral|civic|public|government|train_station|transportation|barn|farm_auxiliary|garage|garages|shed|greenhouse|service|substation|transformer_tower|hangar|stadium|sports_hall|sports_centre|storage_tank|silo|digester|ruins|roof|carport|supermarket|kiosk|hotel|community_centre|fire_station|data_center|power|manufacture|static_caravan_site|bunker|bridge|water_tower)$/;
 
 const r1 = v => Math.round(v * 10) / 10;
@@ -57,11 +57,15 @@ export function createLand(pack) {
         if (pointInPolygon(x, y, rings)) fn(r * A.w + c, x, y);
       }
   };
+  // Every building is drawn as the model's block: its roof at the same height above
+  // the highest ground under it. In Scotland sight lines still meet the LiDAR surface,
+  // and until a site's heights have been measured its buildings are drawn from that surface too.
+  const blocks = !D || !!pack.measured;
   for (const b of pack.buildings || []) {
+    let hi = -Infinity; for (const [x, y] of b.rings[0]) hi = Math.max(hi, dtm(Math.min(W, Math.max(0, x)), Math.min(H, Math.max(0, y))));
+    b.top = hi + b.h;
     if (D) cells(b.rings, i => { kind[i] = 2; });
     else {
-      let hi = -Infinity; for (const [x, y] of b.rings[0]) hi = Math.max(hi, dtm(Math.min(W, Math.max(0, x)), Math.min(H, Math.max(0, y))));
-      b.top = hi + b.h;
       cells(b.rings, (i, x, y) => { above[i] = Math.max(above[i], b.top - dtm(x, y)); kind[i] = 2; });
     }
   }
@@ -70,6 +74,10 @@ export function createLand(pack) {
   if (D) { const was = kind.slice(); for (let r = 1; r < A.h - 1; r++) for (let c = 1; c < A.w - 1; c++) { const i = r * A.w + c; if (was[i] === 1 && (was[i - 1] === 2 || was[i + 1] === 2 || was[i - A.w] === 2 || was[i + A.w] === 2)) kind[i] = 2; } }
   // Inside a proposed footprint, what stands there today is left out while the proposal is shown.
   for (const it of pack.items || []) for (const rings of it.polys) cells(rings, i => { masked[i] = 1; });
+  // ...and a building whose middle is inside one is not drawn with it.
+  for (const b of pack.buildings || []) { const r = b.rings[0], c = r.reduce((a, p) => [a[0] + p[0] / r.length, a[1] + p[1] / r.length], [0, 0]); b.under = (pack.items || []).some(it => it.polys.some(p => pointInPolygon(c[0], c[1], p))); }
+  // What the land's own surface is raised by when drawn: trees and hedges; the buildings are solids.
+  const drawn = above.map((v, i) => (blocks && kind[i] === 2 ? 0 : v));
   const shown = new Float32Array(above); for (let i = 0; i < shown.length; i++) if (masked[i]) shown[i] = 0;
   const aboveAll = cellSampler(above, A, W, H), aboveShown = cellSampler(shown, A, W, H);
 
@@ -85,9 +93,9 @@ export function createLand(pack) {
       return eye && Math.hypot(x - eye[0], y - eye[1]) < NEAR_CLEAR_M ? g : g + up(x, y);
     };
   }
-  // New York: whether a point is on or beside a building drawn as a solid (its own edges show its top, so no ridge line does).
+  // Whether a point is on or beside a building drawn as a solid (its own edges show its top, so no ridge line does).
   const onBlock = (x, y) => {
-    if (D || !inModel(x, y)) return false;
+    if (!blocks || !inModel(x, y)) return false;
     const c = Math.floor(x / W * A.w), r = Math.floor((H - y) / H * A.h);
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (kind[(r + j) * A.w + c + i] === 2 && c + i >= 0 && c + i < A.w) return true;
     return false;
@@ -131,9 +139,9 @@ export function createLand(pack) {
     if (he) out.push({ to: reach(he), what: `Copernicus 30 m on a ${Math.round(Hz.dx_m)} m grid` });
     return out;
   }
-  return { pack, W, H, us, dtm, surface, onBlock, open, ground, bare, maxAt, bands, inModel, lidar, C, Hz, D, ce, he, zC, zH, A, above, kind, masked,
+  return { pack, W, H, us, dtm, surface, onBlock, open, ground, bare, maxAt, bands, inModel, lidar, C, Hz, D, ce, he, zC, zH, A, above, drawn, kind, masked,
     extent: outer, edgeKm: (x, y) => inset(x, y, outer) / 1000, frame: doc?.frame ? gridFrame(doc.frame) : null,
-    dsm: !!D, hasSurface: !!D || (pack.buildings || []).length > 0 };
+    dsm: !!D, blocks, hasSurface: !!D || (pack.buildings || []).length > 0 };
 }
 
 // ---- the pack ----
@@ -188,11 +196,10 @@ export function eyelevelPack({ model, osm, bundle, doc, plan = null, site = null
     lidar: bundle.elevation.lidar, context: bundle.context ? { elevation: bundle.context.elevation } : null, doc,
     vectors: { roads: lines(V.roads), rail: lines(V.rail), railDisused: lines(V.railDisused), waterways: lines(V.waterways), lakes: (V.lakes || []).map(l => ({ rings: l.rings.map(r => mm2m(r, k)) })) },
     ctxVectors, places, credits, texts, redLabel };
-  pack.buildings = [];
+  pack.buildings = []; pack.measured = false;
   for (const b of osm.buildings) {
     const polys = b.geometry.type === 'Polygon' ? [b.geometry.coordinates] : b.geometry.coordinates;
-    let h = parseFloat(b.tags.height); const levels = parseFloat(b.tags['building:levels']), assumed = Number.isNaN(h) && Number.isNaN(levels);
-    if (Number.isNaN(h)) h = (Number.isNaN(levels) ? ASSUMED_LEVELS : levels) * ASSUMED_LEVEL_M;
+    const { h, source } = heightOf(b), assumed = source === 'assumed'; if (source === 'lidar') pack.measured = true;
     for (const rings of polys) {
       const R = rings.map(r => r.map(xy)); if (R[0].length < 3 || !R[0].some(([x, y]) => x > 0 && y > 0 && x < W && y < H)) continue;
       pack.buildings.push({ rings: R, h, ...(assumed ? { a: 1 } : {}), ...(!b.receptor && !DWELLING_NO.test(b.tags.building || 'yes') ? { d: 1 } : {}) });
