@@ -8,6 +8,7 @@ import { mountStudio, geologyNote, lookNote } from 'hl/studio';
 import { mountExtras, mountScaleRow, groupLayers, whyButton, whyBox, wireWhy, contextViewValue } from 'hl/extras';
 import { parseView, urlWriter } from 'hl/urlstate';
 import { PALETTES } from 'hl/palettes';
+import { scaleText } from 'hl/caption';
 import { setGeologyText } from 'hl/export/walls';
 import { supplyCaption } from 'hl/water-supply-math';
 import { surfaceCaption } from 'hl/surface-water-math';
@@ -62,8 +63,8 @@ wireWhy(ul);
 const text = (k, vars = {}) => Object.entries(vars).reduce((s, [a, v]) => s.replaceAll(`{${a}}`, v), D.text?.[k] ?? k);
 
 const exag = () => {
-  const k = scene.view.heightScale, z = D.zExag, r = v => +v.toFixed(2);
-  return k === 1 ? D.caption.disclosure : `Height exaggerated ×${r(z * k)}; buildings ×${r(k)}`;
+  const k = scene.view.heightScale;
+  return k === 1 ? D.caption.disclosure : scaleText(D.zExag * k, k);
 };
 // The water layers' caption line and attributions follow the layer switches, as in the web app.
 const waterLine = () => [supplyCaption(waterData?.supply_catchments, scene.supplyOn), surfaceCaption(waterData?.surface_water, scene.runoffOn)].filter(Boolean).join(' ') || null;

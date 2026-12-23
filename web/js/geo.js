@@ -18,6 +18,10 @@ export function bboxSizeKm(b) {
   return { w: p.widthM / 1000, h: p.heightM / 1000 };
 }
 
+// Printed relief in mm: `rangeM` metres of ground on a model whose longest side
+// is `printSize` mm. proj: makeProjection(bbox).
+export const printedRelief = (rangeM, { widthM, heightM }, printSize, zExag = 1) => rangeM * zExag * printSize / Math.max(widthM, heightM);
+
 export function bboxOfCoords(coords, padM = 0) {
   let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
   for (const [lon, lat] of coords) {

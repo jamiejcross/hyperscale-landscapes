@@ -188,7 +188,7 @@ export function captionLine(massing, plan, { zExag, inPrint = false, region } = 
   if (hs.length) parts.push(`heights ${hs.length > 1 ? `${hs[0]}–${hs.at(-1)}` : `~${hs[0]}`} m${conv} from the record`);
   if (plan.outside) parts.push(`${plan.outside} further building${plan.outside > 1 ? 's' : ''} in the record lie${plan.outside > 1 ? '' : 's'} outside the model area`);
   if (/PAN$/.test(rl?.ref || '') && ext.length) parts.push('the red line is from the pre-application notice, a different stage from the stated footprint');
-  if (zExag) parts.push(`terrain ×${zExag}, buildings true height on level platforms`);
+  if (zExag) parts.push(zExag === 1 ? 'terrain and buildings at true height, buildings on level platforms' : `terrain ×${zExag}, buildings true height on level platforms`);
   if (inPrint) parts.push('included in the print file');
   return `Proposed data centre${ref}: ${parts.join('; ')}.${osCredit(region)}`;
 }

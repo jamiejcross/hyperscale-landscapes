@@ -20,7 +20,7 @@ def test_fixture_build(offline_cache, tmp_path):
     assert m["stats"]["overhang_faces"] < 50
     assert m["union"]["watertight"] is True
     assert "OpenStreetMap" in m["attribution"]
-    assert m["disclosure"].startswith("Height exaggerated ×2")
+    assert m["disclosure"] == "True vertical scale (×1, not exaggerated)"
     assert m["provenance"]["elevation"]["id"] == "srtm-30m"
     with zipfile.ZipFile(m["outputs"]["3mf"]) as z:
         assert "Metadata/model_settings.config" in z.namelist()
@@ -86,7 +86,7 @@ def test_offline_viewer(offline_cache, tmp_path):
     D = json.loads(re.search(r'<script id="terrain-data" type="application/json">(.*?)</script>', html, re.S).group(1))
     raw = gzip.decompress(base64.b64decode(D["geom"]))
     assert len(raw) == max(o + n for o, n, _ in D["layout"].values())
-    assert "terrain" in D["layers"] and D["caption"]["disclosure"].startswith("Height exaggerated")
+    assert "terrain" in D["layers"] and D["caption"]["disclosure"].startswith("True vertical scale")
     assert "OpenStreetMap" in D["caption"]["sources"]
     assert D["drape"].startswith("data:image/jpeg;base64,")
 
@@ -120,7 +120,7 @@ def test_offline_viewer_all_layers(offline_cache, tmp_path, monkeypatch):
     assert json.loads(raw[o:o + n])["model_bbox"] == bb
     o, n, _ = D["layout"]["water"]
     assert set(json.loads(raw[o:o + n])) == {"section", "layers"}
-    assert D["relief"]["zExag"] == 2
+    assert D["relief"]["zExag"] == 1
     for v in D["layout"].values():     # every typed array is aligned to its element size
         assert v[2] == "json" or v[0] % 4 == 0
     # the painted looks' line work and the screen-only electricity meshes, as

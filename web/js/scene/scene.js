@@ -1188,7 +1188,7 @@ export function createScene(container) {
 
   // ---- 3D props (trees, turbines, pylons and lines; screen only) ----
   // props: the bundle's props section; heights and grid from buildModel.
-  function setProps(section, { grid, heights, zExag = 2, seed: s = null } = {}) {
+  function setProps(section, { grid, heights, zExag = 1, seed: s = null } = {}) {
     props?.dispose(); props = null; disposePointCloud();
     propsSection = section || null; disposeGlyphs(); delete cartoCache.trees; if (carto) carto.key = null;
     if (!section || !grid || !heights) { refreshVisibility(); return null; }
@@ -1202,7 +1202,7 @@ export function createScene(container) {
   }
   // ---- geology walls (subsurface section; screen only) ----
   // Returns true when the bundle had wall samples. `on` sets the toggle.
-  function setGeology(sub, { grid, zExag = 2, on = geologyOn } = {}) {
+  function setGeology(sub, { grid, zExag = 1, on = geologyOn } = {}) {
     geology?.dispose(); geology = null;
     const walls = meshes['terrain-sides'];
     if (sub && walls && grid) {

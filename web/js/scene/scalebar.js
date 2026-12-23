@@ -3,7 +3,8 @@
 //
 // A perspective view has no single scale, so the bar is measured at the point
 // the camera looks at, across the screen (horizontal ground distance there).
-// Heights are exaggerated, so it says nothing about vertical distances.
+// It says nothing about vertical distances: heights may be exaggerated, and
+// the caption states by how much.
 
 // Ground metres per CSS pixel at distance `d` (mm) from a camera with vertical
 // field of view `fovDeg`, in a view `heightPx` CSS pixels tall.

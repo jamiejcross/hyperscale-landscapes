@@ -3,7 +3,7 @@ import { loadStrings, stringsWith, t } from './i18n.js';
 import { americanise, spell } from './spelling.js';
 import { setGeologyText, GEOLOGY_TEXT_KEYS } from './export/walls.js';
 import { CELL_MM, LIMITS, MAX_COLS } from './config.js';
-import { allCoords, bboxOfCoords, bboxSizeKm, polygonsOf } from './geo.js';
+import { allCoords, bboxOfCoords, bboxSizeKm, makeProjection, polygonsOf, printedRelief } from './geo.js';
 import { createPicker } from './picker.js';
 import { scotWater as bundleWater, scotPollution as bundlePollution, siteSections, usRecords, embedImages, fetchDataURL } from './data/sections.js';
 import { REGIONS, DEFAULT_REGION, region as regionInfo, regionOf, formatDate, formatArea } from './region.js';
@@ -46,7 +46,7 @@ import { pollutionCSV, pollutionManifest } from './export/pollution.js';
 import { recordsCSV, recordsGeoJSON, recordsManifest } from './export/records.js';
 import { computeSection, sectionSVG, svgToPNG } from './export/section.js';
 import { fontFaceCSS } from './fonts.js';
-import { captionLines, altText as draftAlt } from './scene/caption.js';
+import { captionLines, scaleText, altText as draftAlt } from './scene/caption.js';
 import { write3MF } from './export/threemf.js';
 import { writeSTL } from './export/stl.js';
 import { parseView, urlWriter } from './urlstate.js';
@@ -117,6 +117,7 @@ function setBBox(b, { name = '', site = null, bundle = null } = {}) {
   f.minLat.value = b.minLat.toFixed(5); f.maxLat.value = b.maxLat.toFixed(5);
   f.minLon.value = b.minLon.toFixed(5); f.maxLon.value = b.maxLon.toFixed(5);
   writeUrl();
+  readRelief();
 }
 
 // ---------------- Site red line ----------------
@@ -298,8 +299,35 @@ $('coords').onsubmit = e => {
 };
 
 // ---------------- Step 2: size and style ----------------
-const exagNote = () => { $('exag-note').textContent = t('size.exag.note', { x: $('options').elements.zExag.value }); };
-$('options').elements.zExag.onchange = exagNote; exagNote();
+// Below this printed relief (lowest to highest ground) the note suggests a larger
+// print or a stated exaggeration. Proposed in the GIS brief; for JC to confirm.
+const LOW_RELIEF_MM = 2;
+const exagNote = () => {
+  const o = $('options').elements, x = +o.zExag.value, r = state.reliefM;
+  $('exag-note').textContent = x === 1 ? t('size.exag.true') : t('size.exag.note', { x });
+  if (!state.bbox) { $('relief-note').textContent = ''; return; }
+  if (r == null) { $('relief-note').textContent = t('size.relief.unknown'); return; }
+  const mm = printedRelief(r, makeProjection(state.bbox), +o.printSize.value, x);
+  $('relief-note').textContent = t('size.relief', { mm: mm.toFixed(1), m: r.toFixed(0) }) + (mm < LOW_RELIEF_MM ? ` ${t('size.relief.low')}` : '');
+};
+$('options').elements.zExag.onchange = $('options').elements.printSize.onchange = exagNote; exagNote();
+// The ground's range: read from a listed site's own terrain grid when it is chosen;
+// for any other area, known once the model is built.
+async function readRelief() {
+  const { bbox, bundle } = state;
+  state.reliefM = null;
+  if (bundle?.elevation?.lidar) {
+    const { w, h } = bundle.elevation.lidar, elev = await loadElevation(bbox, bundle);
+    let min = Infinity, max = -Infinity;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const e = Math.max(0, elev.sample(bbox.minLon + (i + 0.5) / w * (bbox.maxLon - bbox.minLon), bbox.minLat + (j + 0.5) / h * (bbox.maxLat - bbox.minLat)));   // the sea counts as 0 m, as in the model
+      min = Math.min(min, e); max = Math.max(max, e);
+    }
+    if (state.bbox !== bbox) return;         // another area was chosen meanwhile
+    state.reliefM = max - min;
+  }
+  exagNote();
+}
 
 $('options').onsubmit = async e => {
   e.preventDefault();
@@ -321,7 +349,7 @@ $('options').onsubmit = async e => {
     const sources = { elevation: elev.attribution, features: OSM_ATTR };
     opts.labels = [
       [state.name || 'Terrain model', 6.0],
-      [t('caption.exag', { x: opts.zExag }), 3.6],
+      [scaleText(opts.zExag, opts.buildingExag), 3.6],
       [`${elev.short}; ${OSM_ATTR}`, 3.6],
       [`Made ${formatDate(new Date(), state.region, 'engraving')} with Hyperscale Landscapes`, 3.6],
     ];
@@ -329,6 +357,7 @@ $('options').onsubmit = async e => {
     const model = buildModel({ bbox: state.bbox, elev, osm, opts });
     if (state.boundary) model.vectors.boundary = boundaryRings(state.boundary.polygons, model.grid);   // screen only
     state.model = { model, osm, opts, sources, elev, form: Object.fromEntries(new FormData(e.target)) };
+    state.reliefM = model.report.elevation.maxM - model.report.elevation.minM; exagNote();
     state.section = null; picker.showSection(null); $('section-figure').textContent = '';
     showPreview();
     const objs = printObjects(model, state.presets[o.preset.value]).filter(x => x.mesh.indices.length);
@@ -552,9 +581,8 @@ const reliefOf = (model, opts) => ({ base: opts.base, zExag: opts.zExag, minM: m
 // The disclosed exaggeration is always what is on screen: the model's own
 // factor times the studio's "extra height" (which also scales buildings).
 function exaggerationText() {
-  const k = scene?.view.heightScale ?? 1, z = state.model.opts.zExag;
-  const r = v => +v.toFixed(2);
-  return k === 1 ? t('caption.exag', { x: r(z) }) : `Height exaggerated ×${r(z * k)}; buildings ×${r(k)}`;
+  const k = scene?.view.heightScale ?? 1, { zExag, buildingExag } = state.model.opts;
+  return scaleText(zExag * k, buildingExag * k);
 }
 function sourcesText(withWater = true) {
   const sat = surfaceAttribution(), w = state.bundle?.water;
@@ -592,7 +620,7 @@ function geologyCounts() {
 }
 function captionText(opts, form, { print = false } = {}) {
   // Print files state the model's own exaggeration; the studio's extra height is view-only.
-  const exag = print ? t('caption.exag', { x: opts.zExag }) : exaggerationText();
+  const exag = print ? scaleText(opts.zExag, opts.buildingExag) : exaggerationText();
   const src = print ? [elevAttr(), `Map data ${OSM_ATTR}`].join('; ') : sourcesText();
   let s = `${state.name || 'Terrain model'}. ${exag}. ${src}. Generated ${new Date().toISOString().slice(0, 10)}.`;
   return s;
@@ -601,7 +629,7 @@ function captionText(opts, form, { print = false } = {}) {
 function altText(model, osm) {
   const f = model.report.features;
   const n = (layer, pred = () => true) => Object.entries(f[layer] || {}).filter(([k]) => pred(k)).reduce((s, [, v]) => s + v, 0);
-  return `3D model of ${state.name || 'the chosen area'}, height exaggerated. ` +
+  return `3D model of ${state.name || 'the chosen area'}. ${exaggerationText()}. ` +
     `${model.report.counts.buildings + model.report.counts.receptors} buildings, ` +
     `${n('power', k => k.startsWith('substation'))} substations, ${n('power', k => k.startsWith('line'))} high-voltage lines, ` +
     `${n('residues')} industrial residue features, ${n('rail', k => /disused/.test(k))} disused railways.`;
@@ -706,7 +734,7 @@ $('dl-viewer').onclick = async () => {
       .filter(id => ELECTRICITY.includes(id) || model.layers[id]?.indices.length);
     const legend = shown.map(id => { const L = screenLayer(id); return { id, swatch: L.swatch, name: L.name, colour: L.colour_screen, why: L.why }; });
     const { w, h } = bboxSizeKm(state.bbox);
-    const caption = captionLines({ name: state.name, exaggeration: t('caption.exag', { x: opts.zExag }), sources: sourcesText(false), legend: boundaryLegend(), land: siteNote()?.short });
+    const caption = captionLines({ name: state.name, exaggeration: scaleText(opts.zExag, opts.buildingExag), sources: sourcesText(false), legend: boundaryLegend(), land: siteNote()?.short });
     const blob = await buildViewer({
       model, legend, colours, printColours: printColourMap(), caption, zExag: opts.zExag, slug: slug(),
       seed: siteSeed(), view: { look: scene.view.look, brushwork: scene.view.brushwork, relief: scene.view.relief, crowns: scene.view.crowns, mist: { ...scene.view.mist }, contours: scene.view.contours, ctx: state.ctxView, labels: scene.labelsOn,
@@ -724,7 +752,7 @@ $('dl-viewer').onclick = async () => {
       eyelevel: await eyePack(), text: { ...Object.fromEntries([...EXTRAS_KEYS, ...GEOLOGY_TEXT_KEYS].map(k => [k, t(k)])), ...(state.bundle?.eyelevel ? Object.fromEntries(Object.entries(stringsWith('eye.')).map(([k, v]) => [k, spell(v)])) : {}) },
       sub: `${state.bbox.minLat.toFixed(3)}–${state.bbox.maxLat.toFixed(3)}°N, ${Math.abs(state.bbox.maxLon).toFixed(3)}–${Math.abs(state.bbox.minLon).toFixed(3)}°W · ${regionInfo(state.region).units === 'us' ? `${(w / 1.609344).toFixed(1)} × ${(h / 1.609344).toFixed(1)} mi (${w.toFixed(1)} × ${h.toFixed(1)} km)` : `${w.toFixed(1)} × ${h.toFixed(1)} km`} · from the ${opts.printSize} mm print model`,
       drape: state.drape, drapeKind: state.surface === 'landcover' ? 'landcover' : state.surface,
-      alt: draftAlt({ name: state.name, report: model.report, exaggeration: t('caption.exag', { x: opts.zExag }), surface: SURFACES[state.surface].label.toLowerCase() }),
+      alt: draftAlt({ name: state.name, report: model.report, exaggeration: scaleText(opts.zExag, opts.buildingExag), surface: SURFACES[state.surface].label.toLowerCase() }),
     });
     save(blob, `${slug()}-viewer.html`);
     const mb = blob.size / 1e6;

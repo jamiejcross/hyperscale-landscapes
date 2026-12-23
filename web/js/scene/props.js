@@ -60,7 +60,7 @@ function partColour(P, arch, role) {
 
 // props: the bundle's props section; heights: buildModel's height grid (mm);
 // grid: model grid; zExag: the model's terrain exaggeration.
-export function createProps({ props, grid, heights, zExag = 2, seed = 1, ramp }) {
+export function createProps({ props, grid, heights, zExag = 1, seed = 1, ramp }) {
   const group = new THREE.Group(); group.name = 'props';
   const mmPerM = grid.mmPerM, zAt = heightSampler(grid, heights);
   const parts = { trees: [], turbines: [], pylons: [], lines: [] };

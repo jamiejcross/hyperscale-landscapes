@@ -33,7 +33,7 @@ You don't need to install anything. Open the web app, pick a curated site or
 draw an area, and preview it in 3D. From there you can:
 
 - save **images** for Facebook, WhatsApp, slides or leaflets, with a caption
-  showing the sources and the height exaggeration built into the picture;
+  showing the sources and the vertical scale built into the picture;
 - make a **rotating GIF or video** of the model (square, portrait or wide;
   GIFs kept under 8 MB; MP4 where your browser supports it, for WhatsApp);
 - draw a **cross-section** line, for example from a village through the site
@@ -132,7 +132,7 @@ TRI and NEI records, EIA-860 power plants and USGS SGMC bedrock (1:250,000).
 | `classic` | Land · Water · Roads · Buildings (the original layout) |
 | `single-colour` | one watertight STL |
 
-The underside of the base is engraved with the site name, the height exaggeration,
+The underside of the base is engraved with the site name, the vertical scale,
 the data sources, the date, a north arrow and a scale bar. Turn the model over to
 read them.
 
@@ -147,8 +147,9 @@ Outputs go to `./output/`:
 Downloads are cached in your user cache folder (`~/.cache/hyperscale-landscapes`
 on Linux, `~/Library/Caches/hyperscale-landscapes` on macOS).
 
-Defaults: 150 mm print, terrain height ×2, buildings at true height, 5 mm
-base. The models are designed to print **without supports**.
+Defaults: 150 mm print, terrain and buildings at true height (×1), 5 mm
+base. `--z_exag 2` doubles the terrain only. Every output states its vertical
+scale. The models are designed to print **without supports**.
 
 ## Data and licences
 

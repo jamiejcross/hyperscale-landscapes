@@ -1,0 +1,16 @@
+{
+  "note": "terrain, buildings -> the stated scale. Read by pipeline/tests/test_provenance.py and tests/web/scale-text.test.mjs, so both tiers say the same thing.",
+  "cases": [
+    [1, 1, "True vertical scale (×1, not exaggerated)"],
+    [2, 1, "Height exaggerated ×2; buildings at true height"],
+    [1, 2, "Terrain at true height; buildings ×2"],
+    [2, 2, "Height exaggerated ×2; buildings ×2"],
+    [0.5, 0.5, "Height reduced to ×0.5; buildings ×0.5"],
+    [0.75, 1, "Height reduced to ×0.75; buildings ×1"],
+    [1.5, 1, "Height exaggerated ×1.5; buildings at true height"],
+    [2.25, 0.75, "Height exaggerated ×2.25; buildings ×0.75"],
+    [1.125, 1, "Height exaggerated ×1.13; buildings at true height"],
+    [1.001, 1, "True vertical scale (×1, not exaggerated)"],
+    [3, 3, "Height exaggerated ×3; buildings ×3"]
+  ]
+}

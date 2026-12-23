@@ -87,8 +87,8 @@ def _build_parser() -> argparse.ArgumentParser:
     b.add_argument("--name", default="", help="Title for the model and captions")
     b.add_argument("--print_size", type=float, default=150.0,
                    help="Longest edge in mm (default 150)")
-    b.add_argument("--z_exag", type=float, default=2.0,
-                   help="Terrain vertical exaggeration (default 2)")
+    b.add_argument("--z_exag", type=float, default=1.0,
+                   help="Terrain vertical exaggeration (default 1 = true height)")
     b.add_argument("--river_exag", type=float, default=0.6)
     b.add_argument("--building_exag", type=float, default=1.0,
                    help="Building height exaggeration (default 1 = true height)")

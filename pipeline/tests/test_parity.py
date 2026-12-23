@@ -2,7 +2,7 @@
 
 Reference: multi-extruder manifest_56.09158_56.10642_-3.30543_-3.24569.json
 (22 Nov 2026): 232 buildings, 110 road slabs, 5 water slabs, land
-watertight, 0 overhang faces, SRTM elevation, buildings at ×2.
+watertight, 0 overhang faces, SRTM elevation, terrain and buildings at ×2.
 
 Road and water *counts* are not comparable one-to-one: ElchoMaps unions the
 road network before meshing (one slab per connected part, not per OSM way)
@@ -21,7 +21,7 @@ REF_BUILDINGS = 232
 @pytest.mark.network
 @pytest.mark.slow
 def test_mossmorran_parity(tmp_path):
-    m = build(BuildOptions(**REF, elevation="srtm", building_exag=2.0,
+    m = build(BuildOptions(**REF, elevation="srtm", z_exag=2.0, building_exag=2.0,
                            out_dir=str(tmp_path)))
     o = m["objects"]
     assert abs(o["buildings"]["count"] - REF_BUILDINGS) <= 0.05 * REF_BUILDINGS

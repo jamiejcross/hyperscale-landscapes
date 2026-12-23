@@ -1,5 +1,5 @@
-// Caption strips drawn INTO exported images (brief §6): site name, height
-// exaggeration, data sources and licences, and the date. A full band runs along the bottom and a one-line band along
+// Caption strips drawn INTO exported images (brief §6): site name, vertical
+// scale, data sources and licences, and the date. A full band runs along the bottom and a one-line band along
 // the top, so a single crop rarely removes both.
 
 // legend: an optional line explaining marks drawn on the model (e.g. the red line).
@@ -9,6 +9,17 @@
 // band between the image and the caption when the studio's legend is ticked.
 import { keyBand } from './legend.js';
 import { spell } from '../spelling.js';
+
+// What an output says about its vertical scale: the terrain's factor and the
+// buildings', as shown or printed. The same rule as scale_text() in
+// pipeline/hyperscale_landscapes/pipeline.py; both are tested against
+// pipeline/tests/fixtures/scale_text.json.
+export function scaleText(terrain, buildings = 1) {
+  const [z, b] = [terrain, buildings].map(v => Math.floor(v * 100 + 0.5) / 100);
+  if (z === 1) return b === 1 ? 'True vertical scale (×1, not exaggerated)' : `Terrain at true height; buildings ×${b}`;
+  if (z < 1) return `Height reduced to ×${z}; buildings ×${b}`;
+  return `Height exaggerated ×${z}; ${b === 1 ? 'buildings at true height' : `buildings ×${b}`}`;
+}
 
 // land: the short site note on Indigenous land (New York sites), its own sentence after the legend lines.
 export function captionLines({ name, exaggeration, sources, legend = null, water = null, pollution = null, site = null, land = null, date = new Date() }) {

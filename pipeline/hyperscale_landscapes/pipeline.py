@@ -80,7 +80,7 @@ class BuildOptions:
     max_lon: float
     name: str = ""
     print_size: float = 150.0
-    z_exag: float = 2.0
+    z_exag: float = 1.0             # true height by default (JC, 22 Dec 2026; was 2)
     river_exag: float = 0.6
     building_exag: float = 1.0      # PLAN.md D2: true height by default
     roads: str = "major-residential"
@@ -113,12 +113,22 @@ class BuildOptions:
                 f"{self.min_lon:.5f}_{self.max_lon:.5f}")
 
 
+def scale_text(terrain: float, buildings: float = 1.0) -> str:
+    """What an output says about its vertical scale. The same rule as
+    scaleText() in web/js/scene/caption.js; both are tested against
+    pipeline/tests/fixtures/scale_text.json."""
+    z, b = (math.floor(v * 100 + 0.5) / 100 for v in (terrain, buildings))
+    if z == 1:
+        return ("True vertical scale (×1, not exaggerated)" if b == 1
+                else f"Terrain at true height; buildings ×{b:g}")
+    if z < 1:
+        return f"Height reduced to ×{z:g}; buildings ×{b:g}"
+    return f"Height exaggerated ×{z:g}; " + ("buildings at true height" if b == 1 else f"buildings ×{b:g}")
+
+
 def exaggeration_note(opts: BuildOptions) -> str:
     """The disclosure that must accompany every export (models are evidence)."""
-    t = f"Height exaggerated ×{opts.z_exag:g}"
-    if opts.building_exag == 1:
-        return t + "; buildings at true height"
-    return t + f"; buildings ×{opts.building_exag:g}"
+    return scale_text(opts.z_exag, opts.building_exag)
 
 
 def _build_core(opts, out_dir: Path, cache_dir: Path, hook=None):
