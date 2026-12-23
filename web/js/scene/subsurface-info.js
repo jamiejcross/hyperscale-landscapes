@@ -92,7 +92,7 @@ export function captionNote(sub) {
   if (!sub) return '';
   const nc = sub.nonCommercial ? ' (non-commercial use only)' : '';
   const src = sourceList(sub).map(s => s.name.replace(/ \(released [^)]*\)/g, '')).join('; ');
-  return `${sub.attribution}${nc}: ${src}. Superficial and sheet thicknesses nominal; coal seams schematic`;
+  return `${sub.attribution}${nc}: ${src}. Dashed lines: assumed boundaries. Superficial and sheet thicknesses nominal; coal seams schematic`;
 }
 
 // The nominal-thickness table, as rows of [what, metres].

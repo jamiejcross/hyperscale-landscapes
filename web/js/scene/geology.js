@@ -48,6 +48,10 @@ const LOOK_STYLE = {
 // labels: which wall labels to draw, { geology, bgs } (the two legend
 // toggles, JC 26 Nov 2026): geology = the legend's units; bgs = the records
 // (mine-plan panel, deeper boreholes). A boolean sets both.
+// Every boundary whose depth or course is assumed is dashed, and schematic seams are
+// broken, as geological maps draw inferred lines (JC, 23 Dec 2026).
+const ASSUMED_DASH = [10, 6];
+
 export function createGeology({ sub, walls, grid, zExag, palettes, evidence, ink: inkDefault = '#221d18', labels = false }) {
   const W = sub?.walls;
   if (!W || !walls) return null;
@@ -113,7 +117,7 @@ export function createGeology({ sub, walls, grid, zExag, palettes, evidence, ink
         c.fillStyle = u ? colour(u) : '#ece6d6'; c.fillRect(a, top, b - a, SH);
         if (u) pattern(c, patternOf(u), a, b, top, bottom, ink);
       }
-      c.strokeStyle = ink; c.lineWidth = 2; c.setLineDash([10, 6]);
+      c.strokeStyle = ink; c.lineWidth = 2; c.setLineDash(ASSUMED_DASH);
       for (let j = 1; j < br.length; j++) {
         if ((br[j - 1].host ?? br[j - 1].v) === (br[j].host ?? br[j].v)) continue;
         const x = xa(br[j].i0); c.beginPath(); c.moveTo(x, top); c.lineTo(x, bottom); c.stroke();
@@ -131,7 +135,7 @@ export function createGeology({ sub, walls, grid, zExag, palettes, evidence, ink
         bots.reverse().forEach(([x, y]) => c.lineTo(x, y)); c.closePath();
         c.fillStyle = colour(u); c.fill();
         c.save(); c.clip(); pattern(c, patternOf(u), a - taper, b + taper, top, bottom, ink); c.restore();
-        c.strokeStyle = ink; c.lineWidth = 2; c.stroke();
+        c.strokeStyle = ink; c.lineWidth = 2; c.setLineDash(ASSUMED_DASH); c.stroke(); c.setLineDash([]);
       }
 
       // 5 (before cover, so cover sits on top). Coal: darken coal-bearing
@@ -146,7 +150,7 @@ export function createGeology({ sub, walls, grid, zExag, palettes, evidence, ink
         const zRef = Math.min(...xs.map(coverBase)), pxPerMm = SH / dz;
         for (const s of seamLevels(zRef, zmin, mmPerM, zExag)) {
           const y = yOf(k, s.z), th = Math.max(3, s.thick * pxPerMm);
-          c.fillStyle = S.seams; c.fillRect(a, y - th / 2, b - a, th);
+          c.fillStyle = S.seams; for (let x = a; x < b; x += 36) c.fillRect(x, y - th / 2, Math.min(22, b - x), th);   // broken: depth and number are assumed
           c.fillStyle = 'rgba(245,238,220,0.85)'; c.fillRect(a, y + th / 2 + 1, b - a, 1.5);   // seat earth
         }
         c.restore();
@@ -167,7 +171,7 @@ export function createGeology({ sub, walls, grid, zExag, palettes, evidence, ink
       }
       // base of cover, then the turf line
       c.strokeStyle = ink; c.lineWidth = 2;
-      path(xsFrom(0, CW), x => yOf(k, coverBase(x))); c.stroke();
+      c.setLineDash(ASSUMED_DASH); path(xsFrom(0, CW), x => yOf(k, coverBase(x))); c.stroke(); c.setLineDash([]);
       c.fillStyle = S.turf;
       c.beginPath(); c.moveTo(0, top); c.lineTo(CW, top);
       for (const x of xsFrom(0, CW).reverse()) c.lineTo(x, yOf(k, zBelow(zs(x), 0.6, mmPerM, zExag)));
@@ -358,7 +362,7 @@ export function createGeology({ sub, walls, grid, zExag, palettes, evidence, ink
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     const c = cv.getContext('2d');
     c.fillStyle = '#d9cfa8'; c.fillRect(0, 0, w, h); c.fillStyle = S.coalTint; c.fillRect(0, 0, w, h);
-    c.fillStyle = S.seams; for (const y of [5, 13, 20]) c.fillRect(0, y, w, 3);
+    c.fillStyle = S.seams; for (const y of [5, 13, 20]) for (let x = 0; x < w; x += 14) c.fillRect(x, y, 9, 3);
     c.strokeStyle = ink; c.lineWidth = 1.5; c.strokeRect(0.75, 0.75, w - 1.5, h - 1.5);
     return cv;
   }
