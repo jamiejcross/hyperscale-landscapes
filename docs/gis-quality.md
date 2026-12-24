@@ -557,5 +557,9 @@ The highest LiDAR surface along a power line is its wires, which stood in the ma
 - **How much the choice matters at Larbert** (a quicker run with half the roof points): 18.2 km² at 3 m, 20.8 at 4 m, 21.7 at 5 m. A first version cleared everything in the strip and gave 24.3 km², but it also removed real trees.
 - **Limits:** single trees under 5 m across beside a line are taken out with the wires. A line missing from OpenStreetMap still counts as solid.
 - **Viewpoints:** the number of buildings that could be seen is the same as before at all eight listed viewpoints.
-- **Not changed:** the eye-level sight line still counts wires as solid.
+- **Eye level (24 Dec 2026):** the same wires are now out of the eye-level survey surface at all 26 sites with LiDAR surface data (0.1 to 17.5 ha a site; Auchtertool has the most). Nothing else in those files changed.
+  - Before and after were compared at 60 listed viewpoints and public buildings at the six sites that give a line-of-sight result, with `visibility()` and the drawn proposal. Only Auchtertool changed: the primary school and the road outside it go from 8% to 10% of the outline in direct line of sight, and Boglily Road gains 3 of 1,623 points (still 29%).
+  - Nothing went from hidden to visible, or the other way.
+  - Eye level stands only on the model, close to the site, where few lines cross the view. The 10 km maps changed much more.
+  - At sites with no listed viewpoint the opening point is chosen by the tool from this surface, so it could move.
 - The earlier sheets and GeoTIFFs are kept in `output/ztv-before-power-line-fix/`.

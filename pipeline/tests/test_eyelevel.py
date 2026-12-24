@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from hyperscale_landscapes import eyelevel_math as em
@@ -59,3 +60,19 @@ def test_sun_position():
         s = em.sun_position(*c["date"], c["utc_hours"], c["lat"], c["lon"])
         assert s["altitude"] == pytest.approx(c["altitude"], abs=c["tol"]), c["note"]
         assert s["azimuth"] == pytest.approx(c["azimuth"], abs=c["tol"] * 2), c["note"]
+
+
+def test_wires_are_taken_out_of_the_surface_and_trees_stay():
+    from hyperscale_landscapes.eyelevel import without_thin
+    ground = np.full((40, 40), 50, np.float32)
+    fine = np.full((80, 80), 50, np.float32)
+    fine[:, 21:23] = 70                                  # a wire
+    fine[40:48, 60:68] = 58                              # a tree inside the strip
+    fine[:, 5] = 70                                      # thin, but outside it
+    grid = fine.reshape(40, 2, 40, 2).mean(axis=(1, 3))
+    strip = np.zeros((40, 40), bool)
+    strip[:, 8:36] = True
+    out, hit = without_thin(grid, ground, fine, strip)
+    assert (out[:, 8:14] == 50).all()
+    assert (out[20:24, 30:34] == 58).all()
+    assert (out[:, 2] == 60).all() and not hit[:, :8].any()

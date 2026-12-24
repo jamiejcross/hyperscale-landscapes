@@ -8,7 +8,8 @@ print. It holds, under the names they would have in the bundle:
   elevation.lidar_dsm   Scottish LiDAR surface model (first returns: trees,
       hedges, roofs) at 2 m over the model area, as HEIGHT ABOVE THE BUNDLE'S
       OWN 4 m DTM (``relative_to``), so DTM + this = DSM. Differences under
-      0.5 m are stored as 0: they are grass, crops and noise. Encoded as
+      0.5 m are stored as 0: they are grass, crops and noise. Wires of mapped
+      overhead lines are taken out (``wires_removed_ha``). Encoded as
       ``elevation.lidar`` (int16 decimetres, delta-coded along each row, row 0
       north, spanning the bbox exactly). Each cell is from the same survey as
       the DTM where that survey has a DSM. New York: null. USGS 3DEP publishes
@@ -104,6 +105,37 @@ def sample_cells(z: np.ndarray, h: int, w: int) -> np.ndarray:
     return map_coordinates(z, np.meshgrid(r, c, indexing="ij"), order=1, mode="nearest")
 
 
+def without_thin(grid: np.ndarray, ground: np.ndarray, fine: np.ndarray, strip: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The 2 m surface with thin things in ``strip`` taken out, and the cells changed. fine: the same surface at 1 m."""
+    from .ztv import thin_things
+    k = round(fine.shape[0] / grid.shape[0])
+    g = np.kron(ground, np.ones((k, k), np.float32))
+    thin = thin_things(fine, g) & np.kron(strip, np.ones((k, k), bool))
+    cells = lambda a: a.reshape(grid.shape[0], k, grid.shape[1], k)
+    hit = cells(thin).any(axis=(1, 3))
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        mean = np.nanmean(cells(np.where(thin, g, fine)), axis=(1, 3))
+    hit &= np.isfinite(mean)
+    return np.where(hit, np.fmin(mean, grid), grid).astype(np.float32), hit      # the two reads are averaged differently: never higher than before
+
+
+def _no_wires(grid, ground, origin, match, bundle):
+    """Wires of mapped overhead lines taken out as in the visibility maps (ztv.py): a line of sight passes between them."""
+    from .providers import lidar
+    from .ztv import bundle_elements, wire_mask
+    strip = wire_mask(bundle_elements(bundle), grid.shape, origin, DSM_RES_M)
+    if strip is None or not strip.any():
+        return grid, 0.0
+    e0, n1 = origin
+    box = (e0, n1 - grid.shape[0] * DSM_RES_M, e0 + grid.shape[1] * DSM_RES_M, n1)
+    k = round(DSM_RES_M)
+    fine, _, _, _ = lidar.read_surface(box, DEFAULT_CACHE, res_m=1.0, kind="dsm", match=np.kron(match, np.ones((k, k), np.uint8)))
+    out, hit = without_thin(grid, ground, fine, strip)
+    return out, round(float(hit.sum()) * DSM_RES_M ** 2 / 1e4, 1)
+
+
 def dsm_layer(bundle: dict) -> tuple[dict | None, str | None]:
     """The LiDAR surface model over the model area, or (None, why not)."""
     from rasterio.transform import from_origin
@@ -115,11 +147,12 @@ def dsm_layer(bundle: dict) -> tuple[dict | None, str | None]:
     bb = bundle["bbox"]
     box = BBox(bb["min_lat"], bb["max_lat"], bb["min_lon"], bb["max_lon"])
     bounds = elev_provider._bbox_osgb_bounds(box, pad_m=60.0)
-    _, _, _, match = lidar.read_surface(bounds, DEFAULT_CACHE, res_m=DSM_RES_M, kind="dtm")
+    ground, _, _, match = lidar.read_surface(bounds, DEFAULT_CACHE, res_m=DSM_RES_M, kind="dtm")
     try:
         grid, (west, north), used, src = lidar.read_surface(bounds, DEFAULT_CACHE, res_m=DSM_RES_M, kind="dsm", match=match)
     except RuntimeError as e:
         return None, str(e)
+    grid, wires = _no_wires(grid, ground, (west, north), match, bundle)
     _, W, H = _frame(bb)
     w, h = round(W / DSM_RES_M), round(H / DSM_RES_M)
     dst = np.full((h, w), np.nan, np.float32)
@@ -137,7 +170,7 @@ def dsm_layer(bundle: dict) -> tuple[dict | None, str | None]:
     return {"format": "int16-dm-rowdelta", "w": w, "h": h, "res_m": DSM_RES_M, "relative_to": "elevation.lidar",
             "floor_m": DSM_FLOOR_M, "source": f"scottish-lidar-{main}-dsm", "programmes": used, "programme_share": share,
             "years": years, "survey_years": years.get(main), "coverage": round(cover, 4),
-            "same_survey_as_dtm": round(float((src == match)[src != 255].mean()), 4), "above_2m": round(float((above > 2).mean()), 4),
+            "same_survey_as_dtm": round(float((src == match)[src != 255].mean()), 4), "above_2m": round(float((above > 2).mean()), 4), "wires_removed_ha": wires,
             "attribution": L["attribution"].replace("Elevation:", "Surface model:"), "data": encode_cells(above)}, None
 
 

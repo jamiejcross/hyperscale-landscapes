@@ -181,24 +181,28 @@ SOLID_PX = 5                                     # in that strip, what is at lea
 #                                                # Larbert, 10 km: at 3 m, 72% of the points along pylon lines keep something over 6 m high; at 5 m, 28%
 
 
-def wire_mask(els, shape, origin) -> np.ndarray | None:
+def wire_mask(els, shape, origin, res_m: float = RES_M) -> np.ndarray | None:
     """Cells along mapped overhead lines."""
     import shapely
     from rasterio.features import rasterize
     from rasterio.transform import from_origin
     g = [shapely.LineString(xy).buffer(w) for k, w in WIRES_M.items() for xy in _lines(e for e in els if (e.get("tags") or {}).get("power") == k)]
-    return rasterize(g, shape, transform=from_origin(*origin, RES_M, RES_M), all_touched=True).astype(bool) if g else None
+    return rasterize(g, shape, transform=from_origin(*origin, res_m, res_m), all_touched=True).astype(bool) if g else None
+
+
+def thin_things(fine: np.ndarray, ground: np.ndarray, px: int = SOLID_PX) -> np.ndarray:
+    """The 1 m cells that stand up from the ground but belong to nothing px metres across both ways.
+    Wires are a few metres across at most in the 1 m survey, so they do not survive an opening of px metres; a tree or a house does."""
+    from scipy.ndimage import binary_opening
+    up = np.isfinite(fine) & (fine - ground > COVER_M)
+    return up & ~binary_opening(np.pad(up, px, mode="edge"), np.ones((px, px), bool))[px:-px, px:-px]
 
 
 def solid_top(fine: np.ndarray, ground: np.ndarray, px: int = SOLID_PX) -> np.ndarray:
-    """The highest surface in each cell without thin things. fine: the 1 m surface; ground: the cells' ground.
-    Wires are a few metres across at most in the 1 m survey, so they do not survive an opening of px metres; a tree or a house does."""
-    from scipy.ndimage import binary_opening
+    """The highest surface in each cell without thin things. fine: the 1 m surface; ground: the cells' ground."""
     k = round(fine.shape[0] / ground.shape[0])
     g = np.kron(ground, np.ones((k, k), np.float32))
-    up = np.isfinite(fine) & (fine - g > COVER_M)
-    keep = binary_opening(np.pad(up, px, mode="edge"), np.ones((px, px), bool))[px:-px, px:-px]
-    top = np.where(up & ~keep, g, np.where(np.isfinite(fine), fine, -np.inf))
+    top = np.where(thin_things(fine, g, px), g, np.where(np.isfinite(fine), fine, -np.inf))
     top = top.reshape(ground.shape[0], k, ground.shape[1], k).max(axis=(1, 3))
     return np.where(np.isfinite(top), top, np.nan).astype(np.float32)
 
@@ -250,6 +254,11 @@ def _building(job):
     return out
 
 
+def bundle_elements(bundle: dict) -> list:
+    """The OpenStreetMap elements of a bundle: the model's and its surroundings'."""
+    return [e for o in (bundle.get("osm"), (bundle.get("context") or {}).get("osm")) for e in (o or {}).get("elements", [])]
+
+
 def ring_box(bundle: dict) -> dict:
     """The model and its detail ring: ``app`` (x0, y0, x1, y1) in metres from the model's south-west
     corner, and to_bng, from those metres to the National Grid."""
@@ -260,7 +269,7 @@ def ring_box(bundle: dict) -> dict:
     fwd = Transformer.from_crs(4326, 27700, always_xy=True).transform
     return {"app": (E["x0_m"], E["y_top_m"] - E["h"] * E["dy_m"], E["x0_m"] + E["w"] * E["dx_m"], E["y_top_m"]),
             "model": ((bb["max_lon"] - bb["min_lon"]) * mlon, (bb["max_lat"] - bb["min_lat"]) * mlat),
-            "power": [e for o in (bundle.get("osm"), (bundle.get("context") or {}).get("osm")) for e in (o or {}).get("elements", [])],
+            "power": bundle_elements(bundle),
             "to_bng": lambda x, y: fwd(bb["min_lon"] + np.asarray(x) / mlon, bb["min_lat"] + np.asarray(y) / mlat)}
 
 
