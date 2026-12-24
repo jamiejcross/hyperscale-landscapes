@@ -176,12 +176,13 @@ def sweep(surface: np.ndarray, eye: np.ndarray, origin, points: np.ndarray, reac
     return seen
 
 
-WIRES_M = {"line": 15.0, "minor_line": 7.5}      # half-width of the strip along a mapped power line where the survey's top is its wires
+WIRES_M = {"line": 15.0, "minor_line": 7.5}      # half-width of the strip along a mapped power line where wires are looked for
+SOLID_PX = 5                                     # in that strip, what is at least this many metres across both ways is a tree or a building, not a wire.
+#                                                # Larbert, 10 km: at 3 m, 72% of the points along pylon lines keep something over 6 m high; at 5 m, 28%
 
 
 def wire_mask(els, shape, origin) -> np.ndarray | None:
-    """Cells along mapped overhead lines. The highest surface there is the wires, which would stand in the
-    map as a solid wall; nobody's view is blocked by them, so the ground is used instead."""
+    """Cells along mapped overhead lines."""
     import shapely
     from rasterio.features import rasterize
     from rasterio.transform import from_origin
@@ -189,12 +190,51 @@ def wire_mask(els, shape, origin) -> np.ndarray | None:
     return rasterize(g, shape, transform=from_origin(*origin, RES_M, RES_M), all_touched=True).astype(bool) if g else None
 
 
+def solid_top(fine: np.ndarray, ground: np.ndarray, px: int = SOLID_PX) -> np.ndarray:
+    """The highest surface in each cell without thin things. fine: the 1 m surface; ground: the cells' ground.
+    Wires are a few metres across at most in the 1 m survey, so they do not survive an opening of px metres; a tree or a house does."""
+    from scipy.ndimage import binary_opening
+    k = round(fine.shape[0] / ground.shape[0])
+    g = np.kron(ground, np.ones((k, k), np.float32))
+    up = np.isfinite(fine) & (fine - g > COVER_M)
+    keep = binary_opening(np.pad(up, px, mode="edge"), np.ones((px, px), bool))[px:-px, px:-px]
+    top = np.where(up & ~keep, g, np.where(np.isfinite(fine), fine, -np.inf))
+    top = top.reshape(ground.shape[0], k, ground.shape[1], k).max(axis=(1, 3))
+    return np.where(np.isfinite(top), top, np.nan).astype(np.float32)
+
+
+def _solid_square(args):
+    from .providers import lidar
+    e, n, ground, cache = args
+    box = (e, n, e + 1000, n + 1000)
+    try:
+        _, _, _, prog = lidar.read_surface(box, Path(cache), res_m=RES_M)
+        fine, _, _, _ = lidar.read_surface(box, Path(cache), res_m=1.0, kind="dsm", match=np.kron(prog, np.ones((5, 5), np.uint8)))
+    except RuntimeError:
+        return None
+    return solid_top(fine, ground)
+
+
+def without_wires(G, H, strip, origin, cache_dir: Path, workers: int = 12) -> np.ndarray:
+    """H with the wires taken out of the strip along mapped overhead lines. Left in, they stand in the map as a solid wall."""
+    e0, n1 = origin
+    raised = strip & (H - G > COVER_M)
+    squares = sorted({(r // 200, c // 200) for r, c in zip(*np.nonzero(raised))})
+    out = H.copy()
+    jobs = [(e0 + c * 1000, n1 - (r + 1) * 1000, G[r * 200:(r + 1) * 200, c * 200:(c + 1) * 200], str(cache_dir)) for r, c in squares]
+    with ThreadPoolExecutor(workers) as ex:
+        for (r, c), top in zip(squares, ex.map(_solid_square, jobs)):
+            if top is None:
+                continue
+            at = np.s_[r * 200:(r + 1) * 200, c * 200:(c + 1) * 200]
+            out[at] = np.where(raised[at] & np.isfinite(top), top, H[at])
+    return out
+
+
 def _building(job):
-    path, geom, polys, tops, box, reach, wires = job      # geom: a building, or points (x, y, height above it) already worked out
+    path, geom, polys, tops, box, reach = job      # geom: a building, or points (x, y, height above it) already worked out
     with np.load(path) as z:
         G, H = z["G"], z["H"]
-    if wires is not None:
-        H = np.where(np.unpackbits(wires)[:G.size].reshape(G.shape).astype(bool) & np.isfinite(H), G, H)
     e0, n1 = box
     from rasterio.features import geometry_mask
     from rasterio.transform import from_origin
@@ -247,12 +287,18 @@ def compute(site_id: str, cache_dir: Path = DEFAULT_CACHE, workers: int = 6, rin
     from rasterio.features import geometry_mask
     from rasterio.transform import from_origin
     tr = from_origin(e0, n1, RES_M, RES_M)
-    wires = wire_mask(ring.get("power", []), G.shape, org) if ring else None
-    if wires is not None:
-        H = np.where(wires & np.isfinite(H), G, H)
-        wires = np.packbits(wires)
+    strip = wire_mask(ring["power"] if ring else power_lines((e0, n1 - RES_M * G.shape[0], e0 + RES_M * G.shape[1], n1), cache_dir), G.shape, org)
     jobs = []
     f = Path(cache_dir) / "ztv" / f"v1_{e0}_{n1 - 5 * G.shape[0]}_{e0 + 5 * G.shape[1]}_{n1}.npz"
+    if strip is not None:
+        import hashlib
+        f = f.with_name(f"wires{SOLID_PX}_{hashlib.sha1(np.packbits(strip).tobytes()).hexdigest()[:10]}_{f.name}")
+        if not f.exists():
+            part = f.with_suffix(".part.npz")
+            np.savez(part, G=G, H=without_wires(G, H, strip, org, cache_dir))
+            part.replace(f)
+        with np.load(f) as z:
+            H = z["H"]
     for t in T:
         under = G[~geometry_mask([t["geom"]], G.shape, tr)]
         t["base"] = float(np.nanmedian(under))
@@ -262,9 +308,9 @@ def compute(site_id: str, cache_dir: Path = DEFAULT_CACHE, workers: int = 6, rin
             z = G[((n1 - P[:, 1]) / RES_M).astype(int), ((P[:, 0] - e0) / RES_M).astype(int)]
             P = np.column_stack([P, z])[np.isfinite(z)]
             t["points"] = len(P)
-            jobs += [(f, P[i::4 * workers], [t["geom"]], {k: (t["height_m"] * v, eye) for k, (v, eye) in tests.items()}, org, reach, wires) for i in range(4 * workers)]
+            jobs += [(f, P[i::4 * workers], [t["geom"]], {k: (t["height_m"] * v, eye) for k, (v, eye) in tests.items()}, org, reach) for i in range(4 * workers)]
             continue
-        jobs.append((f, t["geom"], [u["geom"] for u in T], {k: (t["base"] + t["height_m"] * v, eye) for k, (v, eye) in tests.items()}, org, reach, wires))
+        jobs.append((f, t["geom"], [u["geom"] for u in T], {k: (t["base"] + t["height_m"] * v, eye) for k, (v, eye) in tests.items()}, org, reach))
     with ProcessPoolExecutor(min(workers, len(jobs))) as ex:
         res = list(ex.map(_building, jobs))
     count = {k: sum(np.unpackbits(r[k])[:G.size].reshape(G.shape).astype(np.uint8) for r in res) for k in res[0]}
@@ -287,7 +333,7 @@ def compute(site_id: str, cache_dir: Path = DEFAULT_CACHE, workers: int = 6, rin
             v[(v != 255) & covered] = 254
             v[(v != 255) & ~np.isfinite(H)] = 255
         layers[kind, name] = v
-    return {"site": site_id, "props": site["properties"], "targets": T, "origin": org, "layers": layers, "ground": G, "surface": H, "near": near, "wires": wires is not None}
+    return {"site": site_id, "props": site["properties"], "targets": T, "origin": org, "layers": layers, "ground": G, "surface": H, "near": near, "wires": strip is not None}
 
 
 def stats(r: dict) -> dict:
@@ -321,16 +367,24 @@ MAPPED = {"buildings": 'way["building"];out ids bb;',
           "water": '(way["natural"="water"];relation["natural"="water"];);out geom;'}
 
 
+def _bounds(box) -> str:
+    from pyproj import Transformer
+    e0, n0, e1, n1 = box
+    lon, lat = Transformer.from_crs(27700, 4326, always_xy=True).transform(np.array([e0, e1, e0, e1]), np.array([n0, n0, n1, n1]))
+    return f"{lat.min():.5f},{lon.min():.5f},{lat.max():.5f},{lon.max():.5f}"
+
+
+def power_lines(box, cache_dir: Path = DEFAULT_CACHE) -> list:
+    """OpenStreetMap overhead lines in a National Grid box. Stops if no server answers: without them the wires would hide too much."""
+    from .detail_osm import cached_query
+    return cached_query(f'[out:json][timeout:180][bbox:{_bounds(box)}];way["power"~"^(line|minor_line)$"];out tags geom;', cache_dir)["elements"]
+
+
 def mapped(box, cache_dir: Path = DEFAULT_CACHE) -> dict | None:
     """OpenStreetMap buildings (bounds only), paths tagged for public access or
     as core paths, and open water in a National Grid box; None if no server answers."""
-    from pyproj import Transformer
     from .detail_osm import cached_query
-    inv = Transformer.from_crs(27700, 4326, always_xy=True).transform
-    e0, n0, e1, n1 = box
-    lon, lat = inv(np.array([e0, e1, e0, e1]), np.array([n0, n0, n1, n1]))
-    b = f"{lat.min():.5f},{lon.min():.5f},{lat.max():.5f},{lon.max():.5f}"
-    head = f"[out:json][timeout:180][bbox:{b}];"
+    head = f"[out:json][timeout:180][bbox:{_bounds(box)}];"
     out = {}
     try:
         for k, q in MAPPED.items():
@@ -478,7 +532,7 @@ def section(r: dict, bundle: dict, summary: dict, years: str, out: Path | None =
         blank = " Places left without colour are open water, inside the site boundary or not surveyed." if free else " Places left without colour are open water, inside the proposed outlines or not surveyed."
         drapes[kind] = {"classes": [{"c": c, "share": on.get(c, 0), "share_ring": all_[c]} for c in sorted(all_)], "legend": legend,
                         "raster": raster(k, ring["app"], {x["c"]: x["colour"] for x in legend}, out / f"{r['site']}.visibility.{kind}.png"), "seen_from_share": round(float(((v > 0) & (v < 254)).sum() / max(1, (v < 254).sum())), 4),
-                        "note": note + (" Overhead power lines are left out." if kind == "screened" and r.get("wires") else " An overhead power line counts as solid, which can hide too much." if kind == "screened" else "") + blank}
+                        "note": note + (" Wires of mapped overhead power lines are left out." if kind == "screened" and r.get("wires") else " An overhead power line counts as solid, which can hide too much." if kind == "screened" else "") + blank}
     return {"fetched": time.strftime("%Y-%m-%d"), "measured_from": what, "search_m": REACH_M, "nearest": {}, "counts": {}, "areas": [], "points": [], "edge": [],
             "drapes": drapes, "summary": summary, "caveat": "Shows where a building could be seen from, not where one would stand, how it would look or what effect it would have." if free else "Shows where the buildings could be seen from, not how they would look or what effect they would have.", "tolerances_m": {"cell": RES_M},
             "sources": [{"publisher": "Scottish Government", "title": "Scottish Public Sector LiDAR, terrain and surface models", "licence": "Open Government Licence v3.0",
@@ -577,7 +631,7 @@ def sheet(path: Path, r: dict, kind: str, summary: dict, years: str, osm: dict |
         say(f"{k['mapped_buildings']:,} of {c['mapped_buildings']:,} mapped buildings stand at or within 10 m of a place from which a proposed building could be seen. Mapped buildings are not all homes.", face(8.5), 1)
         hid = k["path_not_assessed_km"]
         say(f"{k['public_path_km']:g} km of the {c['public_path_km'] - hid:.1f} km of public path assessed." + (f" Another {hid:g} km is under trees or a building and is not assessed." if hid else "") + " Public path means OpenStreetMap paths tagged for public access or as core paths, and that record is incomplete.", face(8.5))
-    say(f"Method: LiDAR terrain averaged to {RES_M:g} m" + ("; the highest surveyed surface in each cell as the screen. A power line is treated as solid, which can hide too much" if kind == "screened" else "") + f". Eye {EYE_M} m above the ground. Reach 10 km from each building. Curvature and refraction as NatureScot, Visual Representation of Wind Farms (2017), Annex D. Points every {EDGE_STEP_M:g} m round each roof edge, its corners and its centre."
+    say(f"Method: LiDAR terrain averaged to {RES_M:g} m" + ("; the highest surveyed surface in each cell as the screen. Wires of mapped overhead power lines are left out" if kind == "screened" else "") + f". Eye {EYE_M} m above the ground. Reach 10 km from each building. Curvature and refraction as NatureScot, Visual Representation of Wind Farms (2017), Annex D. Points every {EDGE_STEP_M:g} m round each roof edge, its corners and its centre."
         + ("" if osm else " Open water is not marked, so the area assessed includes it."), face(8), 1.5)
     say("This map shows where the buildings could be seen from. It does not show how they would look, or what effect they would have.", face(8), 1.5)
     say(f"Contains Scottish Government LiDAR data, Open Government Licence v3.0." + (" Buildings, paths and water: © OpenStreetMap contributors, ODbL." if osm else "") + f" British National Grid, numbers in km. Made {time.strftime('%d %B %Y').lstrip('0')}.", face(8), 1)

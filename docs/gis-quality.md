@@ -392,21 +392,21 @@ Heights, trees and terrain from the 2025 national survey are left out until its 
 
 | | larbert, bare ground | larbert, with trees and buildings | auchtertool-cato, bare ground | auchtertool-cato, with trees and buildings |
 |---|---|---|---|---|
-| Stated height | 137.6 km² (43.4%) | 10.7 km² (4.8%) | 38.0 km² (13.4%) | 6.3 km² (3.1%) |
-| 25% lower | 126.1 km² | 7.5 km² | 25.8 km² | 5.5 km² |
-| 25% higher | 146.2 km² | 14.2 km² | 48.7 km² | 7.2 km² |
-| Eye at 2 m, not 1.6 m | 142.5 km² | 11.5 km² | 39.9 km² | 6.7 km² |
-| Assessed | 317.1 km² | 220.2 km² | 284.4 km² | 205.4 km² |
-| Mapped buildings at the stated height | 35,640 of 57,778 | 1,208 of 57,778 | 6,438 of 47,972 | 156 of 47,972 |
-| Public path at the stated height | 150.1 of 261.5 km | 3.2 of 100.7 km assessed | 20.1 of 271.5 km | 1.6 of 138.2 km assessed |
+| Stated height | 137.6 km² (43.4%) | 22.5 km² (10.0%) | 38.0 km² (13.4%) | 11.1 km² (5.3%) |
+| 25% lower | 126.1 km² | 16.3 km² | 25.8 km² | 8.5 km² |
+| 25% higher | 146.2 km² | 27.8 km² | 48.7 km² | 15.1 km² |
+| Eye at 2 m, not 1.6 m | 142.5 km² | 24.0 km² | 39.9 km² | 11.8 km² |
+| Assessed | 317.1 km² | 224.5 km² | 284.4 km² | 208.8 km² |
+| Mapped buildings at the stated height | 35,640 of 57,778 | 1,392 of 57,778 | 6,438 of 47,972 | 420 of 47,972 |
+| Public path at the stated height | 150.1 of 261.5 km | 3.4 of 104.0 km assessed | 20.1 of 271.5 km | 4.1 of 142.1 km assessed |
 
 - **Mapped buildings** are OpenStreetMap buildings of any kind, not homes. One counts where a proposed building could be seen from any point under it or within 10 m of it.
-- **Public path** means OpenStreetMap paths tagged for public access or as core paths, which is an incomplete record. With trees and buildings, 160.8 km at Larbert and 133.3 km at Auchtertool
+- **Public path** means OpenStreetMap paths tagged for public access or as core paths, which is an incomplete record. With trees and buildings, 157.5 km at Larbert and 129.4 km at Auchtertool
   could not be assessed, because the 5 m cell holds a tree or a building.
-- **Not assessed:** open water, and ground under trees or buildings (96.9 km² at Larbert, 79.0 km² at Auchtertool). At Auchtertool 37.0 km² has no survey, mostly the Firth of Forth.
+- **Not assessed:** open water, and ground under trees or buildings (92.6 km² at Larbert, 75.6 km² at Auchtertool). At Auchtertool 37.0 km² has no survey, mostly the Firth of Forth.
 - **Checks:** flat ground, one ridge, curvature at 10 km, and a sample of cells against the eye-level sight-line code (over 98% the same). All eight listed viewpoints agree on
   whether anything could be seen: six yes, and two no (Kinnaird Primary School and Forth Valley Royal Hospital, both in Larbert).
-- **Limits:** a power line in the surface model is treated as solid, which can hide too much.
+- **Redone 24 Dec 2026** without the wires of power lines, which had hidden too much; the table has the new figures. See "Power lines in the visibility maps".
 - **Where:** two layers in the app under "Data centres", drawn only on the model; A3 sheets and GeoTIFFs in `output/ztv/`. The maps are not in the GIS packages, because they are worked out from the proposed outlines.
 
 ### Site frames
@@ -529,10 +529,33 @@ On JC's Mac only. JC approved five corrections, the "anywhere inside the boundar
 
 | Site | Method | Height | With trees and buildings, km² (of assessed) | Bare ground, km² (of assessed) |
 |---|---|---|---|---|
-| ravenscraig | drawn buildings | 25 to 26.6 m | 3.8 (51.7) | 43.8 (96.9) |
-| westerhill | anywhere inside the boundary, 183 points | 15 m | 5.7 (54.9) | 36.2 (88.3) |
-| duns | anywhere inside the boundary, 445 points | 24 m | 29.0 (81.2) | 38.8 (88.1) |
-| coldstream | anywhere inside the boundary, 340 points | 15 m | 18.8 (84.6) | 55.0 (97.7) |
+| ravenscraig | drawn buildings | 25 to 26.6 m | 3.8 (51.4) | 43.8 (96.9) |
+| westerhill | anywhere inside the boundary, 183 points | 15 m | 5.6 (54.7) | 36.2 (88.3) |
+| duns | anywhere inside the boundary, 445 points | 24 m | 28.9 (81.1) | 38.8 (88.1) |
+| coldstream | anywhere inside the boundary, 340 points | 15 m | 17.9 (84.4) | 55.0 (97.7) |
 
-- **Power lines:** the LiDAR surface includes the wires, which stood in the first run as a solid wall. At `coldstream` this hid about a third of the visible area (12.2 km², now 18.8). A strip along each mapped overhead line (15 m either side, 7.5 m for a minor line) now uses the ground instead. Trees and buildings inside a strip are left out with the wires.
-- **Not yet changed:** the five earlier layers (`larbert`, `auchtertool-cato`, `greenock`, `chapelcross`, `south-gyle`) and the 10 km sheets still count wires as solid, so they can hide too much.
+- **Power lines:** see the next section.
+
+## Power lines in the visibility maps (24 Dec 2026)
+
+The highest LiDAR surface along a power line is its wires, which stood in the maps as a solid wall. All nine maps with trees and buildings were made again without them. The bare-ground maps did not change.
+
+| Site | Extent | Before, km² (of assessed) | Now, km² (of assessed) |
+|---|---|---|---|
+| larbert | 10 km | 10.7 (220.2) | 22.5 (224.5) |
+| auchtertool-cato | 10 km | 6.3 (205.4) | 11.1 (208.8) |
+| greenock | model and ring | 1.3 (56.4) | 1.5 (57.0) |
+| chapelcross | model and ring | 33.5 (80.0) | 34.6 (80.7) |
+| south-gyle | model and ring | 5.0 (49.3) | 5.7 (49.9) |
+| coldstream | model and ring | 12.2 (82.9) | 17.9 (84.4) |
+| duns | model and ring | 28.6 (80.9) | 28.9 (81.1) |
+| westerhill | model and ring | 4.8 (54.0) | 5.6 (54.7) |
+| ravenscraig | model and ring | 3.4 (50.6) | 3.8 (51.4) |
+
+- **Method:** within 15 m of a mapped line (7.5 m of a minor line), anything in the 1 m survey less than 5 m across is taken out. Larger things, such as trees and buildings, stay.
+- **Why 5 m:** at Larbert, 99% of the points along pylon lines had something over 6 m high as surveyed. A 3 m limit left 72%, and 5 m left 28%. What stays has not been checked line by line: it should be trees, buildings and pylons.
+- **How much the choice matters at Larbert** (a quicker run with half the roof points): 18.2 km² at 3 m, 20.8 at 4 m, 21.7 at 5 m. A first version cleared everything in the strip and gave 24.3 km², but it also removed real trees.
+- **Limits:** single trees under 5 m across beside a line are taken out with the wires. A line missing from OpenStreetMap still counts as solid.
+- **Viewpoints:** the number of buildings that could be seen is the same as before at all eight listed viewpoints.
+- **Not changed:** the eye-level sight line still counts wires as solid.
+- The earlier sheets and GeoTIFFs are kept in `output/ztv-before-power-line-fix/`.

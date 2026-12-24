@@ -114,6 +114,18 @@ def test_wires_are_not_a_wall():
     assert Z.wire_mask([way("cable", 400)], (100, 100), (285000.0, 683000.0)) is None
 
 
+def test_wires_go_and_trees_beside_them_stay():
+    ground = np.full((20, 20), 50, np.float32)
+    fine = np.full((100, 100), 50, np.float32)
+    fine[:, 20] = fine[:, 26:29] = 70                    # two wires, 1 m and 3 m across
+    fine[40:48, 60:66] = 58                              # a tree
+    top = Z.solid_top(fine, ground)
+    assert (top[:, 4:6] == 50).all()
+    assert top[8, 12] == top[9, 12] == 58
+    bare = np.full((100, 100), np.nan, np.float32)
+    assert np.isnan(Z.solid_top(bare, ground)).all()
+
+
 def test_counts_of_buildings_and_paths():
     from pyproj import Transformer
     ll = Transformer.from_crs(27700, 4326, always_xy=True).transform

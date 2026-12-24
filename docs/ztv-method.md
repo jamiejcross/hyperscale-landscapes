@@ -111,4 +111,4 @@ from which places could a building of that height be seen **if it stood anywhere
 
 ## Overhead power lines
 
-The highest LiDAR return along a power line is the wire. For the layers at `ravenscraig`, `westerhill`, `duns` and `coldstream`, cells within 15 m of a mapped line (7.5 m of a minor line) use the ground instead, so that wires don't block a view. Trees and buildings in that strip are left out too. The other five layers and the 10 km sheets were made before this and count wires as solid.
+The highest LiDAR surface along a power line is its wires, which would stand in the map as a solid wall. Within 15 m of a mapped line (7.5 m of a minor line), anything less than 5 m across in the 1 m survey is taken out. Trees and buildings larger than that stay. This applies to all nine maps with trees and buildings. Figures and limits are in "Power lines in the visibility maps" in [`gis-quality.md`](gis-quality.md).
