@@ -576,3 +576,19 @@ JC compared an example with the current version and asked for it at `auchtertool
 | Triangles, with buildings | 794,140 | 3,023,800 |
 
 The surroundings add about 2 ms a frame with the full file and up to 1 ms with the lighter one (M3 Max, 1724 x 1076). It has not been tried on a phone or an older computer. A computer with a touch screen as its main pointer also gets the lighter file. The other sites have only the lighter file.
+
+### Closed woodland at Auchtertool, on computers (24 Dec 2026, trial)
+
+JC asked what would fully close up the woodland, and agreed to try two steps at `auchtertool-cato`, on the model as well as in the ring. This replaces the full file described above; the other sites are not changed.
+
+1. Every tree top found is drawn at true height, with its crown as wide as the canopy that belongs to it (the watershed already used for the eye-level view). The median crown radius goes from 3.1 to 4.6 m.
+2. Canopy of 4 m or more that is still bare gets estimated trees at the mean canopy height measured there: one per 5 m cell on the model and up to 800 m from it, one per 8 m cell beyond. Their number and exact positions are not data. They are stored with the source "estimated", have no trunks, and the page says what they are.
+
+| Canopy of 4 m or more covered by drawn crowns | Before | Measured crowns | With estimated trees |
+|---|---|---|---|
+| Model (every top in the full file) | 26% (5,040 trees) | 74% (6,899) | 93% (13,719) |
+| Detail ring | 31 to 38% (108,815) | 76% (108,815) | 89% (152,170) |
+
+About 6% of the crown area falls outside the canopy, because a round crown does not follow its edge. Clearings and felled areas stay open: an 8.3 ha wood mapped beside the reservoir has no canopy over 4 m in the survey, so it has no trees.
+
+The full file is 1.1 MB. On an M3 Max at 1724 x 1076 a frame takes 15.3 ms with the ring and 13.4 ms without (14.3 and 13.1 before). The model's trees are swapped in when the full file loads. The bundle, the lighter file for phones and tablets, and the prints do not use them.

@@ -692,6 +692,7 @@ export function createScene(container) {
     if (!ring3d?.load) return;
     const t0 = performance.now(), pack = await ring3d.load(), loadMs = Math.round(performance.now() - t0);
     if (mine !== ringJob) return;
+    if (pack.model_trees) setModelTrees(pack.model_trees);
     const r = await createRing3d({ ring, detail, pack, toMm: ring.toMm, grid, zExag: relief.zExag, seed, ramp: toonRamp, stop: () => mine !== ringJob });
     if (!r) return;
     if (mine !== ringJob) { r.dispose(); return; }
@@ -1292,17 +1293,32 @@ export function createScene(container) {
 
   // ---- 3D props (trees, turbines, pylons and lines; screen only) ----
   // props: the bundle's props section; heights and grid from buildModel.
+  let propsAt = null;
   function setProps(section, { grid, heights, zExag = 1, seed: s = null } = {}) {
     props?.dispose(); props = null; disposePointCloud();
     propsSection = section || null; disposeGlyphs(); delete cartoCache.trees; if (carto) carto.key = null;
     if (!section || !grid || !heights) { refreshVisibility(); return null; }
-    props = createProps({ props: section, grid, heights, zExag, seed: seedFrom(s ?? 'props'), ramp: toonRamp });
+    propsAt = { grid, heights, zExag, seed: seedFrom(s ?? 'props') };
+    props = createProps({ props: section, ...propsAt, ramp: toonRamp });
     inner.add(props.group);
     props.setLook(view.look);
     dcTreeMask();
     for (const k of Object.keys(propShown)) propShown[k] = true;
     refreshVisibility();
     return props.counts;
+  }
+  // Other trees for the model (the ring's full file closes up the woodland), with
+  // the rest of the props, what is shown and the tree height as they are.
+  function setModelTrees(trees) {
+    if (!props || !propsSection || !propsAt) return;
+    const { treeFactor, rotorPhase } = props;
+    props.dispose(); propsSection = { ...propsSection, trees };
+    props = createProps({ props: propsSection, ...propsAt, ramp: toonRamp });
+    inner.add(props.group); props.setLook(view.look); props.setRotor(rotorPhase); props.setTreeFactor(treeFactor); dcTreeMask();
+    for (const k of Object.keys(propShown)) props.setVisible(k, propShown[k]);
+    disposeGlyphs(); delete cartoCache.trees; if (carto) carto.key = null;
+    refreshVisibility();
+    if (cartoActive()) paintCartoDrape();
   }
   // ---- geology walls (subsurface section; screen only) ----
   // Returns true when the bundle had wall samples. `on` sets the toggle.

@@ -24,8 +24,6 @@ def test_thinning_keeps_the_tallest_and_widens_what_stands_for_several():
     assert keep.tolist() == [1, 3]                    # one in each cell; the tree inside the model (distance 0) is the model's
     assert count.tolist() == [3, 1]
     assert drawn == pytest.approx([2 * 3 ** 0.5, 2.0])
-    keep, count, drawn = R.thin(x, y, h, crown, np.array([1.0, 1.0, 1.0, 1.0, 0.0]), bands=R.EVERY)
-    assert keep.tolist() == [0, 1, 2, 3] and set(count) == {1} and set(drawn) == {2.0}     # the full file: all of them, as measured
     _, n, wide = R.thin(np.full(50, 1.0), np.full(50, 1.0), np.arange(50.0), np.full(50, 2.0), np.full(50, 900.0))
     assert n.tolist() == [50] and wide == pytest.approx([R.WIDEST * 15])
 
@@ -61,6 +59,32 @@ def test_the_baked_file_matches_its_bundle(path):
     if "full" in note:
         f = path.with_name(note["full"]["file"])
         every = json.loads(gzip.decompress(f.read_bytes()))
-        assert note["full"]["bytes"] == f.stat().st_size < 1_000_000
+        assert note["full"]["bytes"] == f.stat().st_size < 2_000_000
         assert every["buildings"] == pack["buildings"] and every["trees"]["every"] and "every" not in pack["trees"]
-        assert note["full"]["trees"] == every["trees"]["count"] == every["trees"]["stands_for"] > note["trees"]
+        assert note["full"]["trees"] == every["trees"]["count"] > note["trees"]
+        if "model_trees" in note["full"]:
+            m, r = every["model_trees"], every["trees"]
+            assert (m["count"], m["estimated"], r["estimated"]) == tuple(note["full"][k] for k in ("model_trees", "model_estimated", "estimated"))
+            for part, t in ((m, decode_trees(m)), (r, decode_trees(r))):
+                assert part["sources"][-1] == "estimated" and sum(np.array(t["source"]) == len(part["sources"]) - 1) == part["estimated"]
+                assert part["canopy_covered_pct"]["measured"] < part["canopy_covered_pct"]["with_estimated"]
+            t = decode_trees(m)
+            assert min(t["x"]) >= 0 and max(t["x"]) <= W + 0.1 and max(t["y"]) <= H + 0.1
+            assert m["count"] - m["estimated"] >= b["props"]["trees"]["count"]
+
+
+def test_crowns_found_in_tiles_are_those_found_at_once():
+    from hyperscale_landscapes.eyelevel_trees import crowns
+    y, x = np.mgrid[0:120, 0:120]
+    tops = np.array([[20, 20], [20, 60], [60, 61], [95, 30], [100, 100]])
+    chm = np.max([12 - 0.8 * np.hypot(y - r, x - c) for r, c in tops], 0).clip(0).astype(np.float32)
+    assert (R.crown_labels(chm, tops[:, 0], tops[:, 1], 2.5, tiles=2, workers=1) == crowns(chm, tops[:, 0], tops[:, 1], 2.5)).all()
+
+
+def test_estimated_trees_stand_only_on_bare_canopy_at_its_height():
+    chm = np.zeros((40, 40), np.float32)
+    chm[0:10, 0:10] = 8
+    covered = R.discs(np.array([2.0]), np.array([2.0]), np.array([2.0]), chm.shape)
+    r, c, h, crown = R.fill(chm, (chm >= 4) & ~covered, np.zeros(chm.shape), bands=[(800.0, 5)])
+    assert len(r) == 4 and set(h) == {8.0}                             # one per 5 m cell of the canopy, none on open ground
+    assert max(r) < 10 and max(c) < 10 and max(crown) == pytest.approx(R.FILL_WIDER * (25 / np.pi) ** 0.5)

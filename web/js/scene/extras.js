@@ -11,8 +11,8 @@ import { ALL, MEDIUM_COLOURS, NONE_COLOUR, PIN, mediaOptions, pinLegend, polluta
 import { RAMP, legendRows as emissionLegend, unitLabel } from './emissions-drape-math.js';
 
 // Strings the extras use (keys of data/i18n); the offline viewer carries them resolved.
-export const EXTRAS_KEYS = ['preview.why', 'context.layer', 'context.layer.why', 'energy.layer', 'energy.layer.why', 'detail.layer', 'detail.layer.why', 'detail.3d', 'detail.3d.why', 'geology.view', 'screening.view', 'screening.why', 'screening.legend', 'screening.loading', 'screening.error',
-  'views.title', 'layer.labels', 'layer.labels.why', 'pits.quarries', 'pits.quarries.why', 'layer.scale', 'layer.scale.why', 'layer.generation', 'layer.generation.why', 'layer.substations', 'layer.substations.why', 'layer.transmission', 'layer.transmission.why', 'layer.power.print', 'props.trees', 'props.trees.why', 'props.trees.height', 'props.turbines', 'props.turbines.why',
+export const EXTRAS_KEYS = ['preview.why', 'context.layer', 'context.layer.why', 'energy.layer', 'energy.layer.why', 'detail.layer', 'detail.layer.why', 'detail.3d', 'detail.3d.why', 'detail.3d.why.closed', 'geology.view', 'screening.view', 'screening.why', 'screening.legend', 'screening.loading', 'screening.error',
+  'views.title', 'layer.labels', 'layer.labels.why', 'pits.quarries', 'pits.quarries.why', 'layer.scale', 'layer.scale.why', 'layer.generation', 'layer.generation.why', 'layer.substations', 'layer.substations.why', 'layer.transmission', 'layer.transmission.why', 'layer.power.print', 'props.trees', 'props.trees.why', 'props.trees.why.closed', 'props.trees.height', 'props.turbines', 'props.turbines.why',
   'props.pylons', 'props.pylons.why', 'pits.coal', 'pits.coal.why', 'pits.unknown', 'pits.unknown.why', 'pits.quarry', 'pits.quarry.why'];
 
 // ul: the layer list; props / subsurface: the bundle's sections (or null);
@@ -85,7 +85,7 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
         ? `<label class="range" data-hide-looks="anthropogenic">${text('props.trees.height', { x: '' }).replace(/[\s×]+$/, '')}${input}<output data-x="×">×${zExag}</output></label>`
         : `<label class="range" data-hide-looks="anthropogenic">${text('props.trees.height', { x: `<output>${zExag}</output>` })}${input}</label>`;
     li.innerHTML = `<label class="check"><input type="checkbox" checked data-prop="${kind}">${text(`props.${kind}`)}${whyButton(text('preview.why'))}</label>${treeSlot ? '' : slider}
-      ${whyBox(`<p>${text(`props.${kind}.why`)}</p>`)}`;
+      ${whyBox(`<p>${text(kind === 'trees' && ring3d?.every && ring3d.full?.model_trees ? 'props.trees.why.closed' : `props.${kind}.why`)}</p>`)}`;
     ul.append(li);
     if (treeSlot && slider) treeSlot.insertAdjacentHTML('beforeend', slider);
   }
@@ -352,7 +352,7 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
     const host = contextSlot || ul.appendChild(document.createElement('li'));
     host.innerHTML = `<h3>${text('views.title')}</h3>
       <div class="context-views" role="group" aria-label="${text('views.title')}">${VIEWS.map(([v, k]) =>
-        `<label class="check"><input type="checkbox" name="context-view" value="${v}" data-context-view>${text(k)}${v === 'detail' ? whyButton(text('preview.why')) : ''}</label>`).join('')}</div>${screening ? '<div data-screening-key hidden></div>' : ''}${ctx?.detail?.ring3d ? `<label class="check" style="margin-left:1.4rem"><input type="checkbox" data-ring-3d${scene.ring3dOn ? ' checked' : ''}>${text('detail.3d')}</label>` : ''}<div class="inline" data-eye-slot></div>${ctx?.detail ? whyBox(`<p>${text('detail.layer.why', { km: (ctx.detail.pad_m / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 }) })}</p>${ctx.detail.ring3d ? `<p>${text(ctx.detail.ring3d.every ? 'detail.3d.why.every' : 'detail.3d.why')}</p>` : ''}`) : ''}`;
+        `<label class="check"><input type="checkbox" name="context-view" value="${v}" data-context-view>${text(k)}${v === 'detail' ? whyButton(text('preview.why')) : ''}</label>`).join('')}</div>${screening ? '<div data-screening-key hidden></div>' : ''}${ctx?.detail?.ring3d ? `<label class="check" style="margin-left:1.4rem"><input type="checkbox" data-ring-3d${scene.ring3dOn ? ' checked' : ''}>${text('detail.3d')}</label>` : ''}<div class="inline" data-eye-slot></div>${ctx?.detail ? whyBox(`<p>${text('detail.layer.why', { km: (ctx.detail.pad_m / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 }) })}</p>${ctx.detail.ring3d ? `<p>${text(ctx.detail.ring3d.every ? (ring3d?.full?.model_trees ? 'detail.3d.why.closed' : 'detail.3d.why.every') : 'detail.3d.why')}</p>` : ''}`) : ''}`;
     host.dataset.whyRoot = '';
     wireWhy(host);
     const boxes = [...host.querySelectorAll('[data-context-view]')], solid = host.querySelector('[data-ring-3d]');

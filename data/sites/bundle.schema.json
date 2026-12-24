@@ -42,12 +42,15 @@
         "survey_years": { "type": "array", "items": { "type": "string" } },
         "full": {
           "type": "object",
-          "description": "The same file with every tree found, for computers; phones and tablets load the thinned one.",
+          "description": "For computers: every tree found, at its measured crown width, with estimated trees where canopy is still bare; also the model's own trees. Phones and tablets load the thinned file.",
           "required": ["file", "bytes", "trees"],
           "properties": {
             "file": { "type": "string", "pattern": "^[a-z0-9-]+\\.ring3dfull\\.json\\.gz$" },
             "bytes": { "type": "integer" },
-            "trees": { "type": "integer" }
+            "trees": { "type": "integer" },
+            "estimated": { "type": "integer" },
+            "model_trees": { "type": "integer" },
+            "model_estimated": { "type": "integer" }
           }
         }
       }

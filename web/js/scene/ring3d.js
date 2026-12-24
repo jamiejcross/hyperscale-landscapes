@@ -5,7 +5,7 @@
 // the model's, and fewer with distance (pipeline ring3d.py). Colours are
 // softened with distance as the ring's land is. No shadows are cast. A file
 // with every tree (computers only) gets the model's own tree shapes, trunks
-// and all, up to NEAR_M.
+// and all, up to NEAR_M; its estimated trees are always the simple crowns.
 import * as THREE from 'three';
 import { hexRGB } from './apron-math.js';
 import { PALETTES } from './palettes.js';
@@ -61,16 +61,16 @@ export async function createRing3d({ ring, detail, pack, toMm, grid, zExag = 1, 
   if (T) {
     const q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), m4 = new THREE.Matrix4(), Z = new THREE.Vector3(0, 0, 1), unit = {};
     const shape = (arch, near) => unit[`${arch}|${near}`] ||= (g => { geos.push(g); return g; })((!near && CROWN[arch].far || CROWN[arch].near)());
-    const groups = new Map();
+    const groups = new Map(), estimated = T.sources.indexOf('estimated');
     for (let i = 0; i < T.count; i++) {
-      const arch = T.archetypes[T.archetype[i]], near = T.d[i] <= NEAR_M; if (!CROWN[arch]) continue;
-      const k = `${arch}|${near}|${Math.floor(T.x[i] / SQUARE_M)},${Math.floor(T.y[i] / SQUARE_M)}`;
-      if (!groups.has(k)) groups.set(k, { arch, near, idx: [] }); groups.get(k).idx.push(i);
+      const arch = T.archetypes[T.archetype[i]], near = T.d[i] <= NEAR_M, own = near && !!pack.trees.every && T.source[i] !== estimated; if (!CROWN[arch]) continue;
+      const k = `${arch}|${near}|${own}|${Math.floor(T.x[i] / SQUARE_M)},${Math.floor(T.y[i] / SQUARE_M)}`;
+      if (!groups.has(k)) groups.set(k, { arch, near, own, idx: [] }); groups.get(k).idx.push(i);
     }
     let since = 0; const full = {};                  // archetype -> the model's own parts
-    for (const [k, { arch, near, idx }] of groups) {
+    for (const [k, { arch, near, own, idx }] of groups) {
       if (stop()) { dispose(); return null; }
-      const own = near && pack.trees.every, unitR = (own ? ARCHETYPES : CROWN)[arch].unitR;
+      const unitR = (own ? ARCHETYPES : CROWN)[arch].unitR;
       const list = own ? full[arch] ||= ARCHETYPES[arch].parts().map(([g, role]) => { geos.push(g); return [g, role]; }) : [[shape(arch, near), 'crown']];
       for (const [g, role] of list) {
       const mesh = new THREE.InstancedMesh(g, treeMat, idx.length), a = performance.now();

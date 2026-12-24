@@ -69,6 +69,7 @@ export function createProps({ props, grid, heights, zExag = 1, seed = 1, ramp })
   const T = decodeTrees(props);
 
   // ---- trees ----
+  const estimated = T ? T.sources.indexOf('estimated') : -1;       // trees that only close up the canopy: a crown, no trunk
   const treeMeshes = [];             // { mesh, arch, role, idx: [tree indices] }
   if (T) {
     const names = T.archetypes;
@@ -77,7 +78,7 @@ export function createProps({ props, grid, heights, zExag = 1, seed = 1, ramp })
       const all = []; for (let i = 0; i < T.count; i++) if (T.archetype[i] === ai) all.push(i);
       if (!all.length) continue;
       for (const [geom, role] of A.parts()) {
-        const idx = role === 'trunk' ? all.filter(i => drawTrunk(T.count, T.h[i])) : all;
+        const idx = role === 'trunk' ? all.filter(i => T.source[i] !== estimated && drawTrunk(T.count, T.h[i])) : all;
         if (!idx.length) { geom.dispose(); continue; }
         const g = role === 'trunk' ? geom : geom;
         const mesh = new THREE.InstancedMesh(g, null, idx.length);
