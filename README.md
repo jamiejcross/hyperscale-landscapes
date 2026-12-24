@@ -43,8 +43,9 @@ draw an area, and preview it in 3D. From there you can:
   browser, works offline, and can be emailed;
 - download a **print file** for a 3D printer.
 
-The **Context views** at the top of the layers panel show one view at a time,
-on screen only and never in the print. **Terrain** (the default) is the land
+A site opens showing only the model, as a solid block. The **Context views** at
+the top of the layers panel add what lies round it, on screen only and never in
+the print. **Terrain** is the land
 about 1.6 km beyond the model, with the main roads, railways, water, buildings
 and place names, running on from the model's edge with a light fade.
 **Electricity Grid** is the electricity network: pylons, poles and overhead
@@ -57,7 +58,7 @@ sides and geology walls. Labels are a separate layer, off by default.
 
 **Detail ring** carries the model's own survey terrain and map detail on for up
 to 3 km round it, in softer colours, so the site is seen in its surroundings.
-It is on by default at curated sites that have one, works with Terrain and
+It is available at curated sites that have one, works with Terrain and
 Electricity Grid, and is never part of the 3D print files.
 
 ![Auchtertool with the detail ring off and on](docs/img/detail-ring.jpg)

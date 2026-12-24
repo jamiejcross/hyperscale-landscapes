@@ -643,7 +643,7 @@ export function createScene(container) {
   // detail: bundle.detail, the ring of survey LiDAR and full map data (ring.js),
   // built once the model is on screen; osm: the model's parsed features (its coast).
   function disposeContext() {
-    ringJob++; ring3?.dispose(); ring3 = null; ring3Done = null; ring?.dispose(); ring = null;
+    ringJob++; ring3?.dispose(); ring3 = null; ring3Done = null; ring3Job = null; ringStart = null; ring?.dispose(); ring = null;
     for (const a of Object.values(aprons)) a.dispose(); aprons = {}; apron = null; apronEdge = null;
   }
   function setContext(context, { bbox, grid, heights, relief, on = apronOn, detail = null, osm = null, ring3d = null } = {}) {
@@ -657,11 +657,23 @@ export function createScene(container) {
     ctxInner.add(apron.root);
     apron.setLabels(labelsOn);
     apronEdge = 'print';
-    if (detail) buildRing({ context, detail, grid, relief, at, osm, common, ring3d });
+    if (ring3d?.load) { let pack = null; const load = ring3d.load; ring3d = { ...ring3d, load: () => (pack ??= load()) }; }     // one download, whoever asks first
+    if (detail) ringStart = () => buildRing({ context, detail, grid, relief, at, osm, common, ring3d });
+    if (ring3d?.every && ring3d.full?.model_trees) loadModelTrees(ring3d);
     refreshApron();
     return { ...apron.stats, detail: detail ? { pad_m: detail.pad_m, ring3d: ring3d ? { buildings: ring3d.buildings, trees: ring3d.trees, every: !!ring3d.every, survey_years: ring3d.survey_years } : null } : null };
   }
-  // The ring, and the apron outside it, after two frames of the model.
+  // The model's own trees that close up the woodland come in the ring's full file (computers), so it is
+  // fetched just after the model even while the ring is off.
+  let modelTrees = Promise.resolve();
+  function loadModelTrees(ring3d) {
+    const mine = ringJob;
+    modelTrees = new Promise(r => setTimeout(r, 120)).then(() => (mine === ringJob ? ring3d.load() : null))
+      .then(pack => { if (pack?.model_trees && mine === ringJob) setModelTrees(pack.model_trees); }).catch(e => console.error('the model\'s trees:', e));
+  }
+  // The ring, and the apron outside it: built the first time the Detail ring is switched on.
+  let ringStart = null;
+  function wantRing() { const f = ringStart; ringStart = null; f?.(); }
   let ringBuilt = Promise.resolve();
   function buildRing({ context, detail, grid, relief, at, osm, common, ring3d }) {
     const mine = ringJob, frame = () => new Promise(r => setTimeout(r, 60));
@@ -692,7 +704,6 @@ export function createScene(container) {
     if (!ring3d?.load) return;
     const t0 = performance.now(), pack = await ring3d.load(), loadMs = Math.round(performance.now() - t0);
     if (mine !== ringJob) return;
-    if (pack.model_trees) setModelTrees(pack.model_trees);
     const r = await createRing3d({ ring, detail, pack, toMm: ring.toMm, grid, zExag: relief.zExag, seed, ramp: toonRamp, stop: () => mine !== ringJob });
     if (!r) return;
     if (mine !== ringJob) { r.dispose(); return; }
@@ -707,7 +718,7 @@ export function createScene(container) {
     ring3.setVisible('buildings', shown.buildings !== false); ring3.setVisible('receptors', shown.receptors !== false); ring3.setVisible('trees', propShown.trees !== false);
   }
   function showRing3d(on) { ring3On = !!on; if (on && ringOn) wantRing3d(); refreshApron(); }
-  function showDetail(on) { ringOn = !!on; if (on && ring3On) wantRing3d(); refreshApron(); }            // Detail ring
+  function showDetail(on) { ringOn = !!on; if (on) { wantRing(); if (ring3On) wantRing3d(); } refreshApron(); }            // Detail ring
   function setRingSoften(S) { ringSoft = S || null; refreshApron(); }   // (to compare softenings; null: RING_SOFTEN)
   function showContext(on) { apronOn = !!on; refreshApron(); }          // Landscape Context
   function showEnergy(on) { energyOn = !!on; refreshApron(); }          // Energy Context: pylons, poles and lines only
@@ -1677,7 +1688,7 @@ export function createScene(container) {
   }
   function orbitEnd() { if (orbitBase) camera.position.copy(orbitBase.pos); camera.lookAt(controls.target); orbitBase = null; }
 
-  return { renderer, scene, camera, controls, view, meshes, focalMm, setLidar, showLidar, get lidar() { return lidar; }, get lidarMode() { return lidarAlone() ? lidarMode : null; }, setContext, showContext, showEnergy, showDetail, showRing3d, get ring3d() { return ring3; }, ring3dReady: () => ringBuilt.then(() => ring3Job), get ring3dOn() { return ring3On; }, setRingSoften, get ring() { return ring; }, ringReady: () => ringBuilt.then(() => ring?.ready), get detailOn() { return ringOn && !!ring; }, showLabels, get labelsOn() { return labelsOn; }, contextInfo, showScaleBar, setUnits, get scaleBarOn() { return scaleOn; }, get apron() { return apron; }, setModel, setDrape, setLook, setVisible, setView, setSpin, setPointBudget, setSurvey, wantSurvey, surveyNote, pointCloudInfo, get pointBudget() { return pcBudget; },
+  return { renderer, scene, camera, controls, view, meshes, focalMm, setLidar, showLidar, get lidar() { return lidar; }, get lidarMode() { return lidarAlone() ? lidarMode : null; }, setContext, showContext, showEnergy, showDetail, showRing3d, get ring3d() { return ring3; }, modelTreesReady: () => modelTrees, ring3dReady: () => ringBuilt.then(() => ring3Job), get ring3dOn() { return ring3On; }, setRingSoften, get ring() { return ring; }, ringReady: () => ringBuilt.then(() => ring?.ready), get detailOn() { return ringOn && !!ring; }, showLabels, get labelsOn() { return labelsOn; }, contextInfo, showScaleBar, setUnits, get scaleBarOn() { return scaleOn; }, get apron() { return apron; }, setModel, setDrape, setLook, setVisible, setView, setSpin, setPointBudget, setSurvey, wantSurvey, surveyNote, pointCloudInfo, get pointBudget() { return pcBudget; },
     cameraAngles, setCameraAngles, setInkWidth, setBrushwork,
     setSun, setFov, setHeightScale, setBackground, setPrintColours, setScreenColours, setShadow, grab,
     pause, resume, pickGround, renderAt, keyNudge, orbitStart, orbitTo, orbitEnd, setCarto, setMist, setContours, lookNotes, cartoInfo, electricity, setGeology, showGeology, setGeologyLabels, setPits, showPits, showPitClass, get geology() { return (geology || pits) && { walls: !!geology, panel: geology?.panel, on: geologyOn, shown: !!geology?.mesh.visible || (!!pits && pitsOn && pits.anyShown), attribution: geology?.attribution ?? pitsMeta.attribution, sub: geology?.sub ?? pitsMeta.sub, instance: geology, nonCommercial: geology ? geology.nonCommercial : pitsMeta.nonCommercial }; }, setProps, setPropsVisible, setTreeFactor, get props() { return props; }, get pits() { return pits; }, setDatacentre, showDatacentre, datacentreInfo, showBoundary, get boundaryOn() { return boundaryOn; }, setWaterSupply, showWaterSupply, get supplyOn() { return supplyOn; }, setSurfaceWater, showSurfaceWater, setSurfaceWaterOpacity, get runoffOn() { return runoffOn; }, setPollutionPins, showPollutionPins, selectPollution, setPollutionLabels, setRecordPins, showRecordLayer, setSiteLayers, showSiteLayer, setSiteOpacity, repaintSites, get siteShown() { return sites ? sites.shown() : new Set(); }, get siteOpacity() { return sites?.opacity ?? null; }, get recordsShown() { return records ? records.shown() : new Set(); }, get spriOn() { return spriOn; }, setEmissions, showEmissions, setEmissionsView, get emisOn() { return emisOn; }, get emissions() { return emis ? { ...emis.current, opacity: emis.opacity } : null; }, get spriSelection() { return spri?.selection ?? null; }, get spriLabelsOn() { return spri?.labelsOn ?? true; }, get runoffOpacity() { return runoff?.opacity ?? null; }, get datacentreOn() { return dcOn; } };

@@ -21,16 +21,13 @@ export const EXTRAS_KEYS = ['preview.why', 'context.layer', 'context.layer.why',
 // Each layer row's explanation: a small ▾ button after the name (inside the
 // label, but with no text of its own, so the label's text stays the name)
 // opens the note below. wireWhy(root) is safe to call more than once.
-// Context views on at first: Terrain and Electricity Grid together (JC, 26 Nov 2026),
-// and the Detail ring where the site has one (detail-ring brief, Dec 2026).
-export const DEFAULT_CONTEXT = 'landscape,energy,detail';
 // The views to show for a request `v`, of those this site has (`views`):
-// Geological stands alone; one view is always on.
+// Geological and Visual screening stand alone. With no request, none: only the
+// model shows when a site opens (JC, 24 Dec 2026).
 export function contextViews(v, views) {
-  let on = views.filter(k => String(v || '').split(',').includes(k));
-  for (const k of ['geology', 'screening']) if (on.includes(k)) on = [k];
-  if (!on.length) on = views.filter(k => DEFAULT_CONTEXT.split(',').includes(k));
-  return on.length ? on : views.slice(0, 1);
+  const on = views.filter(k => String(v || '').split(',').includes(k));
+  for (const k of ['geology', 'screening']) if (on.includes(k)) return [k];
+  return on;
 }
 // The context views ticked, in the order of urlstate.js CONTEXT_VIEWS; null if none.
 export const contextViewValue = () => [...document.querySelectorAll('[data-context-view]:checked')].map(r => r.value).join(',') || null;
@@ -358,7 +355,7 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
     const boxes = [...host.querySelectorAll('[data-context-view]')], solid = host.querySelector('[data-ring-3d]');
     if (solid) solid.onchange = () => { scene.showRing3d(solid.checked); onChange(); };
     // Terrain, Electricity Grid and Detail ring can be on together (JC, 26 Nov 2026);
-    // Geological and Visual screening stand alone. One view is always on.
+    // Geological and Visual screening stand alone. With none on, the model stands as a solid block.
     const ALONE = ['geology', 'screening']; let before = '';
     setView = (v, { notify = true } = {}) => {
       const on = contextViews(v, VIEWS.map(([x]) => x));
@@ -367,15 +364,14 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
       if (solid) solid.disabled = !on.includes('detail');
       screening?.show(on.includes('screening'));
       const geoOn = on.includes('geology');
-      if (soil) soil.checked = geoOn; if (geo) geo.checked = geoOn;
+      if (soil) soil.checked = geoOn || !on.length; if (geo) geo.checked = geoOn;
       soil?.dispatchEvent(new Event('change'));                 // the studio applies both
-      if (notify) { onContextView(on.join(',')); onChange(); }
+      if (notify) { onContextView(on.join(',') || null); onChange(); }
     };
     for (const r of boxes) r.onchange = () => {
       let on = boxes.filter(b => b.checked).map(b => b.value);
       if (r.checked) { if (r.value === 'screening') before = on.filter(k => k !== 'screening').join(','); on = ALONE.includes(r.value) ? [r.value] : on.filter(k => !ALONE.includes(k)); }
       else if (r.value === 'screening') on = [before];         // back to the views it took the place of
-      else if (!on.length) { r.checked = true; return; }      // keep one view on
       setView(on.join(','));
     };
     setView(contextView, { notify: false });

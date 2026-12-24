@@ -7,7 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import { bandMesh, boxed, decodeElements, groupByTile, plainContext, ringRect, ringSampler, ringSoften, ringVectors, RING_SOFTEN, RING_TEXTURE_MAX, stripTiles, tilePlan, tileVectors } from '../../web/js/scene/ring-math.js';
 import { decodeContextGrid } from '../../web/js/scene/apron-math.js';
 import { CONTEXT_VIEWS, parseView, viewSearch } from '../../web/js/urlstate.js';
-import { contextViews, DEFAULT_CONTEXT } from '../../web/js/scene/extras.js';
+import { contextViews } from '../../web/js/scene/extras.js';
 import { parseOSM } from '../../web/js/data/overpass.js';
 
 const encode = (rows) => { const d = Int16Array.from(rows.flatMap(r => r.map((v, i) => Math.round(v * 10) - (i ? Math.round(r[i - 1] * 10) : 0)))); return Buffer.from(d.buffer).toString('base64'); };
@@ -95,10 +95,10 @@ test('context views: any of Terrain, Electricity Grid and Detail ring; Geologica
   }
   assert.deepEqual(contextViews('detail,geology', all), ['geology']);
   assert.deepEqual(parseView('?ctx=detail,geology'), {});
-  assert.equal(contextViews(null, all).join(','), DEFAULT_CONTEXT);
-  assert.deepEqual(contextViews('detail', ['landscape', 'energy']), ['landscape', 'energy']);   // a site with no ring
+  assert.deepEqual(contextViews(null, all), []);                                                 // only the model at first
+  assert.deepEqual(contextViews('landscape,detail', ['landscape', 'energy']), ['landscape']);    // a site with no ring
   assert.deepEqual(contextViews('landscape,energy', all), ['landscape', 'energy']);             // links made before the ring
-  assert.deepEqual(contextViews(null, ['geology']), ['geology']);
+  assert.deepEqual(contextViews(null, ['geology']), []);
 });
 
 test('the print never reads the ring', () => {
