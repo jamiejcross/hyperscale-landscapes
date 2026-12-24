@@ -24,6 +24,8 @@ def test_thinning_keeps_the_tallest_and_widens_what_stands_for_several():
     assert keep.tolist() == [1, 3]                    # one in each cell; the tree inside the model (distance 0) is the model's
     assert count.tolist() == [3, 1]
     assert drawn == pytest.approx([2 * 3 ** 0.5, 2.0])
+    keep, count, drawn = R.thin(x, y, h, crown, np.array([1.0, 1.0, 1.0, 1.0, 0.0]), bands=R.EVERY)
+    assert keep.tolist() == [0, 1, 2, 3] and set(count) == {1} and set(drawn) == {2.0}     # the full file: all of them, as measured
     _, n, wide = R.thin(np.full(50, 1.0), np.full(50, 1.0), np.arange(50.0), np.full(50, 2.0), np.full(50, 900.0))
     assert n.tolist() == [50] and wide == pytest.approx([R.WIDEST * 15])
 
@@ -56,3 +58,9 @@ def test_the_baked_file_matches_its_bundle(path):
     assert len(d) == note["trees"] and d.min() >= 0 and d.max() < 1.5 * b["detail"]["pad_m"]
     assert (d == 0).mean() < 0.001                   # none on the model, but for rounding at its edge
     assert max(t["h"]) < 45
+    if "full" in note:
+        f = path.with_name(note["full"]["file"])
+        every = json.loads(gzip.decompress(f.read_bytes()))
+        assert note["full"]["bytes"] == f.stat().st_size < 1_000_000
+        assert every["buildings"] == pack["buildings"] and every["trees"]["every"] and "every" not in pack["trees"]
+        assert note["full"]["trees"] == every["trees"]["count"] == every["trees"]["stands_for"] > note["trees"]

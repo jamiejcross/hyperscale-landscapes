@@ -7,7 +7,7 @@ import { allCoords, bboxOfCoords, bboxSizeKm, makeProjection, polygonsOf, printe
 import { createPicker } from './picker.js';
 import { scotWater as bundleWater, scotPollution as bundlePollution, siteSections, usRecords, embedImages, fetchDataURL } from './data/sections.js';
 import { REGIONS, DEFAULT_REGION, region as regionInfo, regionOf, formatDate, formatArea } from './region.js';
-import { listSites, loadEyelevel, loadRing3d, loadSite, loadSurveyPoints } from './data/sites.js';
+import { listSites, loadEyelevel, loadRing3d, lightDevice, loadSite, loadSurveyPoints } from './data/sites.js';
 import { fetchOSM, parseOSM } from './data/overpass.js';
 import { loadElevation, ATTRIBUTION as ELEV_ATTRIBUTION } from './data/elevation.js';
 import { readBoundary } from './data/upload.js';
@@ -452,7 +452,7 @@ function showPreview() {
   // Site extras from the bundle: 3D props, geology walls, pits (screen only; shared with the offline viewer).
   mountExtras(ul, scene, { props: state.bundle?.props, subsurface: state.bundle?.subsurface, grid: model.grid, heights: model.heights,
     zExag: opts.zExag, seed: siteSeed(), text: t, treeSlot: studio.part('modelSet'), onChange: () => { refreshCaption(); studio.renderLegend(); },
-    context: state.bundle?.context || null, detail: state.bundle?.detail || null, ring3d: state.bundle?.ring3d ? { ...state.bundle.ring3d, load: (b => () => loadRing3d(b))(state.bundle) } : null, osm, bbox: state.bundle?.bbox || null, relief: reliefOf(model, opts),
+    context: state.bundle?.context || null, detail: state.bundle?.detail || null, ring3d: state.bundle?.ring3d ? { ...state.bundle.ring3d, every: !!state.bundle.ring3d.full && !lightDevice(), load: (b => () => loadRing3d(b))(state.bundle) } : null, osm, bbox: state.bundle?.bbox || null, relief: reliefOf(model, opts),
     contextSlot: $('context-slot'), contextView: pendingView?.ctx ?? state.ctxView, onContextView: v => { state.ctxView = v; writeUrl(); },
     labels: pendingView?.labels ?? scene.labelsOn, onLabels: () => writeUrl(),
     water: scotWater(), waterLayers: state.layers.water?.sublayers || null,

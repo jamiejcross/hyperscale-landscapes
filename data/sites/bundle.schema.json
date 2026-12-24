@@ -39,7 +39,17 @@
         "label": { "const": "CONTEXT" },
         "buildings": { "type": "integer" },
         "trees": { "type": "integer" },
-        "survey_years": { "type": "array", "items": { "type": "string" } }
+        "survey_years": { "type": "array", "items": { "type": "string" } },
+        "full": {
+          "type": "object",
+          "description": "The same file with every tree found, for computers; phones and tablets load the thinned one.",
+          "required": ["file", "bytes", "trees"],
+          "properties": {
+            "file": { "type": "string", "pattern": "^[a-z0-9-]+\\.ring3dfull\\.json\\.gz$" },
+            "bytes": { "type": "integer" },
+            "trees": { "type": "integer" }
+          }
+        }
       }
     },
     "eyelevel": {

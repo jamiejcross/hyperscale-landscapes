@@ -3,11 +3,14 @@
 // at a time so that the page stays responsive. The buildings are the model's
 // own kind of block at heights measured by LiDAR; the trees are simpler than
 // the model's, and fewer with distance (pipeline ring3d.py). Colours are
-// softened with distance as the ring's land is. No shadows are cast.
+// softened with distance as the ring's land is. No shadows are cast. A file
+// with every tree (computers only) gets the model's own tree shapes, trunks
+// and all, up to NEAR_M.
 import * as THREE from 'three';
 import { hexRGB } from './apron-math.js';
 import { PALETTES } from './palettes.js';
 import { rng } from './props-math.js';
+import { ARCHETYPES, partColour } from './props.js';
 import { ringSoften, RING_SOFTEN } from './ring-math.js';
 import { bySquare, ringBlocks, ringFootprints, ringTrees, softened } from './ring3d-math.js';
 
@@ -64,18 +67,22 @@ export async function createRing3d({ ring, detail, pack, toMm, grid, zExag = 1, 
       const k = `${arch}|${near}|${Math.floor(T.x[i] / SQUARE_M)},${Math.floor(T.y[i] / SQUARE_M)}`;
       if (!groups.has(k)) groups.set(k, { arch, near, idx: [] }); groups.get(k).idx.push(i);
     }
-    let since = 0;
+    let since = 0; const full = {};                  // archetype -> the model's own parts
     for (const [k, { arch, near, idx }] of groups) {
       if (stop()) { dispose(); return null; }
-      const g = shape(arch, near), mesh = new THREE.InstancedMesh(g, treeMat, idx.length), a = performance.now();
+      const own = near && pack.trees.every, unitR = (own ? ARCHETYPES : CROWN)[arch].unitR;
+      const list = own ? full[arch] ||= ARCHETYPES[arch].parts().map(([g, role]) => { geos.push(g); return [g, role]; }) : [[shape(arch, near), 'crown']];
+      for (const [g, role] of list) {
+      const mesh = new THREE.InstancedMesh(g, treeMat, idx.length), a = performance.now();
       idx.forEach((i, n) => {
-        const x = T.x[i] * mmPerM, y = T.y[i] * mmPerM, w = Math.max(1, T.crownR[i]) * mmPerM / CROWN[arch].unitR;
+        const x = T.x[i] * mmPerM, y = T.y[i] * mmPerM, w = Math.max(1, T.crownR[i]) * mmPerM / unitR;
         mesh.setMatrixAt(n, m4.compose(v.set(x, y, ring.zAt(x, y) - 0.05), q.setFromAxisAngle(Z, rng(seed ^ i)() * Math.PI * 2), s.set(w, w, T.h[i] * mmPerM * zExag)));
       });
-      mesh.name = `ring-tree-${k}`; mesh.userData.trees = { arch, idx }; mesh.computeBoundingSphere();
-      add(mesh, 'trees'); stats.trees += idx.length; stats.triangles += idx.length * (g.index ? g.index.count : g.attributes.position.count) / 3;
+      mesh.name = `ring-tree-${k}|${role}`; mesh.userData.trees = { arch, idx, role }; mesh.computeBoundingSphere();
+      add(mesh, 'trees'); if (role === 'crown') stats.trees += idx.length; stats.triangles += idx.length * (g.index ? g.index.count : g.attributes.position.count) / 3;
       longest = Math.max(longest, performance.now() - a);
       if ((since += idx.length) > BATCH) { since = 0; await pause(); }
+      }
     }
   }
 
@@ -93,7 +100,7 @@ export async function createRing3d({ ring, detail, pack, toMm, grid, zExag = 1, 
       col.needsUpdate = true;
     }
     for (const m of parts.trees) {
-      const { arch, idx } = m.userData.trees, p = (P.props?.[arch === 'young' ? 'broadleaf' : arch] || P.props.broadleaf).crown, base = hexRGB(Array.isArray(p) ? p[0] : p);
+      const { arch, idx, role } = m.userData.trees, base = hexRGB(partColour(P, arch, role));
       idx.forEach((i, n) => { const j = 1 + (rng(seed ^ (i * 31))() - 0.5) * 0.14, [r, g, b] = softened(base.map(u => Math.min(255, u * j)), soft(T.d[i]), bg); m.setColorAt(n, c.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace)); });
       m.instanceColor.needsUpdate = true;
     }

@@ -24,7 +24,11 @@ Trees
 The survey is read once for both, over the network, and is not kept: only the
 canopy grid is cached.
 
-    python -m hyperscale_landscapes.ring3d SITE [--out FILE]
+    python -m hyperscale_landscapes.ring3d SITE [--full] [--out FILE]
+
+``--full`` also writes ``<site>.ring3dfull.json.gz``: the same buildings with
+every tree that was found, for computers. Phones and tablets load the thinned
+file. A site that has a full file gets a new one at each run.
 
 prints the time each step took and the size of the file.
 """
@@ -43,6 +47,7 @@ from .providers import DEFAULT_CACHE, BBox
 
 SCHEMA = "hyperscale-landscapes/ring3d@1"
 BANDS = [(800.0, 10.0), (1500.0, 15.0), (float("inf"), 25.0)]      # (metres from the model's edge, cell in metres)
+EVERY = [(float("inf"), None)]          # the full file: no thinning
 WIDEST = 0.6
 TOWER = {"taller_than_m": 15.0, "within_m": 6.0, "share_of_height": 0.7}
 
@@ -60,6 +65,11 @@ def thin(x, y, h, crown, d, bands=BANDS):
         i = np.nonzero((d > lo) & (d <= hi))[0]
         lo = hi
         if not len(i):
+            continue
+        if cell is None:
+            keep.append(i)
+            count.append(np.ones(len(i), int))
+            drawn.append(crown[i])
             continue
         key = np.floor(y[i] / cell).astype(np.int64) * 1_000_003 + np.floor(x[i] / cell).astype(np.int64)
         order = np.lexsort((-h[i], key))
@@ -94,8 +104,8 @@ def cut_outside(geom, W: float, H: float) -> list:
     return [[r(p.exterior), *[r(q) for q in p.interiors]] for p in getattr(g, "geoms", [g]) if p.geom_type == "Polygon" and p.area >= 1]
 
 
-def compute(site_id: str, bundle: dict, site: dict, cache_dir: Path = DEFAULT_CACHE) -> tuple[dict, dict]:
-    """(the file's contents, seconds taken by each step)."""
+def compute(site_id: str, bundle: dict, site: dict, cache_dir: Path = DEFAULT_CACHE, full: bool = False) -> tuple[dict, dict | None, dict]:
+    """(the file's contents, the full file's or None, seconds taken by each step)."""
     from pyproj import Transformer
     from rasterio.transform import from_origin
     from . import detail as D
@@ -153,24 +163,26 @@ def compute(site_id: str, bundle: dict, site: dict, cache_dir: Path = DEFAULT_CA
     x, y, e, n, tops = x[~edge], y[~edge], e[~edge], n[~edge], {k: v[~edge] for k, v in tops.items()}
     d = distance(x, y, W, H)
     lap("find_trees")
-    i, count, crown = thin(x, y, tops["h"], tops["crown_r"], d)
     wl = woodland.fetch(bb, cache_dir, osm_elements=elements)
-    kind = trees.classify(e[i], n[i], tops["h"][i], wl)
-    on = ~kind["drop"]
     x0, y0, x1, y1 = _rect(det)
-    on &= (x[i] >= x0) & (x[i] <= x1) & (y[i] >= y0) & (y[i] <= y1)
-    lap("tree_types")
-
-    j = i[on]
-    packed = encode_trees(x[j] - x0, y[j] - y0, tops["h"][j], crown[on], kind["archetype"][on], kind["source"][on], x1 - x0, y1 - y0)
     years = sorted({v for p in set(used) | set(dsm_used) if (v := (lidar.PROGRAMME_CAPTURE.get(p) or {}).get("years"))})
-    out = {"schema": SCHEMA, "label": "CONTEXT", "site": site_id, "pad_m": det["pad_m"], "frame": det["frame"], "survey_years": years, "survey_gap_fraction": round(gaps, 4),
-           "buildings": {**(heights or {}), "in_ring": len(ids), "cut": cut},
-           "trees": {**packed, "x0_m": round(x0, 2), "y0_m": round(y0, 2), "archetypes": trees.ARCHETYPES, "sources": trees.SOURCES,
-                     "detected": int((d > 0).sum()), "stands_for": int(count[on].sum()), "tower_edges_left_out": int(edge.sum()), "tower_rule": TOWER, "bands_m": [[None if b == float("inf") else b, s] for b, s in BANDS],
-                     "attribution": "Trees: " + " ".join(BH.lidar_credit(p) for p in dsm_used)}}
-    lap("pack")
-    return out, secs
+
+    def contents(bands):
+        i, count, crown = thin(x, y, tops["h"], tops["crown_r"], d, bands)
+        kind = trees.classify(e[i], n[i], tops["h"][i], wl)
+        on = ~kind["drop"]
+        on &= (x[i] >= x0) & (x[i] <= x1) & (y[i] >= y0) & (y[i] <= y1)
+        j = i[on]
+        packed = encode_trees(x[j] - x0, y[j] - y0, tops["h"][j], crown[on], kind["archetype"][on], kind["source"][on], x1 - x0, y1 - y0)
+        return {"schema": SCHEMA, "label": "CONTEXT", "site": site_id, "pad_m": det["pad_m"], "frame": det["frame"], "survey_years": years, "survey_gap_fraction": round(gaps, 4),
+                "buildings": {**(heights or {}), "in_ring": len(ids), "cut": cut},
+                "trees": {**packed, "x0_m": round(x0, 2), "y0_m": round(y0, 2), "archetypes": trees.ARCHETYPES, "sources": trees.SOURCES, **({"every": True} if bands is EVERY else {}),
+                          "detected": int((d > 0).sum()), "stands_for": int(count[on].sum()), "tower_edges_left_out": int(edge.sum()), "tower_rule": TOWER, "bands_m": [[None if b == float("inf") else b, s] for b, s in bands],
+                          "attribution": "Trees: " + " ".join(BH.lidar_credit(p) for p in dsm_used)}}
+
+    out, every = contents(BANDS), contents(EVERY) if full else None
+    lap("tree_types_and_pack")
+    return out, every, secs
 
 
 def _rect(det: dict) -> tuple:
@@ -178,7 +190,7 @@ def _rect(det: dict) -> tuple:
     return e["x0_m"], e["y_top_m"] - e["h"] * e["dy_m"], e["x0_m"] + e["w"] * e["dx_m"], e["y_top_m"]
 
 
-def bake(site_id: str, out: Path | None = None) -> dict:
+def bake(site_id: str, out: Path | None = None, full: bool = False) -> dict:
     """Write the site's file; with no ``out``, also name it in the bundle."""
     from .bake import _write
     sites, t0 = data_dir() / "sites", time.time()
@@ -188,13 +200,19 @@ def bake(site_id: str, out: Path | None = None) -> dict:
         raise SystemExit(f"{site_id}: no detail ring")
     if site["properties"].get("region") == "US-NY":
         raise SystemExit(f"{site_id}: New York has no surface survey to measure from")
-    sec, secs = compute(site_id, bundle, site)
-    data = gzip.compress(json.dumps(sec, separators=(",", ":")).encode(), 9, mtime=0)
+    full = not out and (full or "full" in bundle.get("ring3d", {}))
+    sec, every, secs = compute(site_id, bundle, site, full=full)
+    pack = lambda s: gzip.compress(json.dumps(s, separators=(",", ":")).encode(), 9, mtime=0)
+    data = pack(sec)
     f = Path(out) if out else sites / f"{site_id}.ring3d.json.gz"
     f.write_bytes(data)
     if not out:
         bundle = json.loads(gzip.decompress(path.read_bytes()))          # read again: another step may have written it meanwhile
         bundle["ring3d"] = {"file": f.name, "bytes": len(data), "label": "CONTEXT", "buildings": len(sec["buildings"].get("rows", {})), "trees": sec["trees"]["count"], "survey_years": sec["survey_years"]}
+        if every:
+            g = sites / f"{site_id}.ring3dfull.json.gz"
+            g.write_bytes(pack(every))
+            bundle["ring3d"]["full"] = {"file": g.name, "bytes": g.stat().st_size, "trees": every["trees"]["count"]}
         _write(path, bundle)
     B = sec["buildings"]
     checks = {}
@@ -202,7 +220,7 @@ def bake(site_id: str, out: Path | None = None) -> dict:
         checks[B["checks"][r[4]]] = checks.get(B["checks"][r[4]], 0) + 1
     return {"site": site_id, "file": str(f), "bytes": len(data), "bundle_bytes": path.stat().st_size, "seconds": round(time.time() - t0, 1), "steps": secs,
             "buildings_in_ring": B["in_ring"], "measured": len(B["rows"]), "checks": checks, "cut_at_edge": len(B["cut"]), "tallest_m": max(r[0] for r in B["rows"].values()) / 10,
-            "tower_edges_left_out": sec["trees"]["tower_edges_left_out"], "trees_detected": sec["trees"]["detected"], "trees_drawn": sec["trees"]["count"], "stands_for": sec["trees"]["stands_for"], "survey_gap_fraction": sec["survey_gap_fraction"],
+            "tower_edges_left_out": sec["trees"]["tower_edges_left_out"], "trees_detected": sec["trees"]["detected"], "trees_drawn": sec["trees"]["count"], "stands_for": sec["trees"]["stands_for"], "survey_gap_fraction": sec["survey_gap_fraction"], "full": bundle["ring3d"].get("full") if every else None,
             "bytes_buildings": len(gzip.compress(json.dumps(B).encode(), 9)), "bytes_trees": len(gzip.compress(json.dumps(sec["trees"]).encode(), 9))}
 
 
@@ -210,5 +228,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("site")
     ap.add_argument("--out", help="write here instead, and leave the bundle as it is")
+    ap.add_argument("--full", action="store_true", help="also write the file with every tree, for computers")
     a = ap.parse_args()
-    print(json.dumps(bake(a.site, a.out), indent=1))
+    print(json.dumps(bake(a.site, a.out, a.full), indent=1))

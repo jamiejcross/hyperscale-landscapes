@@ -48,8 +48,11 @@ export async function loadEyelevel(bundle) {
 }
 
 // Buildings and trees in 3D across the detail ring (pipeline ring3d.py; trial), fetched after the ring is on screen.
+// A site may also have a fuller file with every tree; phones and tablets keep to the lighter one.
+export const ring3dFile = (note, light) => (!light && note.full || note).file;
+export const lightDevice = () => !!globalThis.matchMedia?.('(max-width: 700px), (pointer: coarse)').matches;
 export async function loadRing3d(bundle) {
-  const r = await fetch(`data/sites/${bundle.ring3d.file}`);
+  const r = await fetch(`data/sites/${ring3dFile(bundle.ring3d, lightDevice())}`);
   if (!r.ok) throw new Error(`ring buildings and trees ${r.status}`);
   return JSON.parse(strFromU8(gunzipSync(new Uint8Array(await r.arrayBuffer()))));
 }

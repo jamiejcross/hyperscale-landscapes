@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { ring3dFile } from '../../web/js/data/sites.js';
 import { bySquare, ringBlocks, ringFootprints, ringTrees, softened } from '../../web/js/scene/ring3d-math.js';
 
 const square = (id, x, tags = {}) => ({ t: 'w', id, tags: { building: 'yes', ...tags }, g: [0, x, 0, 10, 10, 0, 0, -10, -10, 0] });       // micro-degrees
@@ -35,12 +36,18 @@ test('squares hold every item once, and softening moves toward grey and the back
   assert.deepEqual(softened([200, 100, 0], { desat: 0, blend: 1 }, [9, 8, 7]), [9, 8, 7]);
 });
 
+test('phones and tablets load the lighter file, computers the full one where there is one', () => {
+  const both = { file: 'a', full: { file: 'b' } };
+  assert.deepEqual([ring3dFile(both, true), ring3dFile(both, false), ring3dFile({ file: 'a' }, false)], ['a', 'b', 'a']);
+});
+
 test('each baked file has every tree in the ring, and nothing that prints reads it', () => {
   const dir = new URL('../../data/sites/', import.meta.url);
   for (const f of readdirSync(dir).filter(n => n.endsWith('.ring3d.json.gz'))) {
     const pack = JSON.parse(gunzipSync(readFileSync(new URL(f, dir)))), b = JSON.parse(gunzipSync(readFileSync(new URL(f.replace('ring3d', 'bundle'), dir))));
     const M = 111320, W = (b.bbox.max_lon - b.bbox.min_lon) * M * Math.cos((b.bbox.min_lat + b.bbox.max_lat) / 2 * Math.PI / 180), H = (b.bbox.max_lat - b.bbox.min_lat) * M;
     const T = ringTrees(pack, W, H); assert.equal(T.count, b.ring3d.trees);
+    if (b.ring3d.full) { const E = JSON.parse(gunzipSync(readFileSync(new URL(b.ring3d.full.file, dir)))); assert.ok(E.trees.every); assert.equal(ringTrees(E, W, H).count, b.ring3d.full.trees); }
     for (let i = 0; i < T.count; i++) if (T.d[i] > b.detail.pad_m * 1.5 || T.h[i] < 4 || T.crownR[i] <= 0) assert.fail(`${f}: tree ${i}`);
   }
   for (const f of ['geom/model.js', 'export/threemf.js', 'export/stl.js', 'export/section.js', 'export/walls.js']) {

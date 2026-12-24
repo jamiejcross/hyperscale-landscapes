@@ -44,14 +44,14 @@ export function supportGeometries() {
 
 // Archetypes: parts as [geometry, colour role]; unitR = crown radius at unit scale.
 // Order matches trees.ARCHETYPES in the pipeline (bundle codes 0..4).
-const ARCHETYPES = {
+export const ARCHETYPES = {
   broadleaf: { unitR: 0.40, parts: () => [[cyl(0.05, 0.07, 0.45, 0), 'trunk'], [blob(0.36, 1.12, 1.05, 0.8, 0.66, 1), 'crown']] },
   spruce: { unitR: 0.20, parts: () => [[cyl(0.03, 0.04, 0.2, 0), 'trunk'], [cone(0.2, 0.86, 0.14), 'crown']] },
   scots_pine: { unitR: 0.33, parts: () => [[cyl(0.03, 0.045, 0.72, 0), 'trunk'], [blob(0.3, 1.1, 0.9, 0.42, 0.82), 'crown'], [blob(0.18, 1, 1, 0.5, 0.72), 'crown2']] },
   birch: { unitR: 0.20, parts: () => [[cyl(0.022, 0.03, 0.6, 0), 'trunk'], [blob(0.2, 1, 1, 1.6, 0.66, 1), 'crown']] },
   young: { unitR: 0.30, parts: () => [[cyl(0.03, 0.04, 0.15, 0), 'trunk'], [cone(0.3, 0.85, 0.15), 'crown']] },
 };
-function partColour(P, arch, role) {
+export function partColour(P, arch, role) {
   const p = P.props[arch] || P.props.broadleaf;
   if (role === 'trunk') return p.trunk || TRUNK;
   const c = (arch === 'young' ? P.props.broadleaf.crown : p.crown);

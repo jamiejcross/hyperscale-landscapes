@@ -655,7 +655,7 @@ export function createScene(container) {
     apronEdge = 'print';
     if (detail) buildRing({ context, detail, grid, relief, at, osm, common, ring3d });
     refreshApron();
-    return { ...apron.stats, detail: detail ? { pad_m: detail.pad_m, ring3d: ring3d ? { buildings: ring3d.buildings, trees: ring3d.trees, survey_years: ring3d.survey_years } : null } : null };
+    return { ...apron.stats, detail: detail ? { pad_m: detail.pad_m, ring3d: ring3d ? { buildings: ring3d.buildings, trees: ring3d.trees, every: !!ring3d.every, survey_years: ring3d.survey_years } : null } : null };
   }
   // The ring, and the apron outside it, after two frames of the model.
   let ringBuilt = Promise.resolve();

@@ -563,3 +563,16 @@ The highest LiDAR surface along a power line is its wires, which stood in the ma
   - Eye level stands only on the model, close to the site, where few lines cross the view. The 10 km maps changed much more.
   - At sites with no listed viewpoint the opening point is chosen by the tool from this surface, so it could move.
 - The earlier sheets and GeoTIFFs are kept in `output/ztv-before-power-line-fix/`.
+
+### Every tree at Auchtertool, on computers (24 Dec 2026)
+
+JC compared an example with the current version and asked for it at `auchtertool-cato`. `ring3d.py --full` writes a second file, `auchtertool-cato.ring3dfull.json.gz`, with every tree top found and no thinning. Trees within 800 m of the model get the model's own shapes, with trunks.
+
+| | Lighter file | Full file |
+|---|---|---|
+| Loaded by | phones and tablets (touch, or up to 700 px wide) | computers |
+| Trees | 40,395 | 108,815 |
+| File | 0.31 MB | 0.67 MB |
+| Triangles, with buildings | 794,140 | 3,023,800 |
+
+The surroundings add about 2 ms a frame with the full file and up to 1 ms with the lighter one (M3 Max, 1724 x 1076). It has not been tried on a phone or an older computer. A computer with a touch screen as its main pointer also gets the lighter file. The other sites have only the lighter file.
