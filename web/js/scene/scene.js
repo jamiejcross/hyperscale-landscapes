@@ -120,7 +120,7 @@ export function createScene(container) {
   // close, low view never passes into the slab (clampCamera).
   const clampTmp = new THREE.Vector3();
   function clampTarget() {
-    const t = controls.target, hx = (modelWmm || span) / 2, hz = (modelHmm || span) / 2;
+    const t = controls.target, room = lidarAlone() ? lidar.halfSpan : null, hx = room || (modelWmm || span) / 2, hz = room || (modelHmm || span) / 2;
     clampTmp.set(THREE.MathUtils.clamp(t.x, -hx, hx), THREE.MathUtils.clamp(t.y, 0, Math.max(H * 2, 1)), THREE.MathUtils.clamp(t.z, -hz, hz)).sub(t);
     if (clampTmp.lengthSq() > 1e-12) { t.add(clampTmp); camera.position.add(clampTmp); }
     clampCamera();
@@ -164,6 +164,7 @@ export function createScene(container) {
   const CAMERA_CLEARANCE = 2;      // mm
   function minCameraY(x, z) {
     const hx = (modelWmm || span) / 2, hz = (modelHmm || span) / 2, edge = CAMERA_CLEARANCE;
+    if (lidarAlone()) return lidar.zAt(x + hx, -z + hz) * model.scale.z + CAMERA_CLEARANCE;
     if (Math.abs(x) > hx + edge || Math.abs(z) > hz + edge) {
       if (!contextActive()) return -Infinity;
       return apron.zAt(x + hx, -z + hz) * model.scale.z + CAMERA_CLEARANCE;    // over the context: its own ground
@@ -259,7 +260,7 @@ export function createScene(container) {
     }
     if (pc && pc.group.visible) pc.update(camera, renderer, controls.target);
     renderer.render(scene, camera);
-    const inked = stylisedLook(view.look) && view.ink && lookDef(view.look).inkPass !== false;
+    const inked = !lidarAlone() && stylisedLook(view.look) && view.ink && lookDef(view.look).inkPass !== false;
     if (inked) ink.render(scene, camera, { hide: [ground, ...[...INKLESS, ...(painted() ? [] : POWER_AREA_MESHES)].map(id => meshes[id]).filter(Boolean), ...(props?.parts.lines || []), ...(props?.parts.trees || []), ...(pits ? [pits.group] : []), ...(supply ? [supply.group] : []), ...(spri ? [spri.group] : []), ...(records ? [records.group] : []), ...(sites ? [sites.group] : []), ...(dc ? [dc.group] : []), ...(apron ? apron.inkHide : []), ...(ring3 ? ring3.inkHide : [])], joinApron: !!apron && contextActive() && apron.root.visible });
     if (inked && dc && dcOn) redrawDatacentre();
   }
@@ -299,6 +300,9 @@ export function createScene(container) {
   // context's own ground beyond the model.
   const CONTEXT_MIN_EL = FIELD.minEl;
   let minElNow = FIELD.minEl;
+  // The LiDAR surface (setLidar; lidar-surface.js): on its own (lidarMode 'lidar', or 'screening' with the visibility
+  // map over it), or past the detail ring under a visibility map that reaches 10 km.
+  let lidar = null, lidarLoad = null, lidarJob = null, lidarMode = null, lidarHome = null;
   let span = 150, H = 20, modelWmm = 0, modelHmm = 0;
 
   function resize() {
@@ -735,7 +739,8 @@ export function createScene(container) {
     }
     return ['print', groundAt];
   }
-  function refreshApron() {
+  function refreshApron() { layApron(); refreshLidar(); }
+  function layApron() {
     if (!apron) { applyLand(); return; }
     const on = contextActive(), withRing = !!ring && ringOn;
     if (withRing && on) refreshRing();
@@ -1033,6 +1038,55 @@ export function createScene(container) {
   // seed: a stable id for the site (Guthrie's brushwork is seeded from it).
   // heights / relief (optional): buildModel's height grid and { base, zExag,
   // minM }, for the Anthropogenic relief and sea; without them it has none.
+  // ---- The LiDAR surface on its own, and under a 10 km visibility map ----
+  // load(): resolves to a createLidarSurface (lidar-surface.js), called when it is first wanted; null: the site has none.
+  // reach: 'circle' where the visibility map goes to 10 km.
+  let lidarWide = false;
+  // open water and gaps carry no colour of the map: a pale land, so that they do not read as one of its classes (dark looks keep theirs)
+  const paleLand = hex => { const c = new THREE.Color(hex), h = c.getHSL({}); return h.l < 0.3 ? hex : `#${c.lerp(new THREE.Color('#ffffff'), 0.6).getHexString()}`; };
+  const lidarAlone = () => !!lidar && !!lidarMode;
+  function setLidar(load, { circle = false } = {}) {
+    lidar?.dispose(); lidar = null; lidarJob = null; lidarLoad = load || null; lidarWide = !!load && circle; lidarMode = null; lidarHome = null;
+    inner.visible = ctxInner.visible = true; camera.far = 5000; camera.near = 0.5; camera.updateProjectionMatrix();
+  }
+  function wantLidar() {
+    const mine = lidarLoad;
+    return lidarJob ||= mine().then(L => {
+      if (mine !== lidarLoad) { L.dispose(); return null; }
+      const b = L.box(); L.halfSpan = Math.max(b.max.x - b.min.x, b.max.y - b.min.y) / 2;
+      L.root.position.copy(ctxInner.position); ctxModel.add(L.root); lidar = L; return L;
+    }).catch(err => { if (mine === lidarLoad) lidarJob = null; throw err; });
+  }
+  // mode: 'lidar', 'screening' or null (the ordinary drawing). Resolves once it is on screen; the last call wins.
+  let lidarAsk = 0;
+  async function showLidar(mode) {
+    const mine = ++lidarAsk;
+    if (mode && !lidarLoad) mode = null;
+    if (mode) { await wantLidar(); if (mode === 'screening') await lidar?.loadScreen('screened'); if (mine !== lidarAsk || !lidar) return false; }
+    if (mode === lidarMode) return true;
+    if (!lidarMode) lidarHome = [camera.position.clone(), controls.target.clone()];
+    const was = lidarMode; lidarMode = mode; hidePinCard();
+    refreshLidar();
+    if (mode === 'screening') { controls.target.set(0, H * 0.3, 0); fit(0.96); controls.update(); }      // the whole map in view
+    else if (was && lidarHome && (was === 'screening' || !mode)) { if (was === 'screening') { controls.target.copy(lidarHome[1]); camera.position.copy(lidarHome[0]); controls.update(); } }
+    return true;
+  }
+  function refreshLidar() {
+    const alone = lidarAlone();
+    inner.visible = ctxInner.visible = !alone;
+    // a 10 km visibility map on the ordinary terrain: its land past the ring takes the place of the plain surroundings
+    const kind = !alone && lidarWide && contextActive() ? ['screened', 'bare'].find(k => sites?.shown().has(`visibility-${k}`)) || null : null, past = !!kind && !!lidar?.loaded?.has(kind);
+    const far = alone || past ? 14000 : 5000;
+    if (camera.far !== far) { camera.far = far; camera.near = far > 5000 ? 2 : 0.5; camera.updateProjectionMatrix(); }
+    for (const a of Object.values(aprons)) { const land = a.root.getObjectByName('context-apron-land'); if (land) land.visible = !past; }
+    if (alone) { lidar.show({ kind: lidarMode === 'screening' ? 'screened' : null, opacity: 1 }); return; }
+    if (!past) {
+      lidar?.hide();
+      if (kind) wantLidar().then(async L => { if (!L) return; await L.loadScreen(kind); (L.loaded ||= new Set()).add(kind); refreshLidar(); }).catch(e => console.error('the wider visibility map:', e));
+      return;
+    }
+    lidar.show({ from: ringShown() ? 2 : 1, kind, opacity: sites.opacity[`visibility-${kind}`] ?? 0.7, tint: paleLand(PALETTES[view.look].landBase) });
+  }
   function setModel({ layers, colours, landcover, grid, drapeKind: kind = null, vectors: vec = null, screen = {}, seed: siteSeed = null, heights = null, relief = null, waterFill: fill = null }) {
     disposeCarto(true);
     waterFill = fill && heights ? fill : null; waterGrid = grid; waterOrig = null; waterFilled = false; waterCache = {};
@@ -1048,7 +1102,7 @@ export function createScene(container) {
     supply?.dispose(); supply = null;
     spri?.dispose(); spri = null; records?.dispose(); records = null; sites?.dispose(); sites = null; hidePinCard();
     runoff = null; emis = null;
-    disposeContext();
+    disposeContext(); setLidar(null);
     vectors = vec; modelSize = { Wmm: grid.Wmm, Hmm: grid.Hmm, mmPerM: grid.mmPerM };
     seed = seedFrom(siteSeed ?? `${grid.Wmm.toFixed(3)}x${grid.Hmm.toFixed(3)}`);
     setDrapeTextures(landcover, kind);
@@ -1104,7 +1158,7 @@ export function createScene(container) {
     drapeRaw = canvas; drapeKind = kind;
     delete cartoCache.base; drapeVersion++;
   }
-  function repaintDrapes() { for (const look of Object.keys(drapes)) paintDrape(look); if (cartoActive()) paintCartoDrape(); if (ringShown()) refreshRing(); }
+  function repaintDrapes() { for (const look of Object.keys(drapes)) paintDrape(look); if (cartoActive()) paintCartoDrape(); if (ringShown()) refreshRing(); refreshLidar(); }
   // kind: 'landcover' for the land-cover map, else anything (see setModel).
   function setDrape(canvas, kind = null) {
     setDrapeTextures(canvas, kind);
@@ -1216,8 +1270,13 @@ export function createScene(container) {
   // that just fits the model's bounding box.
   function fitPosition(offset, target, margin = 0.92) {
     model.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(model, true), pts = [];
+    ctxModel.updateMatrixWorld(true);
+    const box = lidarAlone() && lidarMode === 'screening' ? lidar.box().applyMatrix4(ctxInner.matrixWorld) : new THREE.Box3().setFromObject(model, true), pts = [];
     for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) pts.push(new THREE.Vector3(x, y, z));
+    if (lidarAlone() && lidarMode === 'screening' && lidar.wide) {      // a round map: its rim, not the box's corners
+      const c = box.getCenter(new THREE.Vector3()), h = box.getSize(new THREE.Vector3()).multiplyScalar(0.5); pts.length = 0;
+      for (let i = 0; i < 48; i++) for (const y of [box.min.y, box.max.y]) pts.push(new THREE.Vector3(c.x + h.x * Math.cos(i * Math.PI / 24), y, c.z + h.z * Math.sin(i * Math.PI / 24)));
+    }
     const dir = offset.clone().normalize(), cam = camera.clone();
     const fits = d => {
       cam.position.copy(target).addScaledVector(dir, d); cam.lookAt(target);
@@ -1370,7 +1429,7 @@ export function createScene(container) {
   }
   function hidePinCard() { pinCard.hidden = true; pinCardPin = null; pinCardSticky = false; }
   const pinRay = new THREE.Raycaster(), pinNdc = new THREE.Vector2();
-  const pinsLive = () => (spri && spriOn) || (records && records.shown().size > 0) || (sites && sites.pinsShown());
+  const pinsLive = () => !lidarAlone() && ((spri && spriOn) || (records && records.shown().size > 0) || (sites && sites.pinsShown()));
   function pinAt(e) {
     if (!pinsLive()) return null;
     const r = renderer.domElement.getBoundingClientRect();
@@ -1602,7 +1661,7 @@ export function createScene(container) {
   }
   function orbitEnd() { if (orbitBase) camera.position.copy(orbitBase.pos); camera.lookAt(controls.target); orbitBase = null; }
 
-  return { renderer, scene, camera, controls, view, meshes, focalMm, setContext, showContext, showEnergy, showDetail, showRing3d, get ring3d() { return ring3; }, ring3dReady: () => ringBuilt.then(() => ring3Job), get ring3dOn() { return ring3On; }, setRingSoften, get ring() { return ring; }, ringReady: () => ringBuilt.then(() => ring?.ready), get detailOn() { return ringOn && !!ring; }, showLabels, get labelsOn() { return labelsOn; }, contextInfo, showScaleBar, setUnits, get scaleBarOn() { return scaleOn; }, get apron() { return apron; }, setModel, setDrape, setLook, setVisible, setView, setSpin, setPointBudget, setSurvey, wantSurvey, surveyNote, pointCloudInfo, get pointBudget() { return pcBudget; },
+  return { renderer, scene, camera, controls, view, meshes, focalMm, setLidar, showLidar, get lidar() { return lidar; }, get lidarMode() { return lidarAlone() ? lidarMode : null; }, setContext, showContext, showEnergy, showDetail, showRing3d, get ring3d() { return ring3; }, ring3dReady: () => ringBuilt.then(() => ring3Job), get ring3dOn() { return ring3On; }, setRingSoften, get ring() { return ring; }, ringReady: () => ringBuilt.then(() => ring?.ready), get detailOn() { return ringOn && !!ring; }, showLabels, get labelsOn() { return labelsOn; }, contextInfo, showScaleBar, setUnits, get scaleBarOn() { return scaleOn; }, get apron() { return apron; }, setModel, setDrape, setLook, setVisible, setView, setSpin, setPointBudget, setSurvey, wantSurvey, surveyNote, pointCloudInfo, get pointBudget() { return pcBudget; },
     cameraAngles, setCameraAngles, setInkWidth, setBrushwork,
     setSun, setFov, setHeightScale, setBackground, setPrintColours, setScreenColours, setShadow, grab,
     pause, resume, pickGround, renderAt, keyNudge, orbitStart, orbitTo, orbitEnd, setCarto, setMist, setContours, lookNotes, cartoInfo, electricity, setGeology, showGeology, setGeologyLabels, setPits, showPits, showPitClass, get geology() { return (geology || pits) && { walls: !!geology, panel: geology?.panel, on: geologyOn, shown: !!geology?.mesh.visible || (!!pits && pitsOn && pits.anyShown), attribution: geology?.attribution ?? pitsMeta.attribution, sub: geology?.sub ?? pitsMeta.sub, instance: geology, nonCommercial: geology ? geology.nonCommercial : pitsMeta.nonCommercial }; }, setProps, setPropsVisible, setTreeFactor, get props() { return props; }, get pits() { return pits; }, setDatacentre, showDatacentre, datacentreInfo, showBoundary, get boundaryOn() { return boundaryOn; }, setWaterSupply, showWaterSupply, get supplyOn() { return supplyOn; }, setSurfaceWater, showSurfaceWater, setSurfaceWaterOpacity, get runoffOn() { return runoffOn; }, setPollutionPins, showPollutionPins, selectPollution, setPollutionLabels, setRecordPins, showRecordLayer, setSiteLayers, showSiteLayer, setSiteOpacity, repaintSites, get siteShown() { return sites ? sites.shown() : new Set(); }, get siteOpacity() { return sites?.opacity ?? null; }, get recordsShown() { return records ? records.shown() : new Set(); }, get spriOn() { return spriOn; }, setEmissions, showEmissions, setEmissionsView, get emisOn() { return emisOn; }, get emissions() { return emis ? { ...emis.current, opacity: emis.opacity } : null; }, get spriSelection() { return spri?.selection ?? null; }, get spriLabelsOn() { return spri?.labelsOn ?? true; }, get runoffOpacity() { return runoff?.opacity ?? null; }, get datacentreOn() { return dcOn; } };

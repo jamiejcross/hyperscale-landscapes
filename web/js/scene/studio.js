@@ -189,13 +189,14 @@ export function mountStudio(el, scene, host) {
 
   // The caption for saved images and animations, with the look's note (Guthrie) in the small print.
   function caption() {
-    const c = host.caption(), notes = [lookNote(scene), geologyNote(scene)].filter(Boolean);
+    const c = host.caption(), notes = host.onlyKey?.() ? [] : [lookNote(scene), geologyNote(scene)].filter(Boolean);
     const out = notes.length ? { ...c, footer: [c.footer, ...notes].join(' · ') } : { ...c };
     if (q('keyOn').checked) out.key = keyItems();
     return out;
   }
   // ---- the legend: the layers ticked in the layer key, then the geology ----
   function keyItems() {
+    const only = host.onlyKey?.(); if (only) return only;       // one surface on its own (LiDAR): its own key
     const G = scene.geology?.instance, c = host.caption();
     const show = legendShow();
     const items = mapKeyItems(host.layerList?.(), { elec: scene.electricity?.() || {}, redLine: c.legend || null, geology: !!G && show.bgs,

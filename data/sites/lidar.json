@@ -1,0 +1,210 @@
+{
+ "auchtertool-cato": {
+  "file": "auchtertool-cato.lidar.json.gz",
+  "bytes": 5287484,
+  "screen": true,
+  "circle": true,
+  "reach_km": 10.0,
+  "survey_years": "2020-2021"
+ },
+ "blackdog": {
+  "file": "blackdog.lidar.json.gz",
+  "bytes": 673900,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2011-2012"
+ },
+ "chapelcross": {
+  "file": "chapelcross.lidar.json.gz",
+  "bytes": 1848589,
+  "screen": true,
+  "circle": false,
+  "reach_km": 3.01,
+  "survey_years": "2025"
+ },
+ "clydebridge": {
+  "file": "clydebridge.lidar.json.gz",
+  "bytes": 2467409,
+  "screen": false,
+  "circle": false,
+  "reach_km": 2.75,
+  "survey_years": "2020-2021"
+ },
+ "cockenzie": {
+  "file": "cockenzie.lidar.json.gz",
+  "bytes": 946264,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2015-2016"
+ },
+ "coldstream": {
+  "file": "coldstream.lidar.json.gz",
+  "bytes": 1502643,
+  "screen": true,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2017-2019"
+ },
+ "data-vita-fortis": {
+  "file": "data-vita-fortis.lidar.json.gz",
+  "bytes": 2153934,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.01,
+  "survey_years": "2020-2021"
+ },
+ "data-vita-lancaster-road": {
+  "file": "data-vita-lancaster-road.lidar.json.gz",
+  "bytes": 2020337,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2020-2021"
+ },
+ "data-vita-south-lanridge": {
+  "file": "data-vita-south-lanridge.lidar.json.gz",
+  "bytes": 1848661,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.01,
+  "survey_years": "2020-2021"
+ },
+ "drumshangie": {
+  "file": "drumshangie.lidar.json.gz",
+  "bytes": 1913957,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2020-2021"
+ },
+ "dunbar": {
+  "file": "dunbar.lidar.json.gz",
+  "bytes": 1165384,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2015-2016"
+ },
+ "duns": {
+  "file": "duns.lidar.json.gz",
+  "bytes": 1234605,
+  "screen": true,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2015-2016"
+ },
+ "freeport-west-calder": {
+  "file": "freeport-west-calder.lidar.json.gz",
+  "bytes": 1948790,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2020-2021"
+ },
+ "greenock": {
+  "file": "greenock.lidar.json.gz",
+  "bytes": 2023931,
+  "screen": true,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2021-2022"
+ },
+ "haspielaw": {
+  "file": "haspielaw.lidar.json.gz",
+  "bytes": 1563498,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2015-2016"
+ },
+ "hunterston": {
+  "file": "hunterston.lidar.json.gz",
+  "bytes": 1332154,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2021-2022"
+ },
+ "hurlford": {
+  "file": "hurlford.lidar.json.gz",
+  "bytes": 1610520,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2017-2019"
+ },
+ "irvine-i3": {
+  "file": "irvine-i3.lidar.json.gz",
+  "bytes": 1849084,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2021-2022"
+ },
+ "larbert": {
+  "file": "larbert.lidar.json.gz",
+  "bytes": 6717510,
+  "screen": true,
+  "circle": true,
+  "reach_km": 10.0,
+  "survey_years": "2020-2021"
+ },
+ "newhouse": {
+  "file": "newhouse.lidar.json.gz",
+  "bytes": 1865724,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2020-2021"
+ },
+ "ochiltree": {
+  "file": "ochiltree.lidar.json.gz",
+  "bytes": 1401376,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2017-2019"
+ },
+ "plean": {
+  "file": "plean.lidar.json.gz",
+  "bytes": 1878625,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2020-2021"
+ },
+ "ravenscraig": {
+  "file": "ravenscraig.lidar.json.gz",
+  "bytes": 3536500,
+  "screen": true,
+  "circle": false,
+  "reach_km": 3.01,
+  "survey_years": "2020-2021"
+ },
+ "south-gyle": {
+  "file": "south-gyle.lidar.json.gz",
+  "bytes": 2608535,
+  "screen": true,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2020-2021"
+ },
+ "wester-hermiston": {
+  "file": "wester-hermiston.lidar.json.gz",
+  "bytes": 2017412,
+  "screen": false,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2020-2021"
+ },
+ "westerhill": {
+  "file": "westerhill.lidar.json.gz",
+  "bytes": 2568681,
+  "screen": true,
+  "circle": false,
+  "reach_km": 3.0,
+  "survey_years": "2020-2021"
+ }
+}

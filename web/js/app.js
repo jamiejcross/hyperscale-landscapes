@@ -7,7 +7,7 @@ import { allCoords, bboxOfCoords, bboxSizeKm, makeProjection, polygonsOf, printe
 import { createPicker } from './picker.js';
 import { scotWater as bundleWater, scotPollution as bundlePollution, siteSections, usRecords, embedImages, fetchDataURL } from './data/sections.js';
 import { REGIONS, DEFAULT_REGION, region as regionInfo, regionOf, formatDate, formatArea } from './region.js';
-import { listSites, loadEyelevel, loadRing3d, lightDevice, loadSite, loadSurveyPoints } from './data/sites.js';
+import { listSites, loadEyelevel, loadRing3d, lightDevice, loadSite, loadSurveyPoints, listLidar, loadLidar, loadPicture } from './data/sites.js';
 import { fetchOSM, parseOSM } from './data/overpass.js';
 import { loadElevation, ATTRIBUTION as ELEV_ATTRIBUTION } from './data/elevation.js';
 import { readBoundary } from './data/upload.js';
@@ -90,6 +90,7 @@ setGeologyText(Object.fromEntries(GEOLOGY_TEXT_KEYS.map(k => [k, t(k)])));   // 
 [state.quality, state.surveyShares] = await Promise.all(['quality', 'survey_shares'].map(f => fetch(`data/${f}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null)));
 // Class breaks for the NAEI drape across all curated sites (ASSUMED); the drape falls back to this site's own cells without them.
 state.naeiBreaks = await fetch('data/naei_breaks.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
+state.lidarSites = await listLidar();
 for (const id of ['power-and-place', 'residues', 'woodland', 'full', 'classic']) {
   state.presets[id] = await (await fetch(`data/presets/${id}.json`)).json();
   $('preset').append(new Option(state.presets[id].name, id, id === 'power-and-place', id === 'power-and-place'));   // step 4, beside the 3MF
@@ -399,10 +400,11 @@ function showPreview() {
     scene = createScene($('view'));
     scene.setUnits(regionInfo(state.region).units);
     studio = mountStudio($('studio'), scene, {
-      caption: () => captionLines({ name: state.name, exaggeration: exaggerationText(), sources: sourcesText(), legend: boundaryLegend(), water: waterLegend(), pollution: pollutionLegend(), site: siteLegendLine(), land: siteNote()?.short, heights: heightsLine() }),
+      caption: () => (scene.lidarMode ? captionLines({ name: state.name, exaggeration: exaggerationText(), sources: sourcesText(), site: lidarLine() }) : captionLines({ name: state.name, exaggeration: exaggerationText(), sources: sourcesText(), legend: boundaryLegend(), water: waterLegend(), pollution: pollutionLegend(), site: siteLegendLine(), land: siteNote()?.short, heights: heightsLine() })),
+      onlyKey: () => (scene.lidarMode ? [{ head: 'On the map' }, ...(lidarLegend() ? [{ note: `${t('screening.legend')} (MODELLED):` }, ...lidarLegend().legend.map(c => ({ swatch: c.colour, text: c.name }))] : [{ note: lidarLine() }])] : null),
       filename: () => `${slug()}-${new Date().toISOString().slice(0, 10)}`,
       printColours: printColourMap, fontCSS: fontFaceCSS, layerList: () => $('layer-list'),
-      alt: () => draftAlt({ name: state.name, report: state.model.model.report, exaggeration: exaggerationText(), surface: SURFACES[state.surface].label.toLowerCase() }),
+      alt: () => draftAlt({ name: state.name, report: state.model.model.report, exaggeration: exaggerationText(), surface: scene.lidarMode ? 'LiDAR' : SURFACES[state.surface].label.toLowerCase() }),
       onChange: () => { refreshCaption(); writeUrl(); paintSwatches(); if (eyeMode?.on && eyeMode.eye.look !== scene.view.look) eyeMode.setLook(scene.view.look); },
       onEyeLevel: () => (eyeMode?.on ? eyeMode.leave() : enterEyeLevel()),
       onGeology: on => { $('geology-legend').hidden = $('export-geology').hidden = $('geology-downloads').hidden = !on; showLegends(); showDataDownloads(); },
@@ -436,6 +438,7 @@ function showPreview() {
   state.drape = landcoverCanvas(model.grid, osm.features, { nlcd: nlcdGround() });
   scene.setModel({ layers: model.layers, colours, grid: model.grid, landcover: state.drape, drapeKind: 'landcover', vectors: model.vectors, screen: model.screen, seed: siteSeed(),
     heights: model.heights, relief: reliefOf(model, opts), waterFill: model.waterFill });
+  mountLidar(model, opts);
   const pts = state.bundle?.survey_points ? state.bundle : null; scene.setSurvey(pts && (() => loadSurveyPoints(pts)), () => refreshCaption());
   const ul = $('layer-list'); ul.textContent = '';
   const shown = ['terrain', 'water', 'buildings', 'roads', 'rail', ...electricityRows(model), 'residues', 'receptors'];
@@ -453,6 +456,7 @@ function showPreview() {
   mountExtras(ul, scene, { props: state.bundle?.props, subsurface: state.bundle?.subsurface, grid: model.grid, heights: model.heights,
     zExag: opts.zExag, seed: siteSeed(), text: t, treeSlot: studio.part('modelSet'), onChange: () => { refreshCaption(); studio.renderLegend(); },
     context: state.bundle?.context || null, detail: state.bundle?.detail || null, ring3d: state.bundle?.ring3d ? { ...state.bundle.ring3d, every: !!state.bundle.ring3d.full && !lightDevice(), load: (b => () => loadRing3d(b))(state.bundle) } : null, osm, bbox: state.bundle?.bbox || null, relief: reliefOf(model, opts),
+    screening: lidarEntry()?.screen ? { show: on => showScreening(on) } : null,
     contextSlot: $('context-slot'), contextView: pendingView?.ctx ?? state.ctxView, onContextView: v => { state.ctxView = v; writeUrl(); },
     labels: pendingView?.labels ?? scene.labelsOn, onLabels: () => writeUrl(),
     water: scotWater(), waterLayers: state.layers.water?.sublayers || null,
@@ -633,6 +637,7 @@ function sourcesText(withWater = true) {
   // (the offline viewer adds these itself, as its layers are switched)
   const water = withWater ? [scene?.supplyOn && w?.supply_catchments?.attribution, scene?.runoffOn && w?.surface_water?.attribution, scene?.spriOn && state.bundle?.pollution?.spri?.attribution, scene?.emisOn && state.bundle?.pollution?.naei?.attribution,
     ...(state.records?.length && scene ? recordsAttribution(state.records, scene.recordsShown) : []), ...(scene ? siteAttribution(state.siteRows || [], scene.siteShown) : [])] : [];
+  if (withWater && scene?.lidarMode) return scene.lidar.doc.attribution;
   return [elevAttr(), `Map data ${OSM_ATTR}`, sat, ...water].filter(Boolean).join('; ');
 }
 function printColourMap() {
@@ -641,8 +646,10 @@ function printColourMap() {
   for (const o of preset.objects) for (const l of o.layers) map[l] = o.colour;
   return map;
 }
+const lidarLine = () => (!scene?.lidarMode ? null : lidarLegend() ? t('screening.caption', { note: lidarLegend().note }) : t('lidar.caption', { years: lidarEntry().survey_years.replace('-', ' to ') }));
 function refreshCaption() {
   if (!state.model) return;
+  if (scene?.lidarMode) { $('caption').textContent = `${captionText(state.model.opts, state.model.form, { heights: '' })} ${lidarLine()}`; return; }
   const counts = state.model.model.report.counts;
   $('caption').textContent = captionText(state.model.opts, state.model.form) + ` Counts: ${counts.buildings} buildings, ${counts.receptors} schools, care or community buildings, ${counts.roads} roads.`
     + (scene && lookNote(scene) ? ` ${lookNote(scene)}.` : '')
@@ -688,10 +695,45 @@ function surfaceAttribution() {
   return S?.fromBundle ? state.bundle?.imagery?.[S.fromBundle]?.attribution || null : S?.attribution;
 }
 for (const [id, s] of Object.entries(SURFACES)) $('surface').append(new Option(s.label, id, id === state.surface, id === state.surface));
+// The LiDAR surface on its own, and the Visual screening view (JC, 24 Dec 2026): scene.showLidar, with the site's
+// files fetched the first time either is shown. Everything else is hidden, not switched off.
+const lidarEntry = () => (state.bundle && state.site ? state.lidarSites?.[state.bundle.site] || null : null);
+let screeningOn = false;
+const lidarReach = () => { const e = lidarEntry(); return t(e.circle ? 'screening.circle' : 'screening.box', { km: Math.round(e.reach_km) }); };
+function mountLidar(model, opts) {
+  const entry = lidarEntry(), relief = reliefOf(model, opts); screeningOn = false;
+  for (const o of $('surface').options) if (SURFACES[o.value]?.lidar) o.hidden = o.disabled = !entry;
+  scene.setLidar(entry && (async () => {
+    const [{ createLidarSurface }, doc] = await Promise.all([import('./scene/lidar-surface.js'), loadLidar(entry)]);
+    return createLidarSurface({ doc, image: loadPicture, grid: model.grid, relief, maxTexture: scene.renderer.capabilities.maxTextureSize, light: matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600 });
+  }), { circle: !!entry?.circle && entry.screen });
+}
+async function syncLidar() {
+  const key = document.querySelector('[data-screening-key]'), note = $('surface-note'), S = state.surface === 'lidar', mode = screeningOn ? 'screening' : S ? 'lidar' : null;
+  const say = (text, error = false) => { if (screeningOn && key) { key.hidden = false; key.innerHTML = `<p class="hint${error ? ' error' : ''}" role="status">${esc(text)}</p>`; } else if (S) note.textContent = text; };
+  if (key && !screeningOn) { key.hidden = true; key.textContent = ''; }
+  if (mode && !scene.lidar) say(t('screening.loading'));
+  try { if (!await scene.showLidar(mode)) return; }
+  catch (err) { console.error(err); say(t('screening.error', { message: err.message }), true); return; }
+  const doc = scene.lidar?.doc;
+  if (S) note.textContent = t('lidar.note', { years: lidarEntry().survey_years.replace('-', ' to '), reach: lidarReach() });
+  if (screeningOn && key) {
+    key.hidden = false;
+    key.innerHTML = `<p class="hint">${esc(t('screening.why', { reach: lidarReach() }))}</p><p><strong>${esc(t('screening.legend'))}</strong></p>${doc.screen.screened.legend.map(c =>
+      `<div class="sw-row"><span class="swatch" style="background:${c.colour}"></span>${esc(c.name)}</div>`).join('')}<p class="hint">${esc(doc.screen.screened.note)}</p>`;
+  }
+  refreshCaption(); studio.renderLegend();
+}
+const drapedSurface = () => (state.surface === 'lidar' ? state.surfaceBefore || 'landcover' : state.surface);
+function showScreening(on) { if (on === screeningOn && !on) return; screeningOn = on; syncLidar(); }
+// While the LiDAR surface is on its own, captions and legends name it and nothing else.
+const lidarLegend = () => (scene?.lidarMode === 'screening' ? scene.lidar.doc.screen.screened : null);
 async function applySurface(id) {
   const { model, osm, opts, form } = state.model;
-  const note = $('surface-note');
+  const note = $('surface-note'), was = state.surface;
   state.surface = id;
+  if (id === 'lidar') { state.surfaceBefore = was === 'lidar' ? state.surfaceBefore : was; note.textContent = ''; return syncLidar(); }
+  if (was === 'lidar') syncLidar();
   const roads = state.layers.roads.colour_screen;
   // Dark roads disappear into a photograph; draw them light over satellite.
   scene.setScreenColours({ roads: isPhoto(id) ? '#f2f2f2' : roads });
@@ -819,8 +861,8 @@ $('dl-viewer').onclick = async () => {
       survey: state.bundle?.survey_points ? await loadSurveyPoints(state.bundle) : null,
       eyelevel: await eyePack(), text: { ...Object.fromEntries([...EXTRAS_KEYS, ...GEOLOGY_TEXT_KEYS].map(k => [k, t(k)])), ...(hasEyeLevel() ? Object.fromEntries(Object.entries(stringsWith('eye.')).map(([k, v]) => [k, spell(v)])) : {}) },
       sub: `${state.bbox.minLat.toFixed(3)}–${state.bbox.maxLat.toFixed(3)}°N, ${Math.abs(state.bbox.maxLon).toFixed(3)}–${Math.abs(state.bbox.minLon).toFixed(3)}°W · ${regionInfo(state.region).units === 'us' ? `${(w / 1.609344).toFixed(1)} × ${(h / 1.609344).toFixed(1)} mi (${w.toFixed(1)} × ${h.toFixed(1)} km)` : `${w.toFixed(1)} × ${h.toFixed(1)} km`} · from the ${opts.printSize} mm print model`,
-      drape: state.drape, drapeKind: state.surface === 'landcover' ? 'landcover' : state.surface,
-      alt: draftAlt({ name: state.name, report: model.report, exaggeration: scaleText(opts.zExag, opts.buildingExag), surface: SURFACES[state.surface].label.toLowerCase() }),
+      drape: state.drape, drapeKind: drapedSurface(),      // the offline viewer has no LiDAR surface: it gets the one chosen before
+      alt: draftAlt({ name: state.name, report: model.report, exaggeration: scaleText(opts.zExag, opts.buildingExag), surface: SURFACES[drapedSurface()].label.toLowerCase() }),
     });
     save(blob, `${slug()}-viewer.html`);
     const mb = blob.size / 1e6;

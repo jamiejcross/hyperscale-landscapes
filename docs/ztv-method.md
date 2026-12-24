@@ -112,3 +112,13 @@ from which places could a building of that height be seen **if it stood anywhere
 ## Overhead power lines
 
 The highest LiDAR surface along a power line is its wires, which would stand in the map as a solid wall. Within 15 m of a mapped line (7.5 m of a minor line), anything less than 5 m across in the 1 m survey is taken out. Trees and buildings larger than that stay. This applies to all nine maps with trees and buildings. Figures and limits are in "Power lines in the visibility maps" in [`gis-quality.md`](gis-quality.md).
+
+## On the terrain, and the LiDAR surface on its own (24 Dec 2026)
+
+Asked for by JC, 24 Dec 2026. `pipeline/hyperscale_landscapes/lidar_surface.py` writes separate files (`data/sites/<site>.lidar.*`, listed in `data/sites/lidar.json`), fetched only when one of these is shown. The site bundles and the print files are not changed.
+
+- **Visibility layers at `larbert` and `auchtertool-cato`:** the map now goes on past the detail ring to the edge of its 10 km circle. The land there is the LiDAR surface at 30 m, in place of the plain surroundings, while either layer is on. At the other seven sites the maps still end at the detail ring, about 3 km out.
+- **Visual screening** (Context views, at the nine sites with a map): the LiDAR surface and the map with trees and buildings, and nothing else. It stands alone, as Geological does. The camera moves to take in the whole map and returns afterwards.
+- **LiDAR** (Surface, at the 26 Scottish sites with a LiDAR surface model): the surveyed surface alone.
+
+Limits: the surface is drawn at 5 m on the model, 10 m over the ring and 30 m beyond, with relief shading from 2 m cells on the model and 5 m cells elsewhere. A small device draws the two finer grids at a third of that. Wires of mapped power lines are left out. Where there is no survey there is no surface. The offline viewer does not carry these views.

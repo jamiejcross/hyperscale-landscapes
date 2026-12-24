@@ -57,6 +57,16 @@ export async function loadRing3d(bundle) {
   return JSON.parse(strFromU8(gunzipSync(new Uint8Array(await r.arrayBuffer()))));
 }
 
+// The LiDAR surface on its own and the visibility map over it (pipeline lidar_surface.py): the list of sites that
+// have the files, then one site's file and pictures, fetched only when the LiDAR surface or Visual screening is shown.
+export const listLidar = () => fetch('data/sites/lidar.json').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+export async function loadLidar(entry) {
+  const r = await fetch(`data/sites/${entry.file}`);
+  if (!r.ok) throw new Error(`LiDAR surface ${r.status}`);
+  return JSON.parse(strFromU8(gunzipSync(new Uint8Array(await r.arrayBuffer()))));
+}
+export const loadPicture = file => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(`${file} could not be loaded`)); i.src = `data/sites/${file}`; });
+
 // The site's thinned LiDAR returns (pipeline survey_points.py), unzipped; fetched only when the Point Cloud style is shown.
 export async function loadSurveyPoints(bundle) {
   const get = () => fetch(`data/sites/${bundle.survey_points.file}`), r = await get().catch(() => new Promise(ok => setTimeout(ok, 400)).then(get));   // one more try, as for the terrain file

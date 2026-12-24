@@ -11,7 +11,7 @@ import { ALL, MEDIUM_COLOURS, NONE_COLOUR, PIN, mediaOptions, pinLegend, polluta
 import { RAMP, legendRows as emissionLegend, unitLabel } from './emissions-drape-math.js';
 
 // Strings the extras use (keys of data/i18n); the offline viewer carries them resolved.
-export const EXTRAS_KEYS = ['preview.why', 'context.layer', 'context.layer.why', 'energy.layer', 'energy.layer.why', 'detail.layer', 'detail.layer.why', 'detail.3d', 'detail.3d.why', 'geology.view',
+export const EXTRAS_KEYS = ['preview.why', 'context.layer', 'context.layer.why', 'energy.layer', 'energy.layer.why', 'detail.layer', 'detail.layer.why', 'detail.3d', 'detail.3d.why', 'geology.view', 'screening.view', 'screening.why', 'screening.legend', 'screening.loading', 'screening.error',
   'views.title', 'layer.labels', 'layer.labels.why', 'pits.quarries', 'pits.quarries.why', 'layer.scale', 'layer.scale.why', 'layer.generation', 'layer.generation.why', 'layer.substations', 'layer.substations.why', 'layer.transmission', 'layer.transmission.why', 'layer.power.print', 'props.trees', 'props.trees.why', 'props.trees.height', 'props.turbines', 'props.turbines.why',
   'props.pylons', 'props.pylons.why', 'pits.coal', 'pits.coal.why', 'pits.unknown', 'pits.unknown.why', 'pits.quarry', 'pits.quarry.why'];
 
@@ -28,7 +28,7 @@ export const DEFAULT_CONTEXT = 'landscape,energy,detail';
 // Geological stands alone; one view is always on.
 export function contextViews(v, views) {
   let on = views.filter(k => String(v || '').split(',').includes(k));
-  if (on.includes('geology')) on = ['geology'];
+  for (const k of ['geology', 'screening']) if (on.includes(k)) on = [k];
   if (!on.length) on = views.filter(k => DEFAULT_CONTEXT.split(',').includes(k));
   return on.length ? on : views.slice(0, 1);
 }
@@ -53,7 +53,7 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
   pollution = null, pollutionLayers = null, spriOn = false, spriSelection = null, spriLabels = true, onPollution = () => {},
   naeiOn = false, naeiView = null, naeiBreaks = null, legendSlot = null, onLegend = () => {},
   records = [], bundle = null, recordsOn = [], onRecords = () => {}, envLegendSlot = null, onEnvLegend = () => {},
-  detail = null, ring3d = null, osm = null, siteLayers = [], siteOn = [], siteOpacity = {}, onSiteLayers = () => {} }) {
+  detail = null, ring3d = null, screening = null, osm = null, siteLayers = [], siteOn = [], siteOpacity = {}, onSiteLayers = () => {} }) {
   treeSlot?.querySelector('[data-tree-factor]')?.parentElement.remove();   // a rebuild: drop the last model's slider
   const pc = scene.setProps(props, { grid, heights, zExag, seed });
   // Turbines, pylons and lines have no rows of their own: the electricity
@@ -345,24 +345,27 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
   if (ctx?.supports) VIEWS.push(['energy', 'energy.layer']);
   if (ctx?.detail) VIEWS.push(['detail', 'detail.layer']);
   if (ctx && scene.geology?.walls) VIEWS.push(['geology', 'geology.view']);
+  if (screening) VIEWS.push(['screening', 'screening.view']);          // the LiDAR surface and the visibility map, nothing else
   let setView = () => {};
   if (VIEWS.length) {
     const soil = treeSlot?.querySelector('[name=sides]'), geo = treeSlot?.querySelector('[name=geology]');
     const host = contextSlot || ul.appendChild(document.createElement('li'));
     host.innerHTML = `<h3>${text('views.title')}</h3>
       <div class="context-views" role="group" aria-label="${text('views.title')}">${VIEWS.map(([v, k]) =>
-        `<label class="check"><input type="checkbox" name="context-view" value="${v}" data-context-view>${text(k)}${v === 'detail' ? whyButton(text('preview.why')) : ''}</label>`).join('')}</div>${ctx?.detail?.ring3d ? `<label class="check" style="margin-left:1.4rem"><input type="checkbox" data-ring-3d${scene.ring3dOn ? ' checked' : ''}>${text('detail.3d')}</label>` : ''}<div class="inline" data-eye-slot></div>${ctx?.detail ? whyBox(`<p>${text('detail.layer.why', { km: (ctx.detail.pad_m / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 }) })}</p>${ctx.detail.ring3d ? `<p>${text(ctx.detail.ring3d.every ? 'detail.3d.why.every' : 'detail.3d.why')}</p>` : ''}`) : ''}`;
+        `<label class="check"><input type="checkbox" name="context-view" value="${v}" data-context-view>${text(k)}${v === 'detail' ? whyButton(text('preview.why')) : ''}</label>`).join('')}</div>${screening ? '<div data-screening-key hidden></div>' : ''}${ctx?.detail?.ring3d ? `<label class="check" style="margin-left:1.4rem"><input type="checkbox" data-ring-3d${scene.ring3dOn ? ' checked' : ''}>${text('detail.3d')}</label>` : ''}<div class="inline" data-eye-slot></div>${ctx?.detail ? whyBox(`<p>${text('detail.layer.why', { km: (ctx.detail.pad_m / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 }) })}</p>${ctx.detail.ring3d ? `<p>${text(ctx.detail.ring3d.every ? 'detail.3d.why.every' : 'detail.3d.why')}</p>` : ''}`) : ''}`;
     host.dataset.whyRoot = '';
     wireWhy(host);
     const boxes = [...host.querySelectorAll('[data-context-view]')], solid = host.querySelector('[data-ring-3d]');
     if (solid) solid.onchange = () => { scene.showRing3d(solid.checked); onChange(); };
     // Terrain, Electricity Grid and Detail ring can be on together (JC, 26 Nov 2026);
-    // Geological stands alone. One view is always on.
+    // Geological and Visual screening stand alone. One view is always on.
+    const ALONE = ['geology', 'screening']; let before = '';
     setView = (v, { notify = true } = {}) => {
       const on = contextViews(v, VIEWS.map(([x]) => x));
       for (const r of boxes) r.checked = on.includes(r.value);
       scene.showContext(on.includes('landscape')); scene.showEnergy(on.includes('energy')); scene.showDetail(on.includes('detail'));
       if (solid) solid.disabled = !on.includes('detail');
+      screening?.show(on.includes('screening'));
       const geoOn = on.includes('geology');
       if (soil) soil.checked = geoOn; if (geo) geo.checked = geoOn;
       soil?.dispatchEvent(new Event('change'));                 // the studio applies both
@@ -370,7 +373,8 @@ export function mountExtras(ul, scene, { props, subsurface, grid, heights, zExag
     };
     for (const r of boxes) r.onchange = () => {
       let on = boxes.filter(b => b.checked).map(b => b.value);
-      if (r.checked) on = r.value === 'geology' ? ['geology'] : on.filter(k => k !== 'geology');
+      if (r.checked) { if (r.value === 'screening') before = on.filter(k => k !== 'screening').join(','); on = ALONE.includes(r.value) ? [r.value] : on.filter(k => !ALONE.includes(k)); }
+      else if (r.value === 'screening') on = [before];         // back to the views it took the place of
       else if (!on.length) { r.checked = true; return; }      // keep one view on
       setView(on.join(','));
     };

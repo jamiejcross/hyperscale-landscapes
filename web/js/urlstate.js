@@ -1,5 +1,5 @@
 // Shareable view state in the page URL:
-//   ?site=<id>&style=guthrie|field|anthropogenic&az=<deg>&el=<deg>&ctx=landscape,energy,detail (any of these) or geology&labels=1&dc=0&water=supply
+//   ?site=<id>&style=guthrie|field|anthropogenic&az=<deg>&el=<deg>&ctx=landscape,energy,detail (any of these), geology or screening&labels=1&dc=0&water=supply
 // (water: the water layers shown, off by default: supply = Scottish Water supply catchments, runoff = SEPA surface-water extents)
 // (layers: the site layers shown, off by default: layers=nature,heritage; ids as in data/layers.json site_layers)
 // (naei: the NAEI drape shown, off by default: naei=<pollutant>[~site][~<opacity %>])
@@ -17,7 +17,7 @@
 
 export const STYLES = ['guthrie', 'field', 'anthropogenic', 'pointcloud'];
 const CONTEXT_ORDER = ['landscape', 'energy', 'detail'];
-export const CONTEXT_VIEWS = [...Array.from({ length: 7 }, (_, i) => CONTEXT_ORDER.filter((k, b) => (i + 1) >> b & 1).join(',')), 'geology'];
+export const CONTEXT_VIEWS = [...Array.from({ length: 7 }, (_, i) => CONTEXT_ORDER.filter((k, b) => (i + 1) >> b & 1).join(',')), 'geology', 'screening'];
 const RETIRED = { mossmorran: 'guthrie' };
 // Water layers that can be named in ?water= (comma-separated, written in this order).
 export const WATER_LAYERS = ['supply', 'runoff'];
