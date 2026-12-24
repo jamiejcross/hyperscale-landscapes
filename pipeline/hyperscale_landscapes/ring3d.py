@@ -88,6 +88,18 @@ def thin(x, y, h, crown, d, bands=BANDS):
     return np.concatenate(keep), np.concatenate(count), np.concatenate(drawn)
 
 
+def note_fallback(sec: dict, meta: dict) -> None:
+    """Record, and credit, canopy heights taken from the global map where there is no LiDAR (canopy.py)."""
+    credit = meta["sources"]["fallback"]
+    if not credit:
+        return
+    for k in ("trees", "model_trees"):
+        if k in sec:
+            sec[k]["canopy_fallback_pct"] = max(0.01, meta["pct_fallback"])          # of the land in the detail area
+            if credit not in sec[k]["attribution"]:
+                sec[k]["attribution"] += f" Where there is no LiDAR: {credit}."
+
+
 def _crowns(a):
     from .eyelevel_trees import crowns
     return crowns(*a)
@@ -230,6 +242,7 @@ def compute(site_id: str, bundle: dict, site: dict, cache_dir: Path = DEFAULT_CA
                                       detected=int((d > 0).sum()), stands_for=int(count[on].sum()), tower_edges_left_out=int(edge.sum()), tower_rule=TOWER,
                                       bands_m=[[None if b == float("inf") else b, s] for b, s in BANDS])}}
     out["trees"]["sources"] = trees.SOURCES
+    note_fallback(out, c["meta"])
     lap("tree_types_and_pack")
     closed = None
     if full:
@@ -270,6 +283,7 @@ def compute(site_id: str, bundle: dict, site: dict, cache_dir: Path = DEFAULT_CA
 
         closed = {**head, "trees": part((ad > 0) & in_ring(ax, ay), canopy_px & (dist > 0), x0, y0, x1 - x0, y1 - y0),
                   "model_trees": part(ad == 0, canopy_px & (dist == 0), 0.0, 0.0, W, H)}
+        note_fallback(closed, c["meta"])
         lap("close_woodland")
     return out, closed, secs
 
@@ -298,6 +312,8 @@ def bake(site_id: str, out: Path | None = None, full: bool = False) -> dict:
     if not out:
         bundle = json.loads(gzip.decompress(path.read_bytes()))          # read again: another step may have written it meanwhile
         bundle["ring3d"] = {"file": f.name, "bytes": len(data), "label": "CONTEXT", "buildings": len(sec["buildings"].get("rows", {})), "trees": sec["trees"]["count"], "survey_years": sec["survey_years"]}
+        if "canopy_fallback_pct" in sec["trees"]:
+            bundle["ring3d"]["canopy_fallback_pct"] = sec["trees"]["canopy_fallback_pct"]
         if every:
             g = sites / f"{site_id}.ring3dfull.json.gz"
             g.write_bytes(pack(every))

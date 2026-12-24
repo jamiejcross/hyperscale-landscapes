@@ -592,3 +592,19 @@ JC asked what would fully close up the woodland, and agreed to try two steps at 
 About 6% of the crown area falls outside the canopy, because a round crown does not follow its edge. Clearings and felled areas stay open: an 8.3 ha wood mapped beside the reservoir has no canopy over 4 m in the survey, so it has no trees.
 
 The full file is 1.1 MB. On an M3 Max at 1724 x 1076 a frame takes 15.3 ms with the ring and 13.4 ms without (14.3 and 13.1 before). The model's trees are swapped in when the full file loads. The bundle, the lighter file for phones and tablets, and the prints do not use them.
+
+### Closed woodland at the other 25 sites (24 Dec 2026)
+
+JC then asked for it at the other 25 Scottish sites with LiDAR (not `killean-cowal`, which has none). Each now has a `<site>.ring3dfull.json.gz` for computers.
+
+| | Range over the 25 sites |
+|---|---|
+| Canopy covered on the model | 88 to 93% |
+| Canopy covered in the detail ring | 85 to 90% |
+| Trees in the ring | 33,937 (blackdog) to 255,819 (ravenscraig) |
+| Trees on the model | 801 (duns) to 53,378 (ravenscraig) |
+| Full file | 0.24 to 2.2 MB |
+
+At ravenscraig, the heaviest, a frame takes about 19 ms at 1724 x 1076 on an M3 Max, and about 15 ms before. The Mac was busy with other work during these timings.
+
+**Not all of it is LiDAR.** Where there is none, `canopy.py` takes canopy heights from the Meta/WRI global map. That is 49% of the land in blackdog's detail area, 2.4% at cockenzie and under 1% at ten others. The models themselves are not affected at blackdog (100% LiDAR). That map is smooth, so it gives few separate tree tops, and more of the ring's trees there are estimated (44%). The share is recorded as `canopy_fallback_pct` in the bundle and both files, the credit is added, and the page says it. The lighter files had used the same map without saying so.

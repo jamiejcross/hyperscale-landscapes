@@ -59,7 +59,7 @@ def test_the_baked_file_matches_its_bundle(path):
     if "full" in note:
         f = path.with_name(note["full"]["file"])
         every = json.loads(gzip.decompress(f.read_bytes()))
-        assert note["full"]["bytes"] == f.stat().st_size < 2_000_000
+        assert note["full"]["bytes"] == f.stat().st_size < 2_500_000
         assert every["buildings"] == pack["buildings"] and every["trees"]["every"] and "every" not in pack["trees"]
         assert note["full"]["trees"] == every["trees"]["count"] > note["trees"]
         if "model_trees" in note["full"]:
@@ -88,3 +88,23 @@ def test_estimated_trees_stand_only_on_bare_canopy_at_its_height():
     r, c, h, crown = R.fill(chm, (chm >= 4) & ~covered, np.zeros(chm.shape), bands=[(800.0, 5)])
     assert len(r) == 4 and set(h) == {8.0}                             # one per 5 m cell of the canopy, none on open ground
     assert max(r) < 10 and max(c) < 10 and max(crown) == pytest.approx(R.FILL_WIDER * (25 / np.pi) ** 0.5)
+
+
+def test_canopy_that_is_not_lidar_is_recorded_and_credited_once():
+    from hyperscale_landscapes.providers.canopy import META_CITATION
+    sec = {"trees": {"attribution": "Trees: LiDAR."}, "model_trees": {"attribution": "Trees: LiDAR."}}
+    R.note_fallback(sec, {"sources": {"fallback": None}, "pct_fallback": 0.0})
+    assert "canopy_fallback_pct" not in sec["trees"]
+    for _ in range(2):
+        R.note_fallback(sec, {"sources": {"fallback": META_CITATION}, "pct_fallback": 49.29})
+    assert all(t["canopy_fallback_pct"] == 49.29 and t["attribution"].count(META_CITATION) == 1 for t in sec.values())
+
+
+def test_the_bundle_gives_the_same_share_as_its_files():
+    sites = data_dir() / "sites"
+    for f in sites.glob("*.ring3d.json.gz"):
+        site = f.name.split(".")[0]
+        load = lambda n: json.loads(gzip.decompress((sites / n).read_bytes()))
+        note = load(f"{site}.bundle.json.gz")["ring3d"]
+        files = [f.name] + ([note["full"]["file"]] if "full" in note else [])
+        assert {load(n)["trees"].get("canopy_fallback_pct") for n in files} == {note.get("canopy_fallback_pct")}, site

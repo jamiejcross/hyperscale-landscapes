@@ -40,6 +40,7 @@
         "buildings": { "type": "integer" },
         "trees": { "type": "integer" },
         "survey_years": { "type": "array", "items": { "type": "string" } },
+        "canopy_fallback_pct": { "type": "number", "description": "Share of the land in the detail area with no LiDAR, where canopy heights come from the Meta/WRI global map." },
         "full": {
           "type": "object",
           "description": "For computers: every tree found, at its measured crown width, with estimated trees where canopy is still bare; also the model's own trees. Phones and tablets load the thinned file.",
