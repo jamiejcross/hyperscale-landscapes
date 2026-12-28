@@ -216,7 +216,7 @@ export function mountStudio(el, scene, host) {
 
   // Eye level: the host (app, offline viewer) supplies the mode when the site has the terrain for it.
   // The button stands with the context views in Layers (JC, 23 Dec 2026); with the camera buttons where there are none.
-  const eyeButton = Object.assign(document.createElement('button'), { type: 'button', name: 'eyeLevel', textContent: 'Eye level', hidden: true, onclick: () => host.onEyeLevel?.() });
+  const eyeButton = Object.assign(document.createElement('button'), { type: 'button', name: 'eyeLevel', textContent: 'Eye Level Mode', hidden: true, onclick: () => host.onEyeLevel?.() });
   function setEyeLevel({ available, on = false }) {
     (document.querySelector('[data-eye-slot]') || el.querySelector('[data-view]').parentElement).append(eyeButton);
     eyeButton.hidden = !available; eyeButton.setAttribute('aria-pressed', String(!!on));

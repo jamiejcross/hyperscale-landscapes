@@ -49,6 +49,10 @@ test('context view and labels round-trip; defaults stay out of the URL', () => {
   assert.deepEqual(parseView('?ctx=off&labels=2'), {});
   assert.equal(viewSearch('', { ctx: 'geology', labels: true }), '?ctx=geology&labels=1');
   assert.equal(viewSearch('?ctx=energy&labels=1', { ctx: null, labels: false }), '');
+  // Geological is what a page opens with, so every view off has to be said
+  assert.equal(viewSearch('', { ctx: '' }), '?ctx=none');
+  assert.equal(parseView('?ctx=none').ctx, '');
+  assert.equal('ctx' in parseView('?site=plean'), false);
   // Terrain and Electricity Grid together, in either order
   assert.deepEqual(parseView('?ctx=landscape,energy'), { ctx: 'landscape,energy' });
   assert.deepEqual(parseView('?ctx=energy,landscape'), { ctx: 'landscape,energy' });

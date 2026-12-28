@@ -18,7 +18,7 @@ import { planDatacentre, datacentrePrintMesh } from './geom/datacentre-plan.js';
 import { captionLine as dcCaptionLine, datacentreAvailable, redLineSource } from './scene/datacentre-math.js';
 import { heightSampler } from './scene/props-math.js';
 import { createScene, landcoverCanvas, landcoverIn, layerSwatch, DEFAULT_LOOK } from './scene/scene.js';
-import { mountExtras, mountScaleRow, groupLayers, EXTRAS_KEYS, whyButton, whyBox, wireWhy, contextViewValue } from './scene/extras.js';
+import { mountExtras, mountScaleRow, groupLayers, EXTRAS_KEYS, whyButton, whyBox, wireWhy, contextViewValue, DEFAULT_CONTEXT_VIEW } from './scene/extras.js';
 import { legendModel, subsurfaceCounts } from './scene/subsurface-info.js';
 import { supplyCaption } from './scene/water-supply-math.js';
 import { surfaceCaption } from './scene/surface-water-math.js';
@@ -458,7 +458,7 @@ function showPreview() {
     zExag: opts.zExag, seed: siteSeed(), text: t, treeSlot: studio.part('modelSet'), onChange: () => { refreshCaption(); studio.renderLegend(); },
     context: state.bundle?.context || null, detail: state.bundle?.detail || null, ring3d: state.bundle?.ring3d ? { ...state.bundle.ring3d, every: !!state.bundle.ring3d.full && !lightDevice(), load: (b => () => loadRing3d(b))(state.bundle) } : null, osm, bbox: state.bundle?.bbox || null, relief: reliefOf(model, opts),
     screening: lidarEntry()?.screen ? { show: on => showScreening(on) } : null,
-    contextSlot: $('context-slot'), contextView: pendingView?.ctx ?? state.ctxView, onContextView: v => { state.ctxView = v; writeUrl(); },
+    contextSlot: $('context-slot'), contextView: pendingView?.ctx ?? state.ctxView ?? DEFAULT_CONTEXT_VIEW, onContextView: v => { state.ctxView = v; writeUrl(); },
     labels: pendingView?.labels ?? scene.labelsOn, onLabels: () => writeUrl(),
     water: scotWater(), waterLayers: state.layers.water?.sublayers || null,
     supplyOn: (pendingView?.water ?? waterView()).split(',').includes('supply'),
@@ -468,8 +468,9 @@ function showPreview() {
     legendSlot: $('pollution-legend-slot'), onLegend: on => { $('pollution-legend').hidden = !on; showLegends(); },
     records: state.records = recordLayers(state.bundle), bundle: state.bundle, recordsOn: [...(scene.recordsShown || [])], onRecords: () => refreshCaption(),
     siteLayers: state.siteRows = siteRows(siteSections(state.bundle), state.siteRegistry), siteOn: (pendingView ? pendingView.layers ?? '' : siteView()).split(','), siteOpacity: { ...(scene.siteOpacity || {}) }, onSiteLayers: () => { refreshCaption(); writeUrl(); },
+    siteLegendSlots: { 'night-lights': $('lights-legend-slot') }, onSiteLegend: (id, on) => { if (on && $('lights-legend').hidden) $('legends-panel').open = true; $('lights-legend').hidden = !on; showLegends(); },
     envLegendSlot: $('environment-legend-slot'), onEnvLegend: on => { if (on && $('environment-legend').hidden) $('legends-panel').open = true; $('environment-legend').hidden = !on; showLegends(); } });
-  state.ctxView = contextViewValue();
+  state.ctxView = scene.geology?.walls ? contextViewValue() : contextViewValue() || null;       // an area with no geology does not switch it off for the next site
   mountScaleRow(ul, scene, { text: t, after: $('style-slot').querySelector('[name=mist]')?.closest('label') });
   showWaterDownloads();
   showPollutionDownloads();
@@ -910,9 +911,9 @@ function showDataDownloads() {
   const any = ['water-downloads', 'pollution-downloads', 'records-downloads', 'ring-downloads', 'geology-downloads'].some(id => !$(id).hidden);
   $('data-h').hidden = $('data-downloads').hidden = $('data-hint').hidden = !any;
 }
-// Legends (step 3): geology, pollution and environmental quality; the panel shows when any has something.
+// Legends (step 3): geology, night lights, pollution and environmental quality; the panel shows when any has something.
 function showLegends() {
-  $('legends-panel').hidden = $('geology-legend').hidden && $('pollution-legend').hidden && $('environment-legend').hidden;
+  $('legends-panel').hidden = $('geology-legend').hidden && $('lights-legend').hidden && $('pollution-legend').hidden && $('environment-legend').hidden;
 }
 // ---------------- Cross-section ----------------
 $('section-draw').onclick = () => {

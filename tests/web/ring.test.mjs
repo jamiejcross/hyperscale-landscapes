@@ -84,7 +84,7 @@ test('the wider context cut back is the grid it was', () => {
   const c = { pad_m: 80, elevation: E }; assert.equal(plainContext(c).context, c);          // (no ring: as it is)
 });
 
-test('context views: any of Terrain, Electricity Grid and Detail ring; Geological and Visual screening alone', () => {
+test('context views: any of Terrain, Electricity Grid and 3km Detail; Geological and Visual screening alone', () => {
   const all = ['landscape', 'energy', 'detail', 'geology', 'screening'];
   assert.equal(CONTEXT_VIEWS.length, 9);
   for (const v of CONTEXT_VIEWS) {

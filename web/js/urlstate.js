@@ -1,10 +1,10 @@
 // Shareable view state in the page URL:
-//   ?site=<id>&style=guthrie|field|anthropogenic&az=<deg>&el=<deg>&ctx=landscape,energy,detail (any of these), geology or screening&labels=1&dc=0&water=supply
+//   ?site=<id>&style=guthrie|field|anthropogenic&az=<deg>&el=<deg>&ctx=landscape,energy,detail (any of these), geology, screening or none&labels=1&dc=0&water=supply
 // (water: the water layers shown, off by default: supply = Scottish Water supply catchments, runoff = SEPA surface-water extents)
 // (layers: the site layers shown, off by default: layers=nature,heritage; ids as in data/layers.json site_layers)
 // (naei: the NAEI drape shown, off by default: naei=<pollutant>[~site][~<opacity %>])
 // (spri: the SPRI pins shown, off by default: spri=1, or spri=<year>~<medium>~<pollutant>[~nolabels] for another selection)
-// (ctx: the context view; labels=1: labels shown, off by default; dc=0: the proposed data centre hidden; it is shown by default where the planning record has it)
+// (ctx: the context view; geology where the link names none; labels=1: labels shown, off by default; dc=0: the proposed data centre hidden; it is shown by default where the planning record has it)
 // (eye: the eye-level view, only while it is on: eye=E,N in the region's grid, h lens height (hr its reason outside
 //  1.5–1.65 m), dir degrees from grid north, tilt, proj planar|cyl, hfov, surf dtm|dsm, avr 0|1, wire, t local time)
 // (style=mossmorran, from links made before that look was retired, opens as guthrie)
@@ -38,9 +38,9 @@ export function parseView(search) {
   if (Number.isFinite(az)) out.az = round1(((az % 360) + 360) % 360);
   const el = num(p.get('el'));
   if (Number.isFinite(el)) out.el = round1(Math.min(EL_MAX, Math.max(EL_MIN, el)));
-  // Terrain, Electricity Grid and Detail ring may be on together (in any order; written in this one)
+  // Terrain, Electricity Grid and 3km Detail may be on together (in any order; written in this one)
   const ctx = (p.get('ctx') || '').split(',').sort((a, b) => CONTEXT_ORDER.indexOf(a) - CONTEXT_ORDER.indexOf(b)).join(',');
-  if (CONTEXT_VIEWS.includes(ctx)) out.ctx = ctx;
+  if (CONTEXT_VIEWS.includes(ctx)) out.ctx = ctx; else if (ctx === 'none') out.ctx = '';
   if (p.get('labels') === '1') out.labels = true;
   else if (p.get('labels') === '0') out.labels = false;
   if (p.get('dc') === '1') out.dc = true;
@@ -62,6 +62,7 @@ export function viewSearch(search, view) {
     const v = view[k];
     if (k === 'eye') { for (const q of EYE_KEYS) p.delete(q); for (const [q, w] of Object.entries(eyeParams(v))) p.set(q, w); continue; }
     if (k === 'layers') { if (v) p.set('layers', v); else p.delete('layers'); continue; }
+    if (k === 'ctx') { if (v == null) p.delete(k); else p.set(k, v || 'none'); continue; }       // '': every view off
     if (k === 'labels') { if (v === true) p.set(k, '1'); else p.delete(k); continue; }
     if (k === 'water') { const w = WATER_LAYERS.filter(x => String(v || '').split(',').includes(x)).join(','); if (w) p.set(k, w); else p.delete(k); continue; }
     if (k === 'naei') { const w = naeiParam(v); if (w) p.set(k, w); else p.delete(k); continue; }

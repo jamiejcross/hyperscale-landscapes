@@ -56,14 +56,14 @@ sides and geology walls. Labels are a separate layer, off by default.
 
 ![Auchtertool in the Terrain view](docs/img/auchtertool-context.png)
 
-**Detail ring** carries the model's own survey terrain and map detail on for up
+**3km Detail** carries the model's own survey terrain and map detail on for up
 to 3 km round it, in softer colours, so the site is seen in its surroundings.
 It is available at curated sites that have one, works with Terrain and
 Electricity Grid, and is never part of the 3D print files.
 
 ![Auchtertool with the detail ring off and on](docs/img/detail-ring.jpg)
 
-**Eye-level views.** Press **Eye level** to stand at a public place and look at
+**Eye-level views.** Press **Eye Level Mode** to stand at a public place and look at
 the site at true scale, with the proposed data centre drawn from its planning
 record. Lines are solid where the record documents an outline, dashed where it
 is only indicative, and dotted where land, trees or buildings hide it. Each view
@@ -87,7 +87,9 @@ code, so edits show on the next reload.
 **Context layers.** The layer list can also show what is on and around a site:
 protected nature and heritage, who lives nearby and how deprived the area is,
 substations and the queue for grid connections, data centres and telephone
-exchanges, broadband, and night lights seen from space each year since 2012.
+exchanges, broadband, and night lights seen from space in 2025.
+With 3km Detail on, deprivation, community councils, broadband and night lights
+go on across it.
 For New York sites it includes the earliest
 government survey map. Each layer gives its source, its date and the nearest
 place of each kind, or says there is none. They are for the screen only and

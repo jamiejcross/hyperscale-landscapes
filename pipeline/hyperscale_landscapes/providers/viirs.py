@@ -227,6 +227,7 @@ def summary(site: dict, bb: dict, win, years: list[int], rad: np.ndarray) -> dic
 
 
 def fetch(site: dict, cache_dir=DEFAULT_CACHE) -> dict:
+    """The map is of the latest year only (JC, 28 Dec 2026); ``lights`` keeps the site's own value for every year."""
     allowed(site)
     bb = site["properties"]["model_bbox"]
     files = crops({site["properties"]["id"]: site}, cache_dir)[site["properties"]["id"]]
@@ -234,7 +235,7 @@ def fetch(site: dict, cache_dir=DEFAULT_CACHE) -> dict:
     parts = [np.load(files[y]) for y in years]
     win = window(bb)
     rad = np.stack([np.where(p["radiance"] < 0, -1.0, p["radiance"]) for p in parts]).astype(float)
-    # the drape: the model and its surroundings, whole cells, as they are
+    # the drape: the latest year on the model and its surroundings, whole cells, as they are
     r0, r1, c0, c1 = window(bb, S.APRON_M)
     sub = (slice(r0 - win[0], r1 - win[0]), slice(c0 - win[2], c1 - win[2]))
     X, Y = edges(bb, (r0, r1, c0, c1))
@@ -244,8 +245,8 @@ def fetch(site: dict, cache_dir=DEFAULT_CACHE) -> dict:
     vals = rad[(slice(None), *sub)]
     drape = {"classes": year_classes(vals[-1], cover), "note": NOTE, "unit": UNIT, "breaks": BREAKS,
              "grid": {"w": c1 - c0, "h": r1 - r0, "x0_m": round(float(X[0]), 2), "y_top_m": round(float(Y[0]), 2),
-                      "dx_m": round(float(X[1] - X[0]), 4), "dy_m": round(float(Y[0] - Y[1]), 4), "years": years, "scale": 0.1,
-                      "values": [[int(round(v * 10)) if v >= 0 else None for v in a.ravel()] for a in vals]}}
+                      "dx_m": round(float(X[1] - X[0]), 4), "dy_m": round(float(Y[0] - Y[1]), 4), "years": years[-1:], "scale": 0.1,
+                      "values": [[int(round(v * 10)) if v >= 0 else None for v in a.ravel()] for a in vals[-1:]]}}
     obs = np.stack([p["num"][sub] for p in parts]).astype(float)
     weak = np.stack([p["quality"][sub] != 0 for p in parts])
     src = S.source("NASA", "Black Marble VNP46A4 v002, annual composites from Suomi-NPP VIIRS", "https://doi.org/10.5067/VIIRS/VNP46A4.002", "CC0 1.0", CITATION,
@@ -253,3 +254,51 @@ def fetch(site: dict, cache_dir=DEFAULT_CACHE) -> dict:
     return {**S.section(site, bb, [], []), "lights": summary(site, bb, win, years, rad), "drapes": {"lights": drape}, "sources": [src],
             "observations": {"median": round(float(np.median(obs))), "least": int(obs.min()), "poor_or_filled_share": round(float(weak.mean()), 3)},
             "attribution": {"lights": CITATION}, "labels": {"DATA": ["satellite radiance, annual composites, as published"], "ASSUMED": ["class breaks and colours"]}}
+
+
+def cached_window(tile: tuple[int, int], year: int, win, cache_dir=DEFAULT_CACHE) -> np.ndarray:
+    """A year's radiance over ``win``, put together from every saved cut of the tile that
+    overlaps it: the cells of all cuts are on the tile's one grid. NaN where NASA gives no
+    value. Nothing is fetched, and a cell that no cut holds is refused, never estimated."""
+    r0, r1, c0, c1 = win
+    out, have = np.full((r1 - r0, c1 - c0), np.nan), np.zeros((r1 - r0, c1 - c0), bool)
+    for f in sorted((Path(cache_dir) / "viirs").glob("{}_h{:02d}v{:02d}_*.npz".format(year, *tile))):
+        a0, a1, b0, b1 = map(int, f.stem.split("_")[2:])
+        i0, i1, j0, j1 = max(r0, a0), min(r1, a1), max(c0, b0), min(c1, b1)
+        if i0 >= i1 or j0 >= j1:
+            continue
+        with np.load(f) as z:
+            v = z["radiance"][i0 - a0:i1 - a0, j0 - b0:j1 - b0].astype(float)
+        v = np.where(v < 0, np.nan, v)
+        at = (slice(i0 - r0, i1 - r0), slice(j0 - c0, j1 - c0))
+        if not np.array_equal(v[have[at]], out[at][have[at]], equal_nan=True):
+            raise RuntimeError(f"{f.name} disagrees with another saved cut")
+        out[at], have[at] = v, True
+    if not have.all():
+        raise RuntimeError(f"night lights {year}: {int((~have).sum())} of {have.size} cells are in no saved cut")
+    return out
+
+
+def widen(section: dict, bb: dict, reach_m: float, cache_dir=DEFAULT_CACHE) -> dict:
+    """A copy of a baked section whose grid reaches ``reach_m`` past the model, in its latest
+    year only, from the cuts already saved. The cells it had must come out the same; everything
+    but the grid is kept as it is."""
+    old = section["drapes"]["lights"]["grid"]
+    year, win = old["years"][-1], window(bb, reach_m)
+    vals = cached_window(tile_of(bb["min_lon"], bb["min_lat"]), year, win, cache_dir)
+    X, Y = edges(bb, win)
+    h, w = vals.shape
+    grid = {**old, "w": w, "h": h, "x0_m": round(float(X[0]), 2), "y_top_m": round(float(Y[0]), 2),
+            "dx_m": round(float(X[1] - X[0]), 4), "dy_m": round(float(Y[0] - Y[1]), 4), "years": [year],
+            "values": [[None if math.isnan(v) else int(round(v * 10)) for v in vals.ravel()]]}
+    # where the old grid lies on the new one: the same cells, by their place on the tile
+    j, i = (old["x0_m"] - float(X[0])) / float(X[1] - X[0]), (float(Y[0]) - old["y_top_m"]) / float(Y[0] - Y[1])
+    c, r = round(j), round(i)
+    if max(abs(j - c), abs(i - r)) > 0.01 or (old["dx_m"], old["dy_m"]) != (grid["dx_m"], grid["dy_m"]):
+        raise RuntimeError("the baked night lights are on another grid: the site's area has changed since")
+    if min(r, c) < 0 or r + old["h"] > h or c + old["w"] > w:
+        raise RuntimeError("the baked night lights reach further than the wider grid")
+    new = np.array(grid["values"][0], dtype=object).reshape(h, w)[r:r + old["h"], c:c + old["w"]]
+    if new.ravel().tolist() != old["values"][-1]:
+        raise RuntimeError(f"the saved cuts do not give the baked night lights of {year}")
+    return {**section, "drapes": {**section["drapes"], "lights": {**section["drapes"]["lights"], "grid": grid}}}

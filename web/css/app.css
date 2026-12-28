@@ -268,7 +268,7 @@ footer.site .logos a.ai-label img { display: block; width: 100%; }   /* links to
 .pol-legend .sq { display: inline-block; width: 1.1rem; height: .8rem; border: 1px solid rgba(34,29,24,.35); }
 .pol-legend .dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; border: 1px solid var(--ink); }
 .pol-legend svg.pin-scale { display: block; max-width: 100%; height: auto; margin: .2rem 0 .3rem; }
-.pol-legend .leg-note { color: var(--grey); margin: .35rem 0 0; }
+.pol-legend .leg-note, #lights-legend .leg-note { color: var(--grey); margin: .35rem 0 0; }
 header.site h1 a.home { text-decoration: none; }
 header.site h1:has(a.home) { white-space: normal; }   /* the tool pages add the region: wrap rather than overflow */
 
@@ -339,7 +339,7 @@ footer.site .credits-wrap[open] > summary { margin-bottom: .5rem; }
 /* The site layers' details under their rows (scene/site-layers-ui.js). */
 .site-detail { margin: .2rem 0 .6rem 1.6rem; font-size: .85rem; }
 .site-leg { display: flex; align-items: flex-start; gap: .45rem; margin: .15rem 0; }
-.layers .site-leg .swatch { flex: none; width: 14px; height: 14px; margin: .15rem 0 0; }
+.layers .site-leg .swatch, .legend-blocks .site-leg .swatch { flex: none; width: 14px; height: 14px; margin: .15rem 0 0; }
 .site-table { width: 100%; border-collapse: collapse; margin: .5rem 0; font-size: .8rem; }
 .site-table caption { text-align: left; font-weight: 700; padding: .2rem 0; }
 .site-table th, .site-table td { text-align: left; vertical-align: top; padding: .2rem .4rem .2rem 0; border-top: 1px solid currentColor; }

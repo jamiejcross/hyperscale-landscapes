@@ -5,7 +5,7 @@
 import { createScene, landcoverIn, layerSwatch } from 'hl/scene';
 import { mountEyeLevel } from 'hl/eyelevel-ui';
 import { mountStudio, geologyNote, lookNote } from 'hl/studio';
-import { mountExtras, mountScaleRow, groupLayers, whyButton, whyBox, wireWhy, contextViewValue } from 'hl/extras';
+import { mountExtras, mountScaleRow, groupLayers, whyButton, whyBox, wireWhy, contextViewValue, DEFAULT_CONTEXT_VIEW } from 'hl/extras';
 import { parseView, urlWriter } from 'hl/urlstate';
 import { PALETTES } from 'hl/palettes';
 import { scaleText } from 'hl/caption';
@@ -114,7 +114,7 @@ if (heights && (propsData || subsurface || contextData || waterData || polData |
   const water0 = (v0.water ?? D.view?.water ?? '').split(',');
   mountExtras(ul, scene, { props: propsData, subsurface, grid: D.grid, heights, zExag: D.zExag, seed: D.seed ?? D.slug, text, treeSlot: studio.part('modelSet'),
     context: contextData, detail: detailData, osm: { coastlines: detailData?.coastlines || [] }, bbox: contextData?.model_bbox || null, relief: D.relief || null,
-    contextView: v0.ctx ?? D.view?.ctx ?? null, onContextView: v => { ctxView = v; writeUrl(); },
+    contextView: v0.ctx ?? D.view?.ctx ?? DEFAULT_CONTEXT_VIEW, onContextView: v => { ctxView = v; writeUrl(); },
     labels: v0.labels ?? D.view?.labels ?? false, onLabels: () => writeUrl(),
     water: waterData, waterLayers: waterPack?.layers || null, supplyOn: water0.includes('supply'), runoffOn: water0.includes('runoff'),
     runoffOpacity: D.view?.runoffOpacity ?? null, onWater: () => writeUrl(),

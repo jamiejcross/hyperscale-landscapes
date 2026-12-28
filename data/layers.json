@@ -4,7 +4,7 @@
   "modes": [
     {
       "id": "eyelevel",
-      "name": "Eye level",
+      "name": "Eye Level Mode",
       "print": false,
       "why": "Shows the land at true scale from a person's eye height at a stated place, with a proposed data centre as published in the planning record.",
       "why_status": "draft, for JC review"
@@ -740,7 +740,7 @@
           "name": "64 and over nW/cm²/sr"
         }
       ],
-      "why": "How bright the land looked at night from a satellite, averaged over each year since 2012. It shows towns, industry, roads and existing data centres. Each square is one measurement of about 500 m, and light spreads into the squares around its source. Screen only.",
+      "why": "How bright the land looked at night from a satellite, averaged over 2025. It shows towns, industry, roads and existing data centres. Each square is one measurement of about 500 m, and light spreads into the squares around its source. Screen only.",
       "why_status": "draft, for JC review"
     },
     {
@@ -793,7 +793,7 @@
       "print": false,
       "region": "GB-SCT",
       "drape": "screened",
-      "why": "Places from which the proposed buildings could be seen, worked out from the shape of the land, with trees and buildings as the laser survey found them. Trees are felled, planted and lose their leaves, so this is not a permanent screen. Places under trees or buildings are not assessed. It does not show how the buildings would look. Drawn on the model and on the Detail ring round it; at Larbert and Auchtertool it goes on to 10 km. Screen only.",
+      "why": "Places from which the proposed buildings could be seen, worked out from the shape of the land, with trees and buildings as the laser survey found them. Trees are felled, planted and lose their leaves, so this is not a permanent screen. Places under trees or buildings are not assessed. It does not show how the buildings would look. Drawn on the model and across 3km Detail; at Larbert and Auchtertool it goes on to 10 km. Screen only.",
       "why_status": "reviewed by JC, 23 Dec 2026; name and extent changed at JC's request the same day"
     },
     {
@@ -806,7 +806,7 @@
       "print": false,
       "region": "GB-SCT",
       "drape": "bare",
-      "why": "Places from which the proposed buildings could be seen, worked out from the shape of the land. Trees and buildings are not included, so it shows the widest area. It does not show how the buildings would look. Drawn on the model and on the Detail ring round it; at Larbert and Auchtertool it goes on to 10 km. Screen only.",
+      "why": "Places from which the proposed buildings could be seen, worked out from the shape of the land. Trees and buildings are not included, so it shows the widest area. It does not show how the buildings would look. Drawn on the model and across 3km Detail; at Larbert and Auchtertool it goes on to 10 km. Screen only.",
       "why_status": "reviewed by JC, 23 Dec 2026; name and extent changed at JC's request the same day"
     },
     {

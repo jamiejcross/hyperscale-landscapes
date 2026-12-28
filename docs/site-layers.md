@@ -43,14 +43,14 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | killean-cowal | Unnamed woodland: 0.1 km WNW (7) |
 | south-gyle | Unnamed woodland: 0.8 km WNW (1) |
 | wester-hermiston | Unnamed woodland: 0.4 km E (7) |
-| chapelcross | Gill Wood: 0.5 km ESE (1) |
+| chapelcross | Gill Wood: 0.5 km ESE (2) |
 | hurlford | Unnamed woodland: 1.3 km SSW |
 | ochiltree | Unnamed woodland: 0.2 km SSE (5) |
 | westerhill | Low Moss Plantation: 0.4 km W (2) |
 | cockenzie | Unnamed woodland: 3.1 km SW |
 | dunbar | Lochend Wood: 0.4 km NNE (4) |
-| larbert | Unnamed woodland: 0.0 km NNE (13) |
-| auchtertool-cato | Unnamed woodland: 0.7 km SSE (3) |
+| larbert | Unnamed woodland: 0.0 km NNE (14) |
+| auchtertool-cato | Unnamed woodland: 0.7 km SSE (4) |
 | greenock | Hole Of Spango: 0.0 km SE (3) |
 | hunterston | Unnamed woodland: 0.4 km NW (7) |
 | irvine-i3 | Unnamed woodland: 0.1 km S (5) |
@@ -59,7 +59,7 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | data-vita-south-lanridge | Unnamed woodland: 0.7 km ENE (4) |
 | drumshangie | Unnamed woodland: 1.6 km WNW (1) |
 | newhouse | Unnamed woodland: 1.1 km E (2) |
-| ravenscraig | Garden Wood Wishawhill Wood: on the site (1) |
+| ravenscraig | Garden Wood Wishawhill Wood: on the site (10) |
 | duns | Loch Wood: 0.6 km W |
 | coldstream | Wylie Cleugh: 2.1 km ESE |
 | clydebridge | Borgie Glen: 2.7 km SSE |
@@ -75,15 +75,15 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | killean-cowal | 5: 13.2% |
 | south-gyle | 4: 1.7% |
 | wester-hermiston | none |
-| chapelcross | 1: 2.0%, 5: 4.2% |
+| chapelcross | 1: 3.9%, 5: 4.0% |
 | hurlford | 5: 4.9% |
 | ochiltree | none |
-| westerhill | 1: 4.1%, 4: 0.5%, 5: 9.1% |
+| westerhill | 1: 3.8%, 4: 0.6%, 5: 7.4% |
 | cockenzie | none |
 | dunbar | none |
 | larbert | none |
-| auchtertool-cato | 5: 0.9% |
-| greenock | 3: 2.9%, 4: 29.9% |
+| auchtertool-cato | 5: 0.8% |
+| greenock | 3: 3.5%, 4: 25.3% |
 | hunterston | 3: 0.4%, 4: 2.9% |
 | irvine-i3 | 5: 0.1% |
 | data-vita-fortis | none |
@@ -92,7 +92,7 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | drumshangie | 1: 10.3%, 3: 8.9%, 4: 21.3%, 5: 12.6% |
 | newhouse | 1: 0.5%, 5: 10.2% |
 | ravenscraig | none |
-| duns | 4: 33.7%, 5: 0.1% |
+| duns | 4: 30.0%, 5: 3.0% |
 | coldstream | none |
 | clydebridge | none |
 | haspielaw | 1: 2.1%, 5: 1.8% |
@@ -130,11 +130,11 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | chapelcross | Stapleton Tower, Lodge And Gatepiers: 1.4 km SE | Bonshaw Tile Works, NW of Bonshawside, Kirtlebridge: 1.8 km NNE | none within 5 km | none within 5 km | none within 5 km | Annan: 3.9 km SSW |
 | hurlford | Haining Mains: 0.8 km WSW (1) | Camp Castle: 4.5 km SW | Carnell: 2.4 km S | none within 5 km | none within 5 km | Piersland Park: 3.2 km NW |
 | ochiltree | Trabbochburn: 1.4 km NW | Trabboch Castle: 2.1 km NW | none within 5 km | none within 5 km | none within 5 km | Ochiltree: 2.7 km E |
-| westerhill | Easter Cadder, Forth And Clyde Canal, Glasgow Bridge Stables Including Boundary Wall To Canal Towpath: 0.8 km N (2) | Antonine Wall, 375m S of Hungryside to 55m NNE of Leafield: 0.6 km NNW (2) | none within 5 km | none within 5 km | Antonine Wall World Heritage Site Buffer Zone: 0.0 km NNW (2) | Cadder: 1.3 km W (1) |
+| westerhill | Easter Cadder, Forth And Clyde Canal, Glasgow Bridge Stables Including Boundary Wall To Canal Towpath: 0.8 km N (3) | Antonine Wall, 375m S of Hungryside to 55m NNE of Leafield: 0.6 km NNW (3) | none within 5 km | none within 5 km | Antonine Wall World Heritage Site Buffer Zone: 0.0 km NNW (2) | Cadder: 1.3 km W (1) |
 | cockenzie | Cockenzie Harbour: 0.4 km NE (17) | Seton West Mains, enclosures 500m SW of: 1.3 km SE | Cockenzie House: 0.5 km ENE (1) | Battle of Prestonpans: 0.1 km SE (1) | none within 5 km | Cockenzie & Port Seton: 0.2 km NE (2) |
 | dunbar | Easter Broomhouse Cartshed And Granary: 0.6 km ESE (7) | Easter Broomhouse,standing stone: 0.7 km SE (5) | Broxmouth Park: 1.6 km ENE (1) | Battle of Dunbar Ii: on the site (2) | none within 5 km | Spott: 1.3 km S |
 | larbert | Royal Scottish National Hospital, Lodge: 0.4 km SE (3) | Tor Wood,Roman road: 1.2 km WNW (1) | Dunmore Park: 4.8 km NE | Battle of Sauchieburn: 3.7 km NW | Antonine Wall World Heritage Site Buffer Zone: 2.5 km S | Arnothill And Dollar Park: 3.8 km SE |
-| auchtertool-cato | Auchtertool Village, Auchtertool House Including Boundary Walls, Gatepiers And Gates: 0.1 km SE (5) | Standing Stone, 470m SSE of Beverkae House: 2.2 km SW | Raith Park And Beveridge Park: 1.5 km ENE | none within 5 km | none within 5 km | Burntisland: 4.9 km SSE |
+| auchtertool-cato | Auchtertool Village, Auchtertool House Including Boundary Walls, Gatepiers And Gates: 0.1 km SE (8) | Standing Stone, 470m SSE of Beverkae House: 2.2 km SW | Raith Park And Beveridge Park: 1.5 km ENE | none within 5 km | none within 5 km | Burntisland: 4.9 km SSE |
 | greenock | "Roman Bridge" (SIC.) Over Kip Water At Millhouse, Dunrod Glen, By INVERKIP.: 1.6 km SSW | Loch Thom-Overton, water cut: 0.3 km SE (2) | Ardgowan: 1.7 km SW | none within 5 km | none within 5 km | West Bay, Gourock: 2.1 km N |
 | hunterston | Hunterston Castle: 0.4 km WNW (4) | Castle Knowe,motte: 0.8 km ESE (1) | Kelburn Castle: 4.7 km NNE | none within 5 km | none within 5 km | West Kilbride: 3.0 km SSE |
 | irvine-i3 | Holmsford Bridge: 1.3 km ENE (2) | Dundonald Castle: 3.0 km SE | Annick Lodge: 4.2 km NNE | none within 5 km | none within 5 km | Dreghorn: 1.2 km NNE |
@@ -143,9 +143,9 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | data-vita-south-lanridge | Meikle Hareshaw: 1.8 km SE | Calderbank Iron Works, furnaces and associated works: 3.4 km WNW | none within 5 km | none within 5 km | none within 5 km | none within 5 km |
 | drumshangie | Airdrie Road, Clarkston Parish Church, Church Of Scotland: 1.8 km S | Avonhead Colliery: 2.3 km NE | none within 5 km | none within 5 km | none within 5 km | Drumgelloch: 2.4 km SSW |
 | newhouse | Chapelhall, St Aloysius (Rc Church) Including Presbytery, Boundary Walls And Gatepiers: 1.9 km NW | Calderbank Iron Works, furnaces and associated works: 2.8 km WNW | none within 5 km | none within 5 km | none within 5 km | Drumgelloch: 4.6 km NNW |
-| ravenscraig | Wishaw, Glen Road, Belhaven Estate, The Coach House: 0.2 km E (21) | Bothwellhaugh,Roman fort: 2.7 km W | Dalzell House: 1.2 km S | Battle of Bothwell Bridge: 4.2 km W | none within 5 km | Hamilton Road: 0.8 km W (1) |
-| duns | Kettleshiel Farm Including Farmhouse, Former Cattle Court, Garden Walls, Ancillary Structures And Boundary Walls: 0.2 km E | Longformacus House,enclosed cremation cemetery 1450m SW of: 0.1 km NNW (1) | none within 5 km | none within 5 km | none within 5 km | none within 5 km |
-| coldstream | Stainrigg House Including Stables, Little Stainrigg (Former Groom's Cottage), Kennels, Cobbled Courtyard, Courtyard Walls And Gatepiers: 0.2 km NE (12) | Mersington House, deserted medieval village 100m SW of: 0.3 km NNW (1) | The Hirsel: 4.0 km SE | none within 5 km | none within 5 km | none within 5 km |
+| ravenscraig | Wishaw, Glen Road, Belhaven Estate, The Coach House: 0.2 km E (13) | Bothwellhaugh,Roman fort: 2.7 km W | Dalzell House: 1.2 km S (1) | Battle of Bothwell Bridge: 4.2 km W | none within 5 km | Hamilton Road: 0.8 km W |
+| duns | Kettleshiel Farm Including Farmhouse, Former Cattle Court, Garden Walls, Ancillary Structures And Boundary Walls: 0.2 km E | Longformacus House,enclosed cremation cemetery 1450m SW of: 0.1 km NNW (2) | none within 5 km | none within 5 km | none within 5 km | none within 5 km |
+| coldstream | Stainrigg House Including Stables, Little Stainrigg (Former Groom's Cottage), Kennels, Cobbled Courtyard, Courtyard Walls And Gatepiers: 0.2 km NE (14) | Mersington House, deserted medieval village 100m SW of: 0.3 km NNW (1) | The Hirsel: 4.0 km SE | none within 5 km | none within 5 km | none within 5 km |
 | clydebridge | 179 Braidfauld Street, St Margaret's Tollcross Church Including Boundary Walls Gates And Railings: 1.1 km NNE (4) | Greenlees Cottages,motte SE of: 3.6 km S | The Necropolis: 4.2 km NW | Battle of Langside: 4.0 km W | none within 5 km | Farme Cross: 1.4 km W (2) |
 | haspielaw | Quarter Manse: 2.5 km ESE | Fairhill, cairn 20m N of 96 Millgate Road: 2.5 km NNE | Chatelherault (Wham): 2.0 km ENE | none within 5 km | none within 5 km | Hamilton Area 1: 4.0 km NNE |
 | plean | Stables, Plean House: 0.7 km NNW (3) | Tor Wood,Roman road: 0.5 km SSW (3) | none within 5 km | Battle of Sauchieburn: 0.9 km WNW (1) | none within 5 km | Bannockburn: 4.7 km NNW |
@@ -169,15 +169,15 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | killean-cowal | 6: 73.2% |
 | south-gyle | 2: 0.4%, 4: 9.2%, 5: 33.7%, 6: 0.5%, 7: 42.7%, 8: 4.6%, 9: 2.9%, 10: 6.0% |
 | wester-hermiston | 2: 0.2%, 5: 2.6%, 6: 0.2%, 7: 48.9%, 9: 2.5%, 10: 45.6% |
-| chapelcross | 5: 5.2%, 6: 94.8% |
+| chapelcross | 5: 6.8%, 6: 93.2% |
 | hurlford | 2: 1.5%, 3: 0.1%, 5: 98.4% |
 | ochiltree | 7: 100.0% |
-| westerhill | 7: 78.6%, 8: 3.4%, 9: 17.9%, 10: 0.1% |
+| westerhill | 7: 70.7%, 8: 2.8%, 9: 25.6%, 10: 0.9% |
 | cockenzie | 1: 1.4%, 3: 1.1%, 4: 2.6%, 5: 7.8%, 6: 0.5%, 7: 1.8%, 8: 15.6%, 9: 16.8% |
 | dunbar | 4: 7.3%, 6: 42.9%, 7: 2.8%, 8: 44.1%, 10: 2.9% |
-| larbert | 3: 7.1%, 5: 6.9%, 6: 65.2%, 7: 0.3%, 8: 6.0%, 9: 0.8%, 10: 13.7% |
-| auchtertool-cato | 3: 1.3%, 7: 95.9%, 8: 2.8% |
-| greenock | 1: 0.3%, 3: 0.9%, 4: 2.0%, 6: 56.2%, 7: 40.6% |
+| larbert | 3: 6.9%, 5: 6.7%, 6: 65.8%, 7: 0.3%, 8: 6.2%, 9: 0.7%, 10: 13.4% |
+| auchtertool-cato | 3: 1.6%, 7: 96.1%, 8: 2.4% |
+| greenock | 1: 2.1%, 3: 2.2%, 4: 4.3%, 6: 55.7%, 7: 35.6% |
 | hunterston | 7: 97.6% |
 | irvine-i3 | 3: 0.2%, 4: 63.7%, 5: 1.6%, 8: 22.3%, 9: 12.2% |
 | data-vita-fortis | 2: 4.0%, 3: 0.0%, 4: 63.3%, 5: 23.7%, 8: 9.0% |
@@ -185,8 +185,8 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | data-vita-south-lanridge | 4: 59.2%, 5: 16.1%, 6: 24.7% |
 | drumshangie | 1: 0.0%, 2: 19.3%, 3: 2.6%, 4: 65.3%, 7: 12.8% |
 | newhouse | 4: 77.3%, 5: 14.3%, 6: 5.7%, 8: 2.6% |
-| ravenscraig | 1: 19.5%, 2: 1.7%, 3: 0.9%, 4: 2.6%, 5: 9.2%, 7: 56.5%, 9: 7.8%, 10: 1.7% |
-| duns | 4: 98.7%, 7: 1.3% |
+| ravenscraig | 1: 13.6%, 2: 0.9%, 3: 4.2%, 4: 1.9%, 5: 8.6%, 6: 0.7%, 7: 67.3%, 10: 2.7% |
+| duns | 4: 94.5%, 7: 5.5% |
 | coldstream | 6: 100.0% |
 | clydebridge | 1: 24.4%, 2: 24.8%, 3: 0.1%, 4: 39.9%, 5: 1.5%, 6: 1.5%, 7: 2.4%, 8: 3.8%, 10: 0.1% |
 | haspielaw | 6: 0.7%, 7: 24.8%, 8: 49.2%, 9: 25.4% |
@@ -197,33 +197,33 @@ boundary where the record has one, else from the site's pin, to the nearest part
 
 | Site | Community council |
 |---|---|
-| blackdog | not included: no open data |
-| killean-cowal | not included: no open data |
-| south-gyle | not included: no open data |
-| wester-hermiston | not included: no open data |
-| chapelcross | not included: no open data |
-| hurlford | not included: no open data |
-| ochiltree | not included: no open data |
-| westerhill | not included: no open data |
-| cockenzie | not included: no open data |
-| dunbar | not included: no open data |
-| larbert | not included: no open data |
-| auchtertool-cato | not included: no open data |
-| greenock | not included: no open data |
+| blackdog | Belhelvie Community Council: on the site (2) |
+| killean-cowal | South Cowal Community Council: on the site (1) |
+| south-gyle | Corstorphine Gyle Community Council: on the site (4) |
+| wester-hermiston | Currie Community Council: on the site (4) |
+| chapelcross | Eastriggs, Dornock and Creca Community Council: on the site (3) |
+| hurlford | Hurlford And Crookedholm Community Council: on the site (2) |
+| ochiltree | Ochiltree Community Council: on the site (2) |
+| westerhill | Bishopbriggs Community Council: on the site (4) |
+| cockenzie | Cockenzie and Port Seton Community Council: on the site (2) |
+| dunbar | East Lammermuir Community Council: on the site (3) |
+| larbert | Larbert and Stenhousemuir Community Council: on the site (2) |
+| auchtertool-cato | Auchtertool Community Council: on the site (4) |
+| greenock | Inverkip and Wemyss Bay Community Council: on the site (3) |
 | hunterston | Fairlie Community Council: on the site (2) |
-| irvine-i3 | Dreghorn Community Council: on the site (3) |
-| data-vita-fortis | not included: no open data |
-| data-vita-lancaster-road | not included: no open data |
-| data-vita-south-lanridge | not included: no open data |
-| drumshangie | not included: no open data |
-| newhouse | not included: no open data |
-| ravenscraig | not included: no open data |
-| duns | not included: no open data |
-| coldstream | not included: no open data |
-| clydebridge | not included: no open data |
-| haspielaw | not included: no open data |
-| plean | not included: no open data |
-| freeport-west-calder | not included: no open data |
+| irvine-i3 | Dreghorn Community Council: on the site (4) |
+| data-vita-fortis | Chapelhall Community Council: on the site (5) |
+| data-vita-lancaster-road | Chapelhall Community Council: on the site (5) |
+| data-vita-south-lanridge | Salsburgh Community Council: on the site (5) |
+| drumshangie | Plains Community Council: on the site (3) |
+| newhouse | Salsburgh Community Council: on the site (5) |
+| ravenscraig | Calder Valley Community Council: on the site (7) |
+| duns | Gordon and Westruther Community Council: on the site (2) |
+| coldstream | Leitholm, Eccles and Birgham Community Council: on the site (1) |
+| clydebridge | Cambuslang Community Council: on the site (8) |
+| haspielaw | Meikle Earnock Community Council: on the site (4) |
+| plean | Plean Community Council: on the site (3) |
+| freeport-west-calder | Stoneyburn Community Council: on the site (5) |
 
 ## Disadvantaged communities (2023) and population (DATA), New York
 
@@ -261,7 +261,7 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | dunbar | Dunbar Substation: 3.3 km WSW | Unnamed 33 kV substation: 1.3 km NE |
 | larbert | Denny North Substation: 2.6 km WNW | Todhill Wind Farm: 1.4 km WSW (1) |
 | auchtertool-cato | Glenniston Substation: 0.2 km NNW (1) | Unnamed 33 kV substation: 4.1 km SSE |
-| greenock | Spango Valley Substation: 0.6 km NE | Unnamed 33 kV substation: 4.0 km SW |
+| greenock | Spango Valley Substation: 0.6 km NE (1) | Unnamed 33 kV substation: 4.0 km SW |
 | hunterston | Ayrshire Grid Substation: 0.4 km SSW (6) | Unnamed 33 kV substation: 11.8 km E |
 | irvine-i3 | Meadowhead: 1.7 km SSW | Unnamed 33 kV substation: 8.2 km E |
 | data-vita-fortis | Newarthill Substation: 1.2 km SSE | Unnamed 33 kV substation: 1.3 km ESE (1) |
@@ -306,7 +306,7 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | data-vita-south-lanridge | DataVita DV1: 2.6 km WNW | Salsburgh Telephone Exchange: 2.7 km NE |
 | drumshangie | DataVita DV1: 6.1 km S | Greengairs Telephone Exchange: 2.5 km NNW |
 | newhouse | DataVita DV1: 2.0 km W | Salsburgh Telephone Exchange: 3.0 km ENE |
-| ravenscraig | DataVita DV1: 4.6 km N | Motherwell Telephone Exchange: 0.8 km WSW (1) |
+| ravenscraig | DataVita DV1: 4.6 km N | Motherwell Telephone Exchange: 0.8 km WSW |
 | duns | none within 25 km | Westruther Telephone Exchange: 1.8 km SSW |
 | coldstream | none within 25 km | Leitholm Telephone Exchange: 1.4 km ENE |
 | clydebridge | DataVita DV2: 6.0 km WNW | Cambuslang Telephone Exchange: 1.8 km SSE |
@@ -327,15 +327,15 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | killean-cowal | 0: 83.5%, 1: 16.5% |
 | south-gyle | 3: 3.2%, 4: 2.5%, 5: 8.2%, 6: 43.4%, 7: 37.8%, 8: 5.0% |
 | wester-hermiston | 1: 3.2%, 2: 6.2%, 3: 16.1%, 4: 22.6%, 5: 28.1%, 6: 14.5%, 7: 6.7%, 8: 2.4% |
-| chapelcross | 0: 25.8%, 1: 55.9%, 3: 6.4%, 4: 10.4%, 5: 1.6% |
+| chapelcross | 0: 30.8%, 1: 53.5%, 3: 5.2%, 4: 8.7%, 5: 1.7% |
 | hurlford | 1: 19.4%, 2: 18.3%, 3: 34.4%, 4: 16.5%, 5: 11.5% |
 | ochiltree | 0: 32.3%, 1: 67.7% |
-| westerhill | 3: 7.1%, 4: 41.8%, 5: 39.2%, 6: 11.8% |
+| westerhill | 3: 7.9%, 4: 37.2%, 5: 45.7%, 6: 9.2% |
 | cockenzie | 0: 9.5%, 1: 33.4%, 3: 2.9%, 4: 45.2%, 5: 9.0% |
 | dunbar | 0: 22.4%, 1: 50.6%, 3: 0.3%, 4: 13.8%, 5: 13.0% |
-| larbert | 1: 18.4%, 2: 2.7%, 3: 15.5%, 4: 6.4%, 5: 45.3%, 6: 11.7% |
-| auchtertool-cato | 1: 91.8%, 3: 6.2%, 4: 0.2%, 5: 1.9% |
-| greenock | 0: 8.9%, 1: 63.1%, 2: 7.1%, 3: 8.9%, 4: 12.1% |
+| larbert | 1: 18.6%, 2: 2.6%, 3: 16.4%, 4: 6.8%, 5: 44.4%, 6: 11.3% |
+| auchtertool-cato | 1: 88.0%, 3: 7.8%, 4: 1.5%, 5: 2.8% |
+| greenock | 0: 8.8%, 1: 57.1%, 2: 6.0%, 3: 8.8%, 4: 14.8%, 5: 3.8%, 6: 0.8% |
 | hunterston | 0: 28.8%, 1: 46.8%, 2: 2.4%, 3: 2.4%, 4: 4.7%, 5: 2.4%, 6: 10.2%, 7: 2.4% |
 | irvine-i3 | 3: 8.0%, 4: 31.1%, 5: 32.2%, 6: 28.7% |
 | data-vita-fortis | 4: 4.0%, 5: 17.5%, 6: 46.0%, 7: 31.9%, 8: 0.6% |
@@ -343,9 +343,9 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | data-vita-south-lanridge | 3: 15.6%, 4: 45.8%, 5: 23.4%, 6: 8.0%, 7: 7.2% |
 | drumshangie | 1: 32.3%, 2: 7.6%, 3: 42.7%, 4: 14.5%, 5: 2.9% |
 | newhouse | 3: 11.7%, 4: 36.0%, 5: 19.0%, 6: 18.5%, 7: 14.8% |
-| ravenscraig | 4: 4.9%, 5: 33.6%, 6: 39.9%, 7: 21.6% |
+| ravenscraig | 3: 1.4%, 4: 23.2%, 5: 30.0%, 6: 32.4%, 7: 13.0% |
 | duns | 0: 100.0% |
-| coldstream | 0: 83.2%, 1: 16.8% |
+| coldstream | 0: 79.6%, 1: 20.4% |
 | clydebridge | 6: 24.2%, 7: 64.0%, 8: 11.8% |
 | haspielaw | 1: 13.2%, 2: 40.4%, 3: 28.4%, 4: 14.2%, 5: 3.7% |
 | plean | 0: 7.0%, 1: 71.8%, 3: 15.1%, 4: 6.0% |
@@ -364,15 +364,15 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | killean-cowal | 1: 73.2% |
 | south-gyle | 3: 26.6%, 4: 32.8%, 5: 40.6% |
 | wester-hermiston | 2: 17.7%, 3: 31.7%, 4: 50.5%, 5: 0.1% |
-| chapelcross | 2: 52.5%, 3: 14.0%, 4: 5.2%, 5: 28.3% |
+| chapelcross | 2: 55.2%, 3: 12.0%, 4: 7.0%, 5: 25.7% |
 | hurlford | 3: 50.1%, 4: 48.2%, 5: 1.7% |
 | ochiltree | 2: 9.3%, 3: 62.4%, 4: 28.3% |
-| westerhill | 2: 48.3%, 3: 8.2%, 4: 32.1%, 5: 11.3% |
+| westerhill | 2: 43.3%, 3: 7.0%, 4: 37.0%, 5: 12.8% |
 | cockenzie | 2: 0.3%, 3: 0.7%, 4: 29.0%, 5: 17.7% |
 | dunbar | 1: 0.0%, 2: 38.2%, 3: 2.8%, 4: 46.1%, 5: 12.8% |
-| larbert | 1: 0.4%, 2: 28.0%, 3: 24.8%, 4: 8.9%, 5: 38.0% |
-| auchtertool-cato | 1: 51.3%, 3: 44.5%, 4: 4.1% |
-| greenock | 3: 0.5%, 4: 43.0%, 5: 56.5% |
+| larbert | 1: 0.6%, 2: 28.1%, 3: 25.0%, 4: 8.8%, 5: 37.4% |
+| auchtertool-cato | 1: 45.2%, 3: 50.8%, 4: 3.9% |
+| greenock | 3: 1.7%, 4: 44.6%, 5: 53.7% |
 | hunterston | 3: 94.8%, 4: 2.7% |
 | irvine-i3 | 1: 1.6%, 2: 49.6%, 3: 29.2%, 4: 16.1%, 5: 3.4% |
 | data-vita-fortis | 3: 52.7%, 4: 22.4%, 5: 25.0% |
@@ -380,13 +380,41 @@ boundary where the record has one, else from the site's pin, to the nearest part
 | data-vita-south-lanridge | 2: 11.9%, 3: 21.5%, 4: 56.0%, 5: 10.6% |
 | drumshangie | 1: 64.2%, 2: 0.4%, 3: 13.3%, 4: 16.3%, 5: 5.8% |
 | newhouse | 2: 0.5%, 3: 24.9%, 4: 63.1%, 5: 11.5% |
-| ravenscraig | 2: 46.8%, 3: 3.0%, 4: 25.1%, 5: 25.1% |
-| duns | 4: 1.3%, 5: 98.7% |
-| coldstream | 1: 0.5%, 3: 45.5%, 4: 53.9% |
+| ravenscraig | 2: 58.1%, 3: 7.8%, 4: 14.3%, 5: 19.6% |
+| duns | 4: 5.5%, 5: 94.5% |
+| coldstream | 1: 0.8%, 3: 46.0%, 4: 53.2% |
 | clydebridge | 1: 4.5%, 2: 30.3%, 3: 1.1%, 4: 2.8%, 5: 60.0% |
 | haspielaw | 3: 2.3%, 4: 74.1%, 5: 23.5% |
 | plean | 2: 7.1%, 3: 2.4%, 4: 90.5% |
 | freeport-west-calder | 2: 0.2%, 3: 20.3%, 4: 64.6%, 5: 14.8% |
+
+## Visibility (MODELLED), Scotland
+
+| Site | Classes on the model (share of its area) |
+|---|---|
+| south-gyle | 1: 9.9%, 8: 40.4%, 9: 48.6% |
+| chapelcross | 1: 16.2%, 2: 28.5%, 3: 13.6%, 8: 24.4%, 9: 14.6% |
+| westerhill | 1: 22.1%, 8: 37.2%, 9: 32.8% |
+| larbert | 1: 10.2%, 2: 6.3%, 8: 37.3%, 9: 45.0% |
+| auchtertool-cato | 1: 10.1%, 2: 10.9%, 3: 8.4%, 8: 50.2%, 9: 16.7% |
+| greenock | 1: 7.6%, 2: 14.3%, 8: 46.1%, 9: 29.4% |
+| ravenscraig | 1: 10.2%, 2: 3.5%, 3: 1.0%, 8: 26.3%, 9: 56.8% |
+| duns | 1: 72.2%, 8: 9.8%, 9: 1.8% |
+| coldstream | 1: 51.6%, 8: 25.9%, 9: 11.4% |
+
+## Visibility: bare ground only (MODELLED), Scotland
+
+| Site | Classes on the model (share of its area) |
+|---|---|
+| south-gyle | 1: 94.3%, 8: 4.6% |
+| chapelcross | 1: 6.8%, 2: 22.7%, 3: 53.9%, 8: 13.8% |
+| westerhill | 1: 81.7%, 8: 10.5% |
+| larbert | 1: 2.5%, 2: 94.0%, 8: 2.2% |
+| auchtertool-cato | 1: 11.0%, 2: 11.6%, 3: 26.8%, 8: 47.0% |
+| greenock | 1: 9.2%, 2: 49.0%, 8: 39.3% |
+| ravenscraig | 1: 18.6%, 2: 20.8%, 3: 46.6%, 8: 11.7% |
+| duns | 1: 75.3%, 8: 8.5% |
+| coldstream | 1: 81.7%, 8: 7.2% |
 
 ## People living near each site (MODELLED, area weighted)
 
@@ -401,12 +429,12 @@ In brackets: the areas wholly inside, and every area touched.
 | chapelcross | 111 (0 to 1,651) | 360 (0 to 2,394) | 12,704 (8,703 to 16,602) | Annan East - 08: decile 6, rank 3,582 of 6,976 |
 | hurlford | 760 (0 to 2,667) | 3,392 (2,440 to 5,221) | 36,372 (31,530 to 43,676) | Earlston and Hurlford Rural - 07: decile 5, rank 3,257 of 6,976 |
 | ochiltree | 40 (0 to 698) | 160 (0 to 698) | 5,115 (4,006 to 9,432) | Mauchline Rural - 02: decile 7, rank 4,344 of 6,976 |
-| westerhill | 4,885 (917 to 10,355) | 22,542 (11,889 to 36,875) | 121,244 (101,595 to 145,417) | Lenzie North - 03: decile 7, rank 4,251 of 6,976 |
+| westerhill | 4,884 (917 to 10,355) | 22,540 (11,889 to 36,875) | 121,240 (101,595 to 145,417) | Lenzie North - 03: decile 7, rank 4,251 of 6,976 |
 | cockenzie | 4,313 (1,285 to 8,137) | 13,147 (11,324 to 18,714) | 41,010 (33,167 to 49,138) | Tranent North - 01: decile 8, rank 5,249 of 6,976 |
 | dunbar | 3,045 (1,498 to 5,139) | 9,650 (7,128 to 13,127) | 12,071 (11,042 to 13,943) | East Linton and Rural - 07: decile 8, rank 5,403 of 6,976 |
 | larbert | 6,642 (2,350 to 12,275) | 19,044 (14,019 to 25,182) | 76,271 (67,567 to 87,554) | Larbert - North Broomage and Inches - 01: decile 6, rank 3,562 of 6,976 |
-| auchtertool-cato | 226 (0 to 2,985) | 704 (0 to 3,714) | 37,818 (26,202 to 47,960) | Auchtertool: decile 7, rank 4,414 of 6,976 |
-| greenock | 3,688 (1,249 to 8,516) | 11,478 (7,378 to 18,436) | 48,524 (44,672 to 54,619) | West Braeside, East Inverkip and West Gourock - 01: decile 6, rank 3,625 of 6,976 |
+| auchtertool-cato | 226 (0 to 2,985) | 703 (0 to 3,714) | 37,816 (26,202 to 47,960) | Auchtertool: decile 7, rank 4,414 of 6,976 |
+| greenock | 3,688 (1,249 to 8,516) | 11,478 (7,378 to 18,436) | 48,525 (44,672 to 54,619) | West Braeside, East Inverkip and West Gourock - 01: decile 6, rank 3,625 of 6,976 |
 | hunterston | 42 (0 to 514) | 149 (0 to 514) | 6,843 (4,363 to 9,237) | Fairlie and Rural - 02: decile 7, rank 4,813 of 6,976 |
 | irvine-i3 | 882 (0 to 4,812) | 8,178 (3,385 to 14,165) | 47,321 (42,141 to 57,474) | Springside and Rural - 04: decile 8, rank 5,061 of 6,976 |
 | data-vita-fortis | 4,991 (2,851 to 10,816) | 12,680 (7,756 to 18,621) | 102,323 (86,058 to 119,391) | Harthill and Salsburgh - 08: decile 4, rank 2,523 of 6,976 |
@@ -414,7 +442,7 @@ In brackets: the areas wholly inside, and every area touched.
 | data-vita-south-lanridge | 279 (0 to 4,085) | 1,935 (0 to 6,906) | 55,384 (43,460 to 70,475) | Harthill and Salsburgh - 08: decile 4, rank 2,523 of 6,976 |
 | drumshangie | 1,114 (0 to 2,843) | 4,685 (2,832 to 8,044) | 46,753 (41,786 to 53,989) | Glenmavis and Greengairs - 01: decile 4, rank 2,589 of 6,976 |
 | newhouse | 552 (0 to 5,068) | 5,355 (1,578 to 10,510) | 61,763 (51,756 to 76,985) | Harthill and Salsburgh - 08: decile 4, rank 2,523 of 6,976 |
-| ravenscraig | 15,080 (5,012 to 28,361) | 58,726 (44,115 to 73,697) | 142,499 (129,498 to 161,100) | Cleland - 05: decile 7, rank 4,461 of 6,976 |
+| ravenscraig | 15,079 (5,012 to 28,361) | 58,723 (44,115 to 73,697) | 142,491 (129,498 to 161,100) | Cleland - 05: decile 7, rank 4,461 of 6,976 |
 | duns | 153 (0 to 1,492) | 328 (0 to 1,492) | 974 (0 to 3,185) | Cranshaws - Abbey St Bathans Area: decile 4, rank 2,561 of 6,976 |
 | coldstream | 90 (0 to 865) | 249 (0 to 2,197) | 1,240 (0 to 5,743) | Swinton Leithholm and Fogo Area: decile 6, rank 3,965 of 6,976 |
 | clydebridge | 2,681 (0 to 8,949) | 33,268 (22,934 to 46,943) | 258,251 (230,168 to 287,087) | Farme Cross and Gallowflat North - 01: decile 2, rank 1,232 of 6,976 |

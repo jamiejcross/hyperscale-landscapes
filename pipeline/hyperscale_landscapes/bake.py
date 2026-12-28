@@ -77,6 +77,7 @@ file with woodland is asked for (providers/woodland_surface.py).
     python -m hyperscale_landscapes.bake --woodland auchtertool-cato  # add or refresh only the woodland canopy for the print
     python -m hyperscale_landscapes.bake --layers auchtertool-cato    # add or refresh only the site layers
     python -m hyperscale_landscapes.bake --layers=nature,heritage auchtertool-cato   # only those named
+    python -m hyperscale_landscapes.bake --layers-ring auchtertool-cato   # only what the site layers draw across the detail ring, and the night lights
     python -m hyperscale_landscapes.bake --detail auchtertool-cato    # add or refresh only the detail ring, and the context that moves out with it
     python -m hyperscale_landscapes.bake --detail --detail-pad=1500 auchtertool-cato   # the same, at a width in metres
 """
@@ -416,7 +417,29 @@ def add_site_layers(bundle: dict, site: dict, names=None) -> dict:
     for name in names or mods:
         bundle[name] = mods[name].fetch(site)
     bundle["schema"] = SCHEMA
+    if {"community", "connectivity", "night_lights"} & set(names or mods):
+        from .providers import ring_layers
+        ring_layers.add(bundle, site)
     return bundle
+
+
+def bake_layers_ring(site_id: str) -> dict:
+    """Add or refresh only what the site layers draw across the detail ring
+    (providers/ring_layers.py). Every other section is kept exactly as it is."""
+    from .providers import ring_layers
+    sites = data_dir() / "sites"
+    site = json.loads((sites / f"{site_id}.geojson").read_text())
+    out = sites / f"{site_id}.bundle.json.gz"
+    before = out.read_bytes()
+    bundle = json.loads(gzip.decompress(before))
+    if bundle.get("bbox") != site["properties"]["model_bbox"]:
+        raise SystemExit(f"{site_id}: the bundle's area differs from the site's; rebake in full")
+    ring_layers.add(bundle, site)
+    data = _write(out, bundle)
+    g, com = bundle["night_lights"]["drapes"]["lights"]["grid"], bundle.get("community") or {}
+    classes = lambda sec, k: len((((bundle.get(sec) or {}).get("drapes") or {}).get(k) or {}).get("ring", {}).get("classes", []))      # noqa: E731
+    return {"site": site_id, "bytes_before": len(before), "bytes_after": len(data), "night_cells": [g["w"], g["h"]], "night_years": g["years"],
+            "simd_classes": classes("community", "simd"), "gigabit_classes": classes("connectivity", "gigabit"), "councils": len(com.get("ring_areas", []))}
 
 
 def bake_layers(site_id: str, names=None) -> dict:
@@ -777,7 +800,9 @@ if __name__ == "__main__":
     reuse, context_only, power_only = "--reuse" in args, "--context" in args, "--context-power" in args
     for sid in [a for a in args if not a.startswith("--")] or ["auchtertool-cato"]:
         layers = next((a for a in args if a.split("=")[0] == "--layers"), None)
-        if layers:
+        if "--layers-ring" in args:
+            print(json.dumps(bake_layers_ring(sid)), flush=True)
+        elif layers:
             print(json.dumps(bake_layers(sid, [n for n in layers.partition("=")[2].split(",") if n] or None)), flush=True)
         elif "--detail" in args or ring_pad is not None:
             print(json.dumps(bake_detail(sid, ring_pad)), flush=True)

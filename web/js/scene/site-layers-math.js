@@ -28,8 +28,7 @@ export function siteRows(sections, registry) {
   }
   return out;
 }
-// A drape of measured cells, one set of values a year (night lights). The year
-// shown is kept on the section itself, so the offline viewer opens on it.
+// A drape of measured cells (night lights): the latest year in the bundle, the only one shown (JC, 28 Dec 2026).
 export const yearOf = d => (d.grid.years.includes(d.year) ? d.year : d.grid.years.at(-1));
 export const classOf = (v, breaks) => breaks.reduce((n, b) => n + (v >= b), 0);
 export function cellsOf(d, year = yearOf(d)) {
@@ -44,6 +43,17 @@ export function setYear(d, year, W, H) {
   for (const k of cellsOf(d, year)) { const s = over(k.x, k.x + k.w, W) * over(k.y - k.h, k.y, H) / (W * H); if (s) by.set(k.c, (by.get(k.c) || 0) + s); }
   d.classes = [...by].filter(([, s]) => s > 0.00005).sort((a, b) => a[0] - b[0]).map(([c, share]) => ({ c, share }));
   return d;
+}
+// What a layer draws across the detail ring (pipeline providers/ring_layers.py): the class areas of
+// a drape and the outlines of a boundary layer, in app metres, model included. Null where it stays on the model.
+export const ringClasses = row => row.data?.ring?.classes || null;
+export const ringAreas = row => (row.kind === 'drape' ? null : row.types?.some(t => t.id === 'council') && row.sec.ring_areas?.length ? row.sec.ring_areas : null);
+export const reachesRing = row => !!(row.data?.grid || row.data?.raster || ringClasses(row) || ringAreas(row));
+// A drape's classes on the model and, where it goes on past it, with its surroundings: [{ c, share, share_ring? }].
+export function drapeClasses(row) {
+  const far = ringClasses(row); if (!far) return row.data.classes;
+  const on = new Map(row.data.classes.map(c => [c.c, c.share]));
+  return [...new Set([...on.keys(), ...far.map(c => c.c)])].sort((a, b) => a - b).map(c => ({ c, share: on.get(c) || 0, share_ring: far.find(k => k.c === c)?.share ?? 0 }));
 }
 const typeOf = (row, id) => row.types.find(t => t.id === id);
 export const onModel = row => row.types.reduce((n, t) => n + (row.sec.counts?.[t.id]?.on_model || 0), 0);
@@ -87,6 +97,14 @@ export function siteLabels(row) {
   return out;
 }
 
+// With the ring on, the names of the largest areas out there that have no label on the model.
+export const MAX_RING_LABELS = 8;
+export function ringLabels(row) {
+  const named = new Set(siteLabels(row).map(l => l.title));
+  return (row.labels === false ? null : ringAreas(row) || [])?.filter(a => !named.has(a.name)).slice(0, MAX_RING_LABELS)
+    .map(a => { const t = typeOf(row, a.type); return { area: a, title: a.name, note: t.short, colour: t.colour }; }) || [];
+}
+
 // Table: the nearest of each type to the site, with "none within 5 km" where there is none.
 export function nearestRows(row) {
   const s = row.sec;
@@ -100,15 +118,17 @@ export function nearestHTML(row) {
     + nearestRows(row).map(r => `<tr><td>${esc(r.type)}</td><td>${esc(r.name)}</td><td>${esc(r.where)}</td></tr>`).join('') + '</tbody></table>';
 }
 
-// Legend rows: { colour, hatch, letter, text }, only what is drawn on the model.
-export function siteLegend(row) {
+// Legend rows: { colour, hatch, letter, text }, only what is drawn: on the model, and with `ring` on the detail ring too.
+export function siteLegend(row, { ring = false } = {}) {
   if (row.data?.image) return row.data.image.sheets.map(s => ({ colour: '#cbb994', text: `${s.name} quadrangle, 1:${s.scale.toLocaleString('en-GB')}, ${s.edition}${s.surveyed ? `, surveyed ${s.surveyed}` : ''}` }));
-  if (row.kind === 'drape') return row.data.classes.map(c => { const k = (row.classes || row.data.legend).find(x => x.c === c.c); return { colour: k.colour, text: k.name }; });
+  const cells = ring && row.data?.grid ? [...new Set(cellsOf(row.data).map(k => k.c))].sort((a, b) => a - b).map(c => ({ c })) : null;
+  if (row.kind === 'drape') return (cells || (ring && ringClasses(row) ? drapeClasses(row) : row.data.classes)).map(c => { const k = (row.classes || row.data.legend).find(x => x.c === c.c); return { colour: k.colour, text: k.name }; });
   const out = [];
   for (const t of row.types) {
     const n = row.sec.counts?.[t.id]?.on_model || 0;
     const pts = row.points.filter(p => p.type === t.id), areas = row.areas.filter(a => a.type === t.id && a.clip?.length);
-    if (areas.length) out.push({ colour: t.colour, hatch: t.hatch, text: `${t.name} (${areas.length})` });
+    const far = ring ? (ringAreas(row) || []).filter(a => a.type === t.id).length : 0;
+    if (areas.length || far) out.push({ colour: t.colour, hatch: t.hatch, text: `${t.name} (${far || areas.length})` });
     if (pts.length && t.categories) for (const [c, name] of Object.entries(t.categories)) { const k = pts.filter(p => p.category === c).length; if (k) out.push({ colour: t.category_colours[c], letter: c, text: `${t.name}, ${name} (${k})` }); }
     else if (pts.length) out.push({ colour: t.colour, letter: t.letter || '', text: `${t.name} (${pts.length})` });
     if (!n && row.edge.some(e => e.type === t.id)) out.push({ colour: t.colour, arrow: true, text: `${t.name}: none on the model; arrow to the nearest` });
@@ -122,8 +142,8 @@ export function swatchCSS(k) {
     : k.hatch === 'dots' ? `radial-gradient(circle,${k.colour} 1px,transparent 1.4px) 0 0/4px 4px` : 'transparent';
   return `background:${bg};${k.hatch ? `border:1.5px solid ${k.colour};box-sizing:border-box` : ''}`;
 }
-export function siteLegendHTML(row) {
-  return siteLegend(row).map(k => `<div class="site-leg"><span class="swatch" aria-hidden="true" style="${swatchCSS(k)}${k.letter ? ';color:#fff;font:700 10px/14px Inter,sans-serif;text-align:center' : ''}">${k.arrow ? '' : k.letter || ''}</span><span>${esc(k.text)}</span></div>`).join('');
+export function siteLegendHTML(row, o) {
+  return siteLegend(row, o).map(k => `<div class="site-leg"><span class="swatch" aria-hidden="true" style="${swatchCSS(k)}${k.letter ? ';color:#fff;font:700 10px/14px Inter,sans-serif;text-align:center' : ''}">${k.arrow ? '' : k.letter || ''}</span><span>${esc(k.text)}</span></div>`).join('');
 }
 
 // People within 1, 2 and 5 km (community): modelled, so rounded and given with its range.
@@ -135,8 +155,8 @@ export function rowCaption(row) {
   const s = row.sec, head = `${row.name} (${row.label})`;
   const said = s.statement ? ` ${s.statement}` : '';
   if (row.data?.image) return `${head}: ${row.data.note}`;
-  if (row.data?.grid) { const L = s.lights, u = row.data.unit; return `${head}: the map shows ${yearOf(row.data)}. At the site, ${L.last.value} ${u} in ${L.last.year} (${L.first.value} in ${L.first.year}). ${L.brightest.value < row.data.breaks[0] ? `No square within ${km(L.brightest.within_m)} reaches ${row.data.breaks[0]}` : `Brightest within ${km(L.brightest.within_m)}, ${L.brightest.value} ${where(L.brightest)}`}. ${row.data.note}`; }
-  if (row.kind === 'drape') return `${head}: ${row.data.classes.length ? `${row.data.classes.map(c => `${(row.classes || row.data.legend).find(x => x.c === c.c).name.split(':')[0]}, ${(c.share * 100).toFixed(c.share < 0.01 ? 1 : 0)}% of the model${c.share_ring == null ? '' : ` (${(c.share_ring * 100).toFixed(c.share_ring < 0.01 ? 1 : 0)}% with its surroundings)`}`).join('; ')}` : 'none on this model'}.${row.data.note ? ` ${row.data.note}` : ''}${said}${withinText(s.population)}`;
+  if (row.data?.grid) { const L = s.lights, u = row.data.unit; return `${head}: the map shows ${yearOf(row.data)}. At the site, ${L.last.value} ${u}. ${L.brightest.value < row.data.breaks[0] ? `No square within ${km(L.brightest.within_m)} reaches ${row.data.breaks[0]}` : `Brightest within ${km(L.brightest.within_m)}, ${L.brightest.value} ${where(L.brightest)}`}. ${row.data.note}`; }
+  if (row.kind === 'drape') return `${head}: ${drapeClasses(row).length ? `${drapeClasses(row).map(c => `${(row.classes || row.data.legend).find(x => x.c === c.c).name.split(':')[0]}, ${(c.share * 100).toFixed(c.share && c.share < 0.01 ? 1 : 0)}% of the model${c.share_ring == null ? '' : ` (${(c.share_ring * 100).toFixed(c.share_ring < 0.01 ? 1 : 0)}% with its surroundings)`}`).join('; ')}` : 'none on this model'}.${row.data.note ? ` ${row.data.note}` : ''}${said}${withinText(s.population)}`;
   const on = [...new Set([...row.areas.filter(a => a.clip?.length), ...row.points.filter(p => p.in_bbox)].map(a => a.name))];
   const many = on.length > 6;
   const near = row.types.filter(t => !(s.counts?.[t.id]?.on_model)).map(t => { const n = s.nearest[t.id]; return n ? `${t.short} ${where(n)}` : null; }).filter(Boolean);

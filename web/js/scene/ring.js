@@ -99,7 +99,7 @@ export function createRing({ detail, bbox, grid, relief, seed, landcover, modelM
     fake.getContext = () => ctx;
     return { ctx, fake };
   }
-  function paintTile(t, i, { P, C, drapeW, show, bgHex, brushwork, relief: shade, crowns, contours, recolour, soften, under }) {
+  function paintTile(t, i, { P, C, drapeW, show, bgHex, brushwork, relief: shade, crowns, contours, recolour, soften, under, over }) {
     const r = grow(t, GUTTER_M * mmPerM), w = r.x1 - r.x0, h = r.y1 - r.y0, K = drapeW / Wmm, scale = t.pxPerMm / K, wM = w / mmPerM, hM = h / mmPerM;
     const canvas = t.canvas; canvas.width = Math.round(w * t.pxPerMm); canvas.height = Math.round(h * t.pxPerMm);
     const { ctx: g, fake } = framed(canvas, w, h, K), v = tileVectors(V, r, 12 * mmPerM + 0.5), local = (x, y) => metres(r.x0 / mmPerM + x, r.y0 / mmPerM + y);
@@ -127,6 +127,7 @@ export function createRing({ detail, bbox, grid, relief, seed, landcover, modelM
       paintOverlays(m, v, { Wmm, Hmm, residueColour: P.layers.residues, colours: P.overlays, show: { roads: show.roads !== false, rail: show.rail !== false, power: show.power !== false, residues: show.residues !== false } });
     }
     softenTile(canvas, r, bgHex, soften);
+    over?.paint(framed(canvas, w, h, K).ctx, r, K);            // a site layer's boundaries, in full strength
     const x = t.tex; x.repeat.set(1 / w, 1 / h); x.offset.set(-r.x0 / w, -r.y0 / h); x.needsUpdate = true;
   }
   function softenTile(canvas, r, bgHex, S) {
@@ -168,7 +169,7 @@ export function createRing({ detail, bbox, grid, relief, seed, landcover, modelM
   // Paint for a look. Nothing is repainted unless what it shows has changed;
   // the page is let through between tiles. The first painting is shown whole.
   function setLook(o, onDone = () => {}) {
-    const k = JSON.stringify([o.look, o.drapeW, !!o.C, o.show, o.bgHex, o.brushwork, o.relief, o.crowns, o.contours, o.soften || null, o.under?.key || null]);
+    const k = JSON.stringify([o.look, o.drapeW, !!o.C, o.show, o.bgHex, o.brushwork, o.relief, o.crowns, o.contours, o.soften || null, o.under?.key || null, o.over?.key || null]);
     border.material.color.set(o.P.ink);
     if (k === key) return ready;
     fresh = fresh || !plan || plan.sig !== `${o.drapeW}|${!o.C}`;

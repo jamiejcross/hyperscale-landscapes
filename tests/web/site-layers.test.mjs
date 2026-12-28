@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import zlib from 'node:zlib';
-import { cellsOf, classOf, setYear, siteAttribution, siteCaption, siteCard, siteLabels, siteLegend, sitePinLayers, siteRows, siteSections, nearestHTML, km } from '../../web/js/scene/site-layers-math.js';
+import { cellsOf, classOf, drapeClasses, reachesRing, ringAreas, ringLabels, setYear, siteAttribution, siteCaption, siteCard, siteLabels, siteLegend, sitePinLayers, siteRows, siteSections, nearestHTML, km } from '../../web/js/scene/site-layers-math.js';
 import { parseView, viewSearch } from '../../web/js/urlstate.js';
 import { PANELS } from '../../web/js/scene/site-layers-panels.js';
 import { embedImages } from '../../web/js/data/sections.js';
@@ -73,12 +73,27 @@ test('night lights: square cells, one set of values a year, classes and shares f
   const lights = { cells: 1, first: { year: 2012, value: 0 }, last: { year: 2025, value: 0.7 }, change_pct: null, brightest: { value: 3, m: 1200, bearing: 90, within_m: 5000 } };
   const row = siteRows({ night_lights: { drapes: { lights: d }, lights, nearest: {}, attribution: { lights: 'NASA' } } }, reg)[0];
   assert.equal(row.id, 'night-lights'); assert.equal(siteLegend(row).length, 1);
-  assert.match(siteCaption([row], new Set([row.id])), /the map shows 2025\. At the site, 0\.7 nW in 2025 \(0 in 2012\)\. Brightest within 5 km, 3 1\.2 km E\. light spreads/);
-  const html = PANELS.lights(row); assert.match(html, /under 0\.5/); assert.match(html, /not given: too dim/);
+  assert.match(siteCaption([row], new Set([row.id])), /the map shows 2025\. At the site, 0\.7 nW\. Brightest within 5 km, 3 1\.2 km E\. light spreads/);
+  const html = PANELS.lights(row); assert.match(html, /in 2025 \(DATA\): 0\.7 nW, in the square that holds the site/); assert.doesNotMatch(html, /2012/);
   assert.deepEqual(siteAttribution([row], new Set([row.id])), ['NASA']);
 });
 test('night lights in the bundles: every site has them, and a dark one says so', () => {
   const duns = rowsOf('duns').find(r => r.id === 'night-lights');
   assert.match(siteCaption([duns], new Set([duns.id])), /No square within 5 km reaches 0\.5/); assert.match(PANELS.lights(duns), /No square within 5 km reached 0\.5 in 2025/);
-  assert.match(PANELS.lights(rowsOf('kenwood-albany').find(r => r.id === 'night-lights')), /\+23%/);
+  for (const id of ['duns', 'kenwood-albany']) assert.deepEqual(rowsOf(id).find(r => r.id === 'night-lights').data.grid.years, [2025]);      // one year, so no year to choose
+});
+test('deprivation, community councils, broadband and night lights go on across 3km Detail', () => {
+  const rows = rowsOf('south-gyle'), by = id => rows.find(r => r.id === id);
+  for (const id of ['simd', 'gigabit', 'councils', 'night-lights']) assert.ok(reachesRing(by(id)), id);
+  for (const id of ['nature', 'heritage']) assert.ok(!reachesRing(by(id)), id);
+  for (const id of ['simd', 'gigabit']) {
+    const all = drapeClasses(by(id));
+    assert.ok(Math.abs(all.reduce((s, c) => s + c.share_ring, 0) - 1) < 0.06, id);         // (a few areas have no figure)
+    assert.equal(siteLegend(by(id), { ring: true }).length, all.length); assert.equal(siteLegend(by(id)).length, by(id).data.classes.length);
+  }
+  const cc = by('councils'), far = ringLabels(cc), near = siteLabels(cc).map(l => l.title);
+  assert.ok(far.length && far.length <= 8 && far.every(l => !near.includes(l.title) && /Community Council$/.test(l.title)));
+  assert.match(siteLegend(cc, { ring: true })[0].text, new RegExp(`\\(${ringAreas(cc).length}\\)`));
+  assert.ok(siteLegend(by('night-lights'), { ring: true }).length >= siteLegend(by('night-lights')).length);
+  assert.equal(rowsOf('killean-cowal').filter(r => ['simd', 'councils'].includes(r.id)).some(reachesRing), false);      // no ring there
 });

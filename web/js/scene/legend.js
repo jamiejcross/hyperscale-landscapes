@@ -153,7 +153,7 @@ export function mapKeyItems(list, { elec = {}, redLine = null, geology = false, 
   }
   const ctxOn = String(context || '').split(',');
   if (ctxOn.includes('landscape')) items.push({ swatch: '#d9d4c8', text: 'CONTEXT (not printed): the land, routes, water and place names round the model, faded with distance' });
-  if (ctxOn.includes('detail')) items.push({ swatch: '#a9b08a', text: `CONTEXT (not printed): the detail ring round the model, survey LiDAR and OpenStreetMap${detailNote ? ` (${detailNote})` : ''}` });
+  if (ctxOn.includes('detail')) items.push({ swatch: '#a9b08a', text: `CONTEXT (not printed): 3km Detail, the land round the model, survey LiDAR and OpenStreetMap${detailNote ? ` (${detailNote})` : ''}` });
   if (ctxOn.includes('energy')) items.push({ mark: 'pylon', text: 'CONTEXT (not printed): pylons, poles and overhead lines round the model' });
   // The water layers last, grouped by what kind of statement each mark makes
   // (water brief, Stage 4), so no other rows fall under a water heading.

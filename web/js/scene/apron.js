@@ -368,12 +368,13 @@ export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4
   // def: { lit, glyphs }; P: the palette; C: its carto palette (Anthropogenic) or null.
   // parts: { land, energy }: Landscape Context (the land, routes, water, buildings
   // and names) and Energy Context (pylons, poles and lines, 3D or glyphs).
+  let landOn = false, covered = false;
   function setLook(look, { P, C = null, lit = true, useGlyphs = false, bgHex, drapeW, anisotropy = 8, show = {}, parts = { land: true, energy: true }, edge = null }) {
     const land = parts.land !== false, energy = parts.energy !== false, bare = !land && energy;
     // bare (Energy Context alone): a flat, unlit surface in the background colour,
     // so only the model's edge fade shows, not the shape of the land
     mesh.material = material(look, lit && !bare);
-    mesh.visible = land || bare; labelGroup.visible = land && labelsOn; landShown = land;
+    landOn = land || bare; mesh.visible = landOn && !covered; labelGroup.visible = land && labelsOn; landShown = land;
     // power lines painted on the land belong to the Energy Context
     const stats = land || bare ? paint({ P, carto: useGlyphs ? C : null, bgHex, drapeW, show: { ...show, power: energy && show.power !== false }, edge, bare }) : null;
     border.material.color.set(P.ink);
@@ -387,6 +388,8 @@ export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4
     return stats;
   }
   function setVisible(on) { root.visible = !!on; lastKey = ''; }
+  // Another surface lies over the land (visibility past the ring): hidden while it does. It never shows land the context views leave out.
+  function coverLand(on) { covered = !!on; mesh.visible = landOn && !covered; }
   // The place and landuse name labels on or off (the Labels layer).
   function setLabels(on) { labelsOn = !!on; labelGroup.visible = landShown && labelsOn; lastKey = ''; }
   function dispose() {
@@ -400,7 +403,7 @@ export function createApron({ context, bbox, grid, relief, edgeZ, maxTexture = 4
     supports: sup.length, wireSegments: wirePos.length / 6, labels: labels.length, features: Object.fromEntries(Object.entries(V).map(([k, a]) => [k, a.length])),
   };
   const inkHide = [labelGroup, ...(wires ? [wires] : [])];
-  return { root, mesh, border, inkHide, setLook, setVisible, modelMaterial, setLabels, setEdge, layout, dispose, stats, zAt,
+  return { root, mesh, border, inkHide, setLook, setVisible, coverLand, modelMaterial, setLabels, setEdge, layout, dispose, stats, zAt,
     get glyphs() { return glyphs; }, get layoutItems() { return lastItems; }, pad_m: context.pad_m, source: E.source, attribution: E.attribution, osmAttribution: context.osm?.attribution,
     offset_m: E.offset_m, names: labels.map(L => L.n.name) };
 }

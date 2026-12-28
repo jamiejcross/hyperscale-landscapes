@@ -9,11 +9,12 @@ export const LABEL_PX = 24;                   // label height on screen, CSS px
 export const PALE = 'rgba(255,250,236,0.97)';
 
 // items: [{ x, y, z, title, note, colour? }] in print mm (z: the terrain there);
-// terrain: the terrain mesh's position array (for the screen silhouette).
-export function createFloatingLabels({ items, terrain, ink = '#221d18', name = 'labels' }) {
+// terrain: the terrain mesh's position array (for the screen silhouette); around: more points [x, y, z] to stand clear of.
+// inView: leave out a label whose place is out of view, or that has no room above it (the land fills the view with 3km Detail on).
+export function createFloatingLabels({ items, terrain, around = [], inView = false, ink = '#221d18', name = 'labels' }) {
   const group = new THREE.Group(); group.name = name;
   const threadMat = new THREE.LineBasicMaterial({ color: ink, transparent: true, opacity: 0.85, depthTest: true, fog: false });
-  const topPts = [];
+  const topPts = around.map(p => new THREE.Vector3(...p));
   for (let i = 0; i < terrain.length; i += 3 * 7) topPts.push(new THREE.Vector3(terrain[i], terrain[i + 1], terrain[i + 2]));
   let lastKey = '';
   const labels = items.map(({ x, y, z, title, note, colour }) => {
@@ -24,7 +25,7 @@ export function createFloatingLabels({ items, terrain, ink = '#221d18', name = '
     lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([x, y, z + 0.05, x, y, z + 10]), 3));
     const lines = new THREE.LineSegments(lg, threadMat); lines.renderOrder = 9;
     group.add(lines, sp);
-    return { sp, lines, cx: x, cy: y };
+    return { sp, lines, cx: x, cy: y, cz: z, on: true };
   });
 
   function texture(title, note, colour) {
@@ -46,7 +47,7 @@ export function createFloatingLabels({ items, terrain, ink = '#221d18', name = '
   // Screen layout for the current camera and canvas (CSS px): as pits.js.
   const v = new THREE.Vector4(), M = new THREE.Matrix4();
   function layout(camera, size, inner) {
-    const on = labels.filter(L => L.sp.visible);
+    let on = labels.filter(L => L.on);
     if (!group.visible || !on.length) return;
     inner.updateMatrixWorld(true); camera.updateMatrixWorld();
     const key = [...camera.matrixWorld.elements, ...camera.projectionMatrix.elements, ...inner.matrixWorld.elements, size.x, size.y].map(n => n.toFixed(5)).join();
@@ -57,9 +58,11 @@ export function createFloatingLabels({ items, terrain, ink = '#221d18', name = '
     const scr = (x, y, z) => { v.set(x, y, z, 1).applyMatrix4(M); return [(v.x / v.w + 1) / 2 * W, (1 - v.y / v.w) / 2 * H, v.w]; };
     const silTop = silhouette(topPts.map(p => scr(p.x, p.y, p.z)).filter(q => q[2] > 0), W, H);
     const P11 = camera.projectionMatrix.elements[5], sy = LABEL_PX * 2 / (P11 * H);
+    if (inView) on = on.filter(L => { const [x, y, w] = scr(L.cx, L.cy, L.cz), ok = w > 0 && x >= 0 && x <= W && y >= 0 && y <= H; L.sp.visible = L.lines.visible = ok; return ok; });
     const its = on.map(L => ({ ax: scr(L.cx, L.cy, 0)[0], hpx: LABEL_PX, wpx: LABEL_PX * L.sp.userData.aspect }));
     const boxes = layoutLabels(its, silTop, { width: W, pad: 4, sep: 5 });
     on.forEach((L, i) => {
+      if (inView) L.sp.visible = L.lines.visible = boxes[i].top >= 0;
       L.sp.scale.set(sy * L.sp.userData.aspect, sy, 1);
       L.sp.center.set(0.5 - boxes[i].shift / its[i].wpx, 0);
       let lo = -50, hi = 2000;
@@ -71,7 +74,7 @@ export function createFloatingLabels({ items, terrain, ink = '#221d18', name = '
   }
   function setVisible(on) { group.visible = !!on; lastKey = ''; }
   // Which labels are shown: test(index) -> boolean.
-  function filter(test) { labels.forEach((L, i) => { L.sp.visible = L.lines.visible = !!test(i); }); lastKey = ''; }
+  function filter(test) { labels.forEach((L, i) => { L.on = L.sp.visible = L.lines.visible = !!test(i); }); lastKey = ''; }
   function dispose() {
     for (const L of labels) { L.sp.material.map.dispose(); L.sp.material.dispose(); L.lines.geometry.dispose(); }
     threadMat.dispose(); group.removeFromParent();

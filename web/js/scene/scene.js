@@ -732,7 +732,7 @@ export function createScene(container) {
     modelTrees = new Promise(r => setTimeout(r, 120)).then(() => (mine === ringJob ? ring3d.load() : null))
       .then(pack => { if (pack?.model_trees && mine === ringJob) setModelTrees(pack.model_trees); }).catch(e => console.error('the model\'s trees:', e));
   }
-  // The ring, and the apron outside it: built the first time the Detail ring is switched on.
+  // The ring, and the apron outside it: built the first time 3km Detail is switched on.
   let ringStart = null;
   function wantRing() { const f = ringStart; ringStart = null; f?.(); }
   let ringBuilt = Promise.resolve();
@@ -768,7 +768,7 @@ export function createScene(container) {
     const r = await createRing3d({ ring, detail, pack, toMm: ring.toMm, grid, zExag: relief.zExag, seed, ramp: toonRamp, stop: () => mine !== ringJob });
     if (!r) return;
     if (mine !== ringJob) { r.dispose(); return; }
-    ring3 = r; r.stats.loadMs = loadMs; ring.root.add(r.root); refreshApron(); ring3d.onReady?.();
+    ring3 = r; r.stats.loadMs = loadMs; r.about = { estimated: pack.trees.estimated || 0, noLidarPct: pack.trees.canopy_fallback_pct || 0 }; ring.root.add(r.root); refreshApron(); ring3d.onReady?.();
   }
   const ring3Shown = () => !!ring3 && ring3On && ringShown() && !cartoActive();     // Anthropogenic draws the model's buildings and trees flat too
   function refreshRing3d() {
@@ -779,7 +779,7 @@ export function createScene(container) {
     ring3.setVisible('buildings', shown.buildings !== false); ring3.setVisible('receptors', shown.receptors !== false); ring3.setVisible('trees', propShown.trees !== false);
   }
   function showRing3d(on) { ring3On = !!on; if (on && ringOn) wantRing3d(); refreshApron(); }
-  function showDetail(on) { ringOn = !!on; if (on) { wantRing(); if (ring3On) wantRing3d(); } refreshApron(); }            // Detail ring
+  function showDetail(on) { ringOn = !!on; if (on) { wantRing(); if (ring3On) wantRing3d(); } refreshApron(); }            // 3km Detail
   function setRingSoften(S) { ringSoft = S || null; refreshApron(); }   // (to compare softenings; null: RING_SOFTEN)
   function showContext(on) { apronOn = !!on; refreshApron(); }          // Landscape Context
   function showEnergy(on) { energyOn = !!on; refreshApron(); }          // Energy Context: pylons, poles and lines only
@@ -812,7 +812,9 @@ export function createScene(container) {
     }
     return ['print', groundAt];
   }
-  function refreshApron() { layApron(); refreshLidar(); }
+  function refreshApron() { layApron(); syncSiteRing(); refreshLidar(); }
+  // The site layers that go on across the ring follow it on and off.
+  function syncSiteRing() { if (sites?.setRing(ringShown() ? ring : null)) repaintDrapes(); }
   function layApron() {
     if (!apron) { applyLand(); return; }
     const on = contextActive(), withRing = !!ring && ringOn;
@@ -847,10 +849,12 @@ export function createScene(container) {
     const P = PALETTES[view.look], carto = cartoActive(), C = carto ? P.carto : null, W0 = PALETTES.anthropogenic.carto, show = { riverM: W0.riverM, streamM: W0.streamM };
     for (const k of ['water', 'roads', 'rail', 'residues', 'buildings', 'receptors', 'generation', 'storage', 'substations', 'transmission']) show[k] = shown[k] !== false;
     show.power = show.transmission;
-    // Visibility reaches past the model: drawn on the ring too, which then keeps its full colours, so that one legend serves both.
+    // The drapes that reach past the model (visibility, deprivation, broadband, night lights) are drawn on the ring too, which then
+    // keeps its full colours, so that one legend serves both; boundaries go over it.
     const siteKey = sites?.ringKey(), under = siteKey ? { key: siteKey, paint: (g, r, K) => sites?.paintRing(g, r, K) } : null;
+    const overKey = sites?.ringOverKey(), over = overKey ? { key: overKey, paint: (g, r, K) => sites?.paintRingOver(g, r, K) } : null;
     ring.setLook({ look: view.look, P, C, show, drapeW: drapeWidth(), bgHex: horizonColour(), anisotropy: renderer.capabilities.getMaxAnisotropy(),
-      brushwork: view.brushwork, relief: view.relief, crowns: view.crowns && propShown.trees !== false, contours: view.contours, under, soften: ringSoft || (under ? { desat: 0, blend: 0 } : null),
+      brushwork: view.brushwork, relief: view.relief, crowns: view.crowns && propShown.trees !== false, contours: view.contours, under, over, soften: ringSoft || (under ? { desat: 0, blend: 0 } : null),
       recolour: c => recolourCopy(c, paletteMap(P)) }, () => refreshApron());
   }
   // The model's land colours for the apron to run on from: the look's drape
@@ -1006,8 +1010,8 @@ export function createScene(container) {
   }
   // Caption small print for the look, generated from what is drawn.
   function lookNotes() {
-    const rg = ringShown() ? [`detail ring round the model (context, not printed), ${(ring.pad_m / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 })} km wide: ${ring.attribution.replace(/^Elevation: /, '')}; ${ring.osmAttribution}`,
-      ...(ring3Shown() ? [`buildings and trees in the detail ring at heights from LiDAR${ring3.stats.years.length ? ` surveyed ${ring3.stats.years.join(', ').replaceAll('-', '–')}` : ''}; trees are simplified, and one symbol can stand for several trees`] : [])] : [];
+    const rg = ringShown() ? [`3km Detail, the land round the model (context, not printed), ${(ring.pad_m / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 })} km wide: ${ring.attribution.replace(/^Elevation: /, '')}; ${ring.osmAttribution}`,
+      ...(ring3Shown() ? [`buildings and trees in 3km Detail at heights from LiDAR${ring3.stats.years.length ? ` surveyed ${ring3.stats.years.join(', ').replaceAll('-', '–')}` : ''}; trees are simplified, ${ring3.about.estimated ? 'and where the survey shows canopy but no separate tree, trees are estimated: their number and positions are not data' : 'and one symbol can stand for several trees'}${ring3.about.noLidarPct ? `; on ${ring3.about.noLidarPct < 1 ? 'less than 1' : Math.round(ring3.about.noLidarPct)}% of the land there is no LiDAR, and tree heights are from Meta and World Resources Institute, 2024 (source imagery © 2016 Maxar; CC BY 4.0)` : ''}`] : [])] : [];
     const ctx0 = apron && apronOn && stylised() ? [`terrain round the model (context, not printed): ${apron.attribution.replace(/^Elevation: /, '')}; ${apron.osmAttribution}`]
       : apron && energyOn && stylised() && apron.stats.supports ? [`electricity grid round the model (context, not printed): pylons, poles and lines, ${apron.osmAttribution}`] : [], ctx = [...rg, ...ctx0];
     if (!cartoActive()) {
@@ -1151,7 +1155,7 @@ export function createScene(container) {
     const kind = !alone && lidarWide && contextActive() ? ['screened', 'bare'].find(k => sites?.shown().has(`visibility-${k}`)) || null : null, past = !!kind && !!lidar?.loaded?.has(kind);
     const far = alone || past ? 14000 : 5000;
     if (camera.far !== far) { camera.far = far; camera.near = far > 5000 ? 2 : 0.5; camera.updateProjectionMatrix(); }
-    for (const a of Object.values(aprons)) { const land = a.root.getObjectByName('context-apron-land'); if (land) land.visible = !past; }
+    for (const a of Object.values(aprons)) a.coverLand(past);
     if (alone) { lidar.show({ kind: lidarMode === 'screening' ? 'screened' : null, opacity: 1 }); return; }
     if (!past) {
       lidar?.hide();
@@ -1490,6 +1494,7 @@ export function createScene(container) {
     if (rows?.length && meshes.terrain) {
       sites = createSiteLayers({ rows, grid, heights, terrain: meshes.terrain.geometry.attributes.position.array, ink: PALETTES.field.ink, onReady: () => repaintDrapes() });
       inner.add(sites.group); for (const id of shown) showSiteLayer(id, true);
+      sites.setRing(ringShown() ? ring : null);
     }
     repaintDrapes();
   }

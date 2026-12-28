@@ -37,11 +37,10 @@ function facilities({ sec }) {
     : `<p>No data centre is mapped within ${km(sec.search_m)}.</p>`) + `<p>Telephone exchanges mapped within ${km(sec.search_m)}: ${sec.exchanges || 'none'}.</p>`;
 }
 
-// Night lights: the site's own cells, first and last year, and the brightest near it.
+// Night lights: the site's own cells and the brightest near it, in the latest year.
 function lights({ sec, data }) {
   const L = sec.lights, u = data.unit, v = x => (x == null ? 'no value' : x < data.breaks[0] ? `under ${data.breaks[0]}` : String(x));
-  return table(`Brightness at the site (DATA), ${esc(u)}: ${L.cells === 1 ? 'the square that holds the site' : `the average of the ${n(L.cells)} squares the site touches`}`, ['Year', 'Value'],
-    [[L.first.year, v(L.first.value)], [L.last.year, v(L.last.value)], ['Change', L.change_pct == null ? 'not given: too dim in the first year' : `${L.change_pct > 0 ? '+' : L.change_pct < 0 ? '−' : ''}${Math.abs(L.change_pct)}%`]])
+  return `<p>Brightness at the site in ${L.last.year} (DATA): ${esc(v(L.last.value))} ${esc(u)}, ${L.cells === 1 ? 'in the square that holds the site' : `the average of the ${n(L.cells)} squares the site touches`}.</p>`
     + `<p>${L.brightest.value < data.breaks[0] ? `No square within ${km(L.brightest.within_m)} reached ${data.breaks[0]} in ${L.last.year}` : `Brightest square within ${km(L.brightest.within_m)} in ${L.last.year}: ${v(L.brightest.value)}, ${where(L.brightest)}`}.</p><p class="hint">${esc(data.note)}</p>`;
 }
 
