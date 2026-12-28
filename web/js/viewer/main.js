@@ -105,6 +105,7 @@ const studio = mountStudio($('studio'), scene, {
   caption, filename: () => `${D.slug}-${new Date().toISOString().slice(0, 10)}`,
   printColours: () => D.printColours, alt: () => D.alt, layerList: () => $('layers'),
   fontCSS: () => [...document.querySelectorAll('style')].map(s => s.textContent).filter(t => t.includes('@font-face')).join(''),
+  place: () => { const b = contextData?.model_bbox, lon = b && (b.min_lon + b.max_lon) / 2; return b ? { lat: (b.min_lat + b.max_lat) / 2, lon, region: lon < -30 ? 'US-NY' : 'GB-SCT' } : null; },
   onEyeLevel: () => (eye.on ? eye.leave() : eye.enter()),
   onChange: () => refreshCaption(),
 });
@@ -164,6 +165,7 @@ refreshDcCaption();
 {
   const v = parseView(location.search);
   if (typeof D.view?.brushwork === 'boolean') studio.setBrushwork(D.view.brushwork);
+  if (D.view?.rich === false) { studio.part('rich').checked = false; scene.setRich(false); }
   if (D.view && (D.view.relief === false || D.view.crowns === false)) scene.setCarto({ relief: D.view.relief, crowns: D.view.crowns });
   if (D.view?.mist) Object.assign(scene.view.mist, D.view.mist);        // per look, as packed
   if (v.style || D.view?.look) studio.setLook(v.style || D.view.look);

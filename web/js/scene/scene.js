@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { createInk, INK } from './ink.js';
+import { createSunTrace } from './suntrace.js';
 import { paintOverlays, paintBoundary } from './overlays.js';
 import { PALETTES, EVIDENCE, brushStrokes, paintBrushwork, seedFrom } from './palettes.js';
 import { createProps } from './props.js';
@@ -187,6 +188,7 @@ export function createScene(container) {
   sun.shadow.radius = 6; sun.shadow.blurSamples = 12;
   scene.add(hemi, sun, sun.target);
   hemi.layers.enable(DC_LAYER); sun.layers.enable(DC_LAYER);      // lights for the data centre's redraw (redrawDatacentre)
+  renderer.shadowMap.autoUpdate = false;       // redrawn by refreshLight when the sun or the model changes, not every frame
 
   const model = new THREE.Group();
   model.rotation.x = -Math.PI / 2;            // model z-up (mm) -> three y-up
@@ -242,8 +244,67 @@ export function createScene(container) {
     renderer.render(scene, camera);
     scene.background = bg; camera.layers.mask = mask; renderer.autoClear = autoClear; renderer.shadowMap.autoUpdate = shadowAuto;
   }
+  // ---- Richer light (JC, 27 Dec 2026; suntrace.js; screen only) ----
+  // Shade that follows the sun with edges that soften with distance, light from
+  // the sky and the sunlit ground on shaded walls, and reflections in painted
+  // water, worked out from the model on screen. Not for print colours, the
+  // Point Cloud look or the LiDAR surface. Each draw checks what is shown
+  // against what the light was last worked out for.
+  let trace = null, shadowStale = true, traceKeys = ['', '', ''], wetTex = null, wetKey = '';
+  const richOn = () => view.rich && !!modelSize && !view.print && !lidarAlone() && stylised() && !lookDef(view.look).pointcloud;
+  const sunDir = new THREE.Vector3();
+  function refreshLight() {
+    let shape = `${model.scale.z}|${modelWmm}|${modelHmm}`, colour = view.look;
+    const isMat = m => `${m.id}.${m.version}.${m.map ? `${m.map.id}v${m.map.version}` : ''}.${m.color?.getHex() ?? ''}`;
+    inner.traverseVisible(o => {
+      if (!o.isMesh || !o.castShadow || o.userData.noTrace) return;
+      shape += `|${o.id}.${o.geometry.id}.${o.geometry.attributes.position?.version}.${o.instanceMatrix?.version ?? ''}`;
+      colour += `|${[].concat(o.material).map(isMat).join()}`;
+    });
+    const at = sun.position.toArray().map(v => v.toFixed(3)).join();
+    if (shape !== traceKeys[0] || at !== traceKeys[2] || spinning()) shadowStale = true;
+    const rich = richOn() && trace !== false;
+    if (shadowStale && (!rich || ground.visible)) { renderer.shadowMap.needsUpdate = true; shadowStale = false; }     // richer light needs no shadow map, but the ground shadow does
+    if (rich) {
+      if (trace === null) { trace = createSunTrace(renderer) || false; if (trace) traceKeys[0] = ''; }
+      if (trace) {
+        if (shape !== traceKeys[0] || !trace.stats.W) { trace.setModel(scene, model, { w: modelWmm, d: modelHmm, u: modelSize.mmPerM }); traceKeys[1] = ''; }
+        if (colour !== traceKeys[1]) {
+          refreshWet();
+          for (const m of [meshes.terrain, screenT?.mesh]) if (m) m.material.userData.water = true;
+          trace.setColours(scene);
+          inner.traverseVisible(o => { if (o.isMesh && o.receiveShadow) for (const m of [].concat(o.material)) trace.attach(m); });
+          colour = view.look; inner.traverseVisible(o => { if (o.isMesh && o.castShadow && !o.userData.noTrace) colour += `|${[].concat(o.material).map(isMat).join()}`; });   // attach marks a material as changed
+        }
+        trace.setSun(sunDir.copy(sun.position).normalize());
+        traceKeys[1] = colour;
+      }
+    } else if (trace && trace.on) trace.on = false;
+    traceKeys[0] = shape; traceKeys[2] = at;
+    setLevels();
+  }
+  // Where the painted water is: the same shapes as paintWater puts on the drape, white on black.
+  function refreshWet() {
+    const on = waterPainted() && shown.water !== false, key = on ? `${seed}|${drapeVersion}` : '';
+    if (key === wetKey && wetTex) return;
+    wetKey = key;
+    const W0 = PALETTES.anthropogenic.carto, c = document.createElement('canvas');
+    c.width = on ? Math.min(3072, renderer.capabilities.maxTextureSize) : 4; c.height = Math.max(1, Math.round(c.width * modelHmm / modelWmm));
+    const g = c.getContext('2d'); g.fillStyle = '#000000'; g.fillRect(0, 0, c.width, c.height);
+    if (on) paintWater(g, { vectors, sea: seaFor('#ffffff'), Wmm: modelSize.Wmm, mmPerM: modelSize.mmPerM, colour: '#ffffff', riverM: W0.riverM, streamM: W0.streamM });
+    wetTex?.dispose(); wetTex = new THREE.CanvasTexture(c); wetTex.format = THREE.RedFormat; wetTex.generateMipmaps = false; wetTex.minFilter = THREE.LinearFilter;
+    trace.uniforms.stWet.value = wetTex;
+  }
+  // With richer light the sky gives more of the light and the sun less, so shade is not so dark; open, level ground keeps its own colour.
+  function setLevels() {
+    const r = !!trace && trace.on;
+    sun.intensity = view.strength * (r ? RICH_SUN : FIELD_SUN); hemi.intensity = view.fill * (r ? RICH_FILL : FIELD_FILL);
+  }
+  const spinning = () => !!props?.counts.turbines && props.group.visible && propShown.turbines !== false && (ground.visible || !richOn());
+  function setRich(on) { view.rich = !!on; }
   function draw() {
     updateScaleBar();
+    refreshLight();
     if (pits) pits.layout(camera, renderer.getSize(drawSize), inner);
     if (supply && supplyOn) supply.layout(camera, renderer.getSize(drawSize), inner);
     if (spri && spriOn) spri.layout(camera, renderer.getSize(drawSize), inner);
@@ -315,8 +376,8 @@ export function createScene(container) {
 
   // Measured with the [0.70, 0.87, 1.0] tones: at 0.79 a lit, level surface
   // renders at its own colour (within 2/255).
-  const FIELD_SUN = 0.79, FIELD_FILL = 0.79;
-  const view = { az: 225, el: 32, strength: 3.0, fill: 1.0, heightScale: 1, fov: 20, background: PALETTES[DEFAULT_LOOK].background, print: false, look: DEFAULT_LOOK, ink: true, inkWidth: 1.8, brushwork: true,
+  const FIELD_SUN = 0.79, FIELD_FILL = 0.79, RICH_SUN = 0.68, RICH_FILL = 1.12;
+  const view = { az: 225, el: 32, strength: 3.0, fill: 1.0, heightScale: 1, fov: 20, background: PALETTES[DEFAULT_LOOK].background, print: false, look: DEFAULT_LOOK, ink: true, inkWidth: 1.8, brushwork: true, rich: true,
     relief: true, crowns: true, smoothRadius: 1,
     mist: Object.fromEntries(Object.keys(LOOKS).map(l => [l, !!lookDef(l).fog])),     // per look
     contours: false };                                                               // contour lines on land cover (Guthrie, Field)
@@ -328,9 +389,7 @@ export function createScene(container) {
     Object.assign(view, { az: azDeg, el: elDeg, strength, fill });
     const az = THREE.MathUtils.degToRad(azDeg), el = THREE.MathUtils.degToRad(elDeg), r = span * 2.5;
     sun.position.set(Math.sin(az) * Math.cos(el) * r, Math.sin(el) * r, -Math.cos(az) * Math.cos(el) * r);
-    // Field lights are scaled so a lit, level surface shows its own colour.
-    sun.intensity = strength * FIELD_SUN;
-    hemi.intensity = fill * FIELD_FILL;
+    setLevels();      // scaled so a lit, level surface shows its own colour
     const sc = sun.shadow.camera;
     sc.left = sc.bottom = -span * 0.75; sc.right = sc.top = span * 0.75; sc.near = 1; sc.far = span * 6;
     sc.updateProjectionMatrix();
@@ -390,10 +449,12 @@ export function createScene(container) {
     if (kind === 'terrain-sides') return new THREE.MeshBasicMaterial({ vertexColors: true });
     if (kind === 'terrain-steep') return toon({ color: P.channel });     // channel banks inside the land
     if (kind === 'water') return new THREE.MeshBasicMaterial({ color: P.water });   // flat, opaque; ink gives the shoreline
-    if (mesh.userData.id === 'buildings') return roofsAndWalls(toon({ flatShading: true }), P, look);
+    if (mesh.userData.id === 'buildings') return flatFaces(roofsAndWalls(toon({ flatShading: true }), P, look));
     const id = SCREEN_OF[mesh.userData.id] || mesh.userData.id;
-    return toon({ color: P.layers[id] || colour, flatShading: mesh.userData.id === 'receptors' });
+    const mat = toon({ color: P.layers[id] || colour, flatShading: mesh.userData.id === 'receptors' });
+    return ['receptors', 'powerGen', 'powerStore', 'powerGrid'].includes(mesh.userData.id) ? flatFaces(mat) : mat;
   }
+  const flatFaces = mat => { mat.userData.flat = true; return mat; };      // for richer light (suntrace.js attach)
   // Buildings in field: walls and flat roofs in two colours, chosen per face
   // from its direction (roofs face up), so no geometry changes.
   function roofsAndWalls(mat, P, look) {
@@ -1690,7 +1751,7 @@ export function createScene(container) {
 
   return { renderer, scene, camera, controls, view, meshes, focalMm, setLidar, showLidar, get lidar() { return lidar; }, get lidarMode() { return lidarAlone() ? lidarMode : null; }, setContext, showContext, showEnergy, showDetail, showRing3d, get ring3d() { return ring3; }, modelTreesReady: () => modelTrees, ring3dReady: () => ringBuilt.then(() => ring3Job), get ring3dOn() { return ring3On; }, setRingSoften, get ring() { return ring; }, ringReady: () => ringBuilt.then(() => ring?.ready), get detailOn() { return ringOn && !!ring; }, showLabels, get labelsOn() { return labelsOn; }, contextInfo, showScaleBar, setUnits, get scaleBarOn() { return scaleOn; }, get apron() { return apron; }, setModel, setDrape, setLook, setVisible, setView, setSpin, setPointBudget, setSurvey, wantSurvey, surveyNote, pointCloudInfo, get pointBudget() { return pcBudget; },
     cameraAngles, setCameraAngles, setInkWidth, setBrushwork,
-    setSun, setFov, setHeightScale, setBackground, setPrintColours, setScreenColours, setShadow, grab,
+    setSun, setRich, get richOn() { return !!trace && trace.on; }, get trace() { return trace; }, setFov, setHeightScale, setBackground, setPrintColours, setScreenColours, setShadow, grab,
     pause, resume, pickGround, renderAt, keyNudge, orbitStart, orbitTo, orbitEnd, setCarto, setMist, setContours, lookNotes, cartoInfo, electricity, setGeology, showGeology, setGeologyLabels, setPits, showPits, showPitClass, get geology() { return (geology || pits) && { walls: !!geology, panel: geology?.panel, on: geologyOn, shown: !!geology?.mesh.visible || (!!pits && pitsOn && pits.anyShown), attribution: geology?.attribution ?? pitsMeta.attribution, sub: geology?.sub ?? pitsMeta.sub, instance: geology, nonCommercial: geology ? geology.nonCommercial : pitsMeta.nonCommercial }; }, setProps, setPropsVisible, setTreeFactor, get props() { return props; }, get pits() { return pits; }, setDatacentre, showDatacentre, datacentreInfo, showBoundary, get boundaryOn() { return boundaryOn; }, setWaterSupply, showWaterSupply, get supplyOn() { return supplyOn; }, setSurfaceWater, showSurfaceWater, setSurfaceWaterOpacity, get runoffOn() { return runoffOn; }, setPollutionPins, showPollutionPins, selectPollution, setPollutionLabels, setRecordPins, showRecordLayer, setSiteLayers, showSiteLayer, setSiteOpacity, repaintSites, get siteShown() { return sites ? sites.shown() : new Set(); }, get siteOpacity() { return sites?.opacity ?? null; }, get recordsShown() { return records ? records.shown() : new Set(); }, get spriOn() { return spriOn; }, setEmissions, showEmissions, setEmissionsView, get emisOn() { return emisOn; }, get emissions() { return emis ? { ...emis.current, opacity: emis.opacity } : null; }, get spriSelection() { return spri?.selection ?? null; }, get spriLabelsOn() { return spri?.labelsOn ?? true; }, get runoffOpacity() { return runoff?.opacity ?? null; }, get datacentreOn() { return dcOn; } };
 }
 

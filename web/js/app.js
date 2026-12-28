@@ -406,6 +406,7 @@ function showPreview() {
       printColours: printColourMap, fontCSS: fontFaceCSS, layerList: () => $('layer-list'),
       alt: () => draftAlt({ name: state.name, report: state.model.model.report, exaggeration: exaggerationText(), surface: scene.lidarMode ? 'LiDAR' : SURFACES[state.surface].label.toLowerCase() }),
       onChange: () => { refreshCaption(); writeUrl(); paintSwatches(); if (eyeMode?.on && eyeMode.eye.look !== scene.view.look) eyeMode.setLook(scene.view.look); },
+      place: () => (state.bbox ? { lat: (state.bbox.minLat + state.bbox.maxLat) / 2, lon: (state.bbox.minLon + state.bbox.maxLon) / 2, region: state.region } : null),
       onEyeLevel: () => (eyeMode?.on ? eyeMode.leave() : enterEyeLevel()),
       onGeology: on => { $('geology-legend').hidden = $('export-geology').hidden = $('geology-downloads').hidden = !on; showLegends(); showDataDownloads(); },
     });
@@ -846,7 +847,7 @@ $('dl-viewer').onclick = async () => {
     const caption = captionLines({ name: state.name, exaggeration: scaleText(opts.zExag, opts.buildingExag), sources: sourcesText(false), legend: boundaryLegend(), land: siteNote()?.short, heights: heightsLine() });
     const blob = await buildViewer({
       model, legend, colours, printColours: printColourMap(), caption, zExag: opts.zExag, slug: slug(),
-      seed: siteSeed(), view: { look: scene.view.look, brushwork: scene.view.brushwork, relief: scene.view.relief, crowns: scene.view.crowns, mist: { ...scene.view.mist }, contours: scene.view.contours, ctx: state.ctxView, labels: scene.labelsOn,
+      seed: siteSeed(), view: { look: scene.view.look, rich: scene.view.rich, brushwork: scene.view.brushwork, relief: scene.view.relief, crowns: scene.view.crowns, mist: { ...scene.view.mist }, contours: scene.view.contours, ctx: state.ctxView, labels: scene.labelsOn,
         water: waterView(), runoffOpacity: scene.runoffOpacity, spri: spriView(), naei: naeiView(), records: [...scene.recordsShown], layers: siteView(), siteOpacity: { ...(scene.siteOpacity || {}) } },
       relief: reliefOf(model, opts),
       props: state.bundle?.props || null, subsurface: state.bundle?.subsurface || null,

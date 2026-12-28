@@ -3,6 +3,7 @@
 // downloadable offline viewer.  Saved images always carry the caption strip.
 import { withCaption } from './caption.js';
 import { LOOKS, LOOK_DEFS } from './scene.js';
+import { localToUTC, sunPosition } from './eyelevel-math.js';
 import { PALETTES } from './palettes.js';
 import { SIZES, makeGIF, makeVideo, videoType } from './turntable.js';
 import { captionNote, subsurfaceManifest } from './subsurface-info.js';
@@ -25,6 +26,8 @@ export function lookNote(scene) {
 }
 const escHTML = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// The days offered for the sun: midwinter, the equinox and midsummer.
+const SUN_DAYS = [['2026-12-21', '21 Dec'], ['2026-03-21', '21 Mar'], ['2026-06-21', '21 Jun']];
 export function mountStudio(el, scene, host) {
   // host: { caption(): {title, disclosure, sources, footer, top}, filename(): string,
   //         printColours(): {layerId: hex}, onChange?(view), alt?(): string,
@@ -55,10 +58,15 @@ export function mountStudio(el, scene, host) {
       <label class="check"><input type="checkbox" name="spin"> Turn slowly</label>
     </fieldset>
     <fieldset><legend>Sun</legend>
+      <div name="clock" hidden>
+        <div class="inline" role="group" aria-label="Day">${SUN_DAYS.map(([d, name]) => `<button type="button" data-sun-day="${d}" aria-pressed="false">${name}</button>`).join('')}</div>
+        <label class="range">Time <input type="range" name="hour" min="0" max="1439" step="5" value="720"><output name="hourV"></output></label>
+      </div>
       <label class="range">Direction <input type="range" name="az" min="0" max="360" value="225"><output name="azV"></output></label>
       <label class="range">Height <input type="range" name="el" min="3" max="85" value="32"><output name="elV"></output></label>
       <label class="range">Strength <input type="range" name="sun" min="0" max="60" value="30"><output name="sunV"></output></label>
       <label class="range">Fill light <input type="range" name="fill" min="0" max="30" value="10"><output name="fillV"></output></label>
+      <label class="check"><input type="checkbox" name="rich" checked> Richer light</label>
     </fieldset>
     <fieldset name="modelSet"><legend>Model</legend>
       <label class="range">Extra height <input type="range" name="zex" min="50" max="300" step="25" value="100"><output name="zexV"></output></label>
@@ -143,6 +151,33 @@ export function mountStudio(el, scene, host) {
     scene.setPrintColours(q('print').checked, host.printColours());
     host.onChange?.(scene.view);
   }
+  // The sun by day and time at the site: sets Direction and Height, which can still be moved by hand.
+  let sunDay = null;
+  const clockText = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const sunAt = m => { const p = host.place?.(), u = p && localToUTC(`${sunDay}T${clockText(m)}`, p.region); return u && sunPosition(u.year, u.month, u.day, u.hours, p.lat, p.lon); };
+  function showClock() {
+    q('clock').hidden = !host.place?.() || host.place().region === 'US-NY';
+    q('hourV').value = sunDay ? clockText(+q('hour').value) : 'not set';
+    el.querySelectorAll('[data-sun-day]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sunDay === sunDay)));
+  }
+  function setClock(day = sunDay || SUN_DAYS[1][0], minutes = +q('hour').value) {
+    sunDay = day;
+    // the hours the sun is up (3 degrees or more, as low as Height goes)
+    const up = []; for (let m = 0; m < 1440; m += 5) if (sunAt(m)?.altitude >= 3) up.push(m);
+    if (!up.length) return;
+    q('hour').min = up[0]; q('hour').max = up[up.length - 1];
+    q('hour').value = Math.min(up[up.length - 1], Math.max(up[0], minutes));
+    const s = sunAt(+q('hour').value);
+    q('az').value = Math.round(s.azimuth); q('el').value = Math.round(s.altitude);
+    showClock(); update();
+  }
+  q('hour').addEventListener('input', () => setClock());
+  el.addEventListener('click', e => { const b = e.target.closest('[data-sun-day]'); if (b) setClock(b.dataset.sunDay); });
+  for (const n of ['az', 'el']) q(n).addEventListener('input', () => { sunDay = null; showClock(); });
+  q('rich').addEventListener('change', () => { scene.setRich?.(q('rich').checked); host.onChange?.(scene.view); });
+  showClock();
+  // Not yet tried on the New York sites, so their pages stay as they were.
+  if (host.place?.()?.region === 'US-NY') { q('clock').hidden = q('rich').closest('label').hidden = true; q('rich').checked = false; scene.setRich?.(false); }
   ['az', 'el', 'sun', 'fill', 'zex'].forEach(n => q(n).addEventListener('input', update));
   ['sides', 'geology', 'shadow', 'print'].forEach(n => q(n).addEventListener('change', update));
   q('fov').addEventListener('input', () => { scene.setFov(+q('fov').value); q('fovV').value = `${scene.focalMm(+q('fov').value)} mm`; });

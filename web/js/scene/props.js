@@ -138,6 +138,7 @@ export function createProps({ props, grid, heights, zExag = 1, seed = 1, ramp })
     // the hub faces the wind: the rotor's normal (+y) points to the bearing the wind comes from
     T0.rotation.z = yawForBearing(tb.facing ?? 225);
     for (const m of [tower, nac, rot]) { m.userData = { inkId: PROP_INK_IDS.turbines, propKind: 'turbines' }; m.castShadow = m.receiveShadow = true; parts.turbines.push(m); }
+    nac.userData.noTrace = rot.userData.noTrace = true;      // richer light works from a map of heights: what turns would shade everything under it
     rotors.push({ rotor, phase: n * 0.7 });
     group.add(T0);
   }

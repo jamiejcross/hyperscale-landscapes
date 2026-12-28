@@ -11,6 +11,7 @@ export const MODULES = {
   'hl/palettes': 'js/scene/palettes.js',
   'hl/ink': 'js/scene/ink.js',
   'hl/ink-math': 'js/scene/ink-math.js',
+  'hl/suntrace': 'js/scene/suntrace.js',
   'hl/overlays': 'js/scene/overlays.js',
   'hl/urlstate': 'js/urlstate.js',
   'hl/studio': 'js/scene/studio.js',
