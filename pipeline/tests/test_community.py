@@ -7,7 +7,10 @@ from shapely.geometry import Point, box
 from hyperscale_landscapes.providers import community as C
 from hyperscale_landscapes.providers import community_ny as NY
 from hyperscale_landscapes.providers import community_uk as UK
-from test_site_layers import BB, baked  # noqa: F401  (fixture)
+import test_site_layers
+from test_site_layers import BB
+
+baked = test_site_layers.baked      # the shared fixture; assigned, because pyflakes reads an imported one as unused
 
 
 def test_area_weighting_and_its_range():

@@ -12,7 +12,10 @@ from hyperscale_landscapes.providers import grid_ny as NY
 from hyperscale_landscapes.providers import grid_uk as UK
 from hyperscale_landscapes.providers import historic_maps as H
 from hyperscale_landscapes.providers import network_osm as N
-from test_site_layers import BB, SITE, baked  # noqa: F401  (fixture)
+import test_site_layers
+from test_site_layers import BB, SITE
+
+baked = test_site_layers.baked      # the shared fixture; assigned, because pyflakes reads an imported one as unused
 
 
 def el(i, lon, lat, **tags):

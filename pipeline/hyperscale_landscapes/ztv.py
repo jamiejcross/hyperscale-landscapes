@@ -643,7 +643,7 @@ def sheet(path: Path, r: dict, kind: str, summary: dict, years: str, osm: dict |
     say(f"Method: LiDAR terrain averaged to {RES_M:g} m" + ("; the highest surveyed surface in each cell as the screen. Wires of mapped overhead power lines are left out" if kind == "screened" else "") + f". Eye {EYE_M} m above the ground. Reach 10 km from each building. Curvature and refraction as NatureScot, Visual Representation of Wind Farms (2017), Annex D. Points every {EDGE_STEP_M:g} m round each roof edge, its corners and its centre."
         + ("" if osm else " Open water is not marked, so the area assessed includes it."), face(8), 1.5)
     say("This map shows where the buildings could be seen from. It does not show how they would look, or what effect they would have.", face(8), 1.5)
-    say(f"Contains Scottish Government LiDAR data, Open Government Licence v3.0." + (" Buildings, paths and water: © OpenStreetMap contributors, ODbL." if osm else "") + f" British National Grid, numbers in km. Made {time.strftime('%d %B %Y').lstrip('0')}.", face(8), 1)
+    say("Contains Scottish Government LiDAR data, Open Government Licence v3.0." + (" Buildings, paths and water: © OpenStreetMap contributors, ODbL." if osm else "") + f" British National Grid, numbers in km. Made {time.strftime('%d %B %Y').lstrip('0')}.", face(8), 1)
     # scale bar and north
     bx, by, km = x, oy + h - int(6 * mm), 1000 * 1000 / scale * mm
     for i in range(4):

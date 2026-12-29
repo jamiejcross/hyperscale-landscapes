@@ -6,7 +6,6 @@ import json
 import math
 import re
 import urllib.parse
-from pathlib import Path
 
 import numpy as np
 import pytest

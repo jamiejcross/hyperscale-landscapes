@@ -20,7 +20,6 @@ consent orders against an individual are dropped.
 from __future__ import annotations
 
 import datetime as dt
-import math
 import re
 import time
 from pathlib import Path

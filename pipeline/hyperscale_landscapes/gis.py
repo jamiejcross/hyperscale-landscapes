@@ -11,7 +11,6 @@ the README lists what is left out, and why.
 """
 from __future__ import annotations
 
-import base64
 import gzip
 import json
 import sqlite3
@@ -96,7 +95,7 @@ def _rings(polys, f):
 
 def vectors(site: dict, bundle: dict, companion: dict | None) -> dict[str, list[tuple[object, dict]]]:
     """{layer: [(geometry in EPSG:27700, properties)]}, only layers in CLEARED."""
-    from shapely.geometry import Point, box
+    from shapely.geometry import Point
     from .osm_relations import building_polygons
     from .providers import building_heights as BH, features
     from .providers.building_heights import lidar_credit

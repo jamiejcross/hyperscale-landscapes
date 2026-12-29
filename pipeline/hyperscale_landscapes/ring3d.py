@@ -208,7 +208,7 @@ def compute(site_id: str, bundle: dict, site: dict, cache_dir: Path = DEFAULT_CA
     lap("building_heights")
 
     c = canopy.compute(bb, elements, cache_dir, epsg=27700, read=lambda b, *a, kind="dtm", **k: (dtm, origin, used, src) if kind == "dtm" else (dsm, origin, dsm_used, dsm_src))
-    del dtm, dsm, above
+    dtm = dsm = above = None      # frees the memory; not del, which pyflakes reads as undefining them in the lambda above
     lap("canopy")
     tops = every = trees.detect_tops(c["chm"], canopy.RES_M)
     ok = tops["h"] < trees.CLIP_M - 0.05
