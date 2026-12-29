@@ -73,9 +73,10 @@ JOIN_RADIUS_M = 500.0       # ASSUMED: furthest a permit can be from an SPRI sit
 NAME_MATCH = 0.5            # ASSUMED: share of the shorter name's words (operator vs holder) that must be shared
 CACHE_VERSION = "v1"
 M_PER_DEG_LAT = 111_320.0   # as web/js/geo.js
-LICENCE_STATUS = ("to verify: the SPRI workbooks carry no licence statement; SEPA's SPRI ATOM feeds (2018) "
-                  "say Open Government Licence")
-PERMITS_LICENCE_STATUS = "to verify: the service's copyright text is '© Scottish Environment Protection Agency'"
+LICENCE_STATUS = ("confirmed by JC, 20 Dec 2026: Open Government Licence (SEPA's SPRI ATOM feeds, 2018); the "
+                  "workbooks carry no licence statement of their own")
+PERMITS_LICENCE_STATUS = ("confirmed by JC, 20 Dec 2026: used with attribution; the service's copyright text is "
+                          "'© Scottish Environment Protection Agency'")
 RELEASE_COLUMNS = ["year", "medium", "pollutant", "flag", "quantity", "unit", "accidental_kg", "measurement"]
 STOP = set("ltd limited plc llp the and site works plant scotland scottish group company uk holdings services "
            "facility energy road street estate park industrial unit".split())
@@ -328,7 +329,7 @@ def section(site: dict, years: dict, client: Client, buffer_m: float = BUFFER_M)
         "units": {"default": "kg", "radioactive": "MBq", "waste transfer": "tonnes"},
         "caveat": "Reported by the operator to SEPA. Only releases above SPRI thresholds must be quantified; "
                   "a site or pollutant that is not listed is not a zero.",
-        "attribution": "Scottish Pollutant Release Inventory and authorised sites: © SEPA (licence to verify)",
+        "attribution": "Scottish Pollutant Release Inventory and authorised sites: © SEPA",
         "licence_status": LICENCE_STATUS,
         "labels": {"REPORTED": ["site position (SPRI coordinates)", "operator", "activity", "regime and authorisation no. "
                                 "(SEPA authorised sites)", "pollutant", "medium", "year", "quantity"],

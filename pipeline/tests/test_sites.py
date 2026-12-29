@@ -62,11 +62,11 @@ def test_curated_bundles_are_small_and_valid():
             assert rle_decode(g["data"], g["w"], g["h"]).shape == (g["h"], g["w"]), s["id"]
             assert "SEPA" in sw["attribution"] and "Crown copyright" in sw["attribution"]
             assert sc["in_any"] == bool(sc["catchments"]) and (sc["in_any"] or sc["note"])
-            assert "to verify" in sc["source"]["licence_status"]
+            assert sc["source"]["licence_status"].startswith("confirmed by JC")
         if "pollution" in b:   # @6: SPRI (REPORTED) and NAEI (MODELLED), kept apart; licences flagged
             from hyperscale_landscapes.providers.naei import dequantise
             sp, na = b["pollution"]["spri"], b["pollution"]["naei"]
-            assert "to verify" in sp["licence_status"] and "to verify" in na["licence_status"]
+            assert sp["licence_status"].startswith("confirmed by JC") and na["licence_status"].startswith("confirmed by JC")
             assert set(sp["labels"]) == {"REPORTED", "ASSUMED"} and "MODELLED" in na["labels"]
             for st in sp["sites"]:
                 assert st["location"]["method"] in ("spri_coordinates", "authorised_site") and st["outside_m"] <= sp["buffer_m"]

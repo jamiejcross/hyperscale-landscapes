@@ -46,8 +46,8 @@ FULL_TOLERANCE_M = 25.0       # ASSUMED: simplification of the whole catchment
 CLIP_TOLERANCE_M = 4.0        # ASSUMED: the drape/LiDAR resolution
 CACHE_VERSION = "v1"
 M_PER_DEG_LAT = 111_320.0     # as web/js/geo.js
-LICENCE_STATUS = ("to verify: the data.gov.uk summary says 'Licence: not set'; the ISO metadata says "
-                  "Open Government Licence")
+LICENCE_STATUS = ("confirmed by JC, 20 Dec 2026: Open Government Licence (ISO metadata); the data.gov.uk summary "
+                  "says 'Licence: not set'")
 
 
 # ---------------------------------------------------------------- frames
@@ -205,7 +205,7 @@ def fetch(site: dict, cache_dir: Path = DEFAULT_CACHE, with_extras: bool = True)
                    "data_last_edited": time.strftime("%Y-%m-%d", time.gmtime(edited / 1000)) if edited else None,
                    "fields_used": ["PlantNumber", "facility_id"], "licence_status": LICENCE_STATUS},
         "extras": extras(bb, client) if with_extras else {},
-        "attribution": "Water supply catchments: Scottish Water (licence to verify)",
+        "attribution": "Water supply catchments: Scottish Water",
         "labels": {"DATA": ["catchment boundaries", "catchment plant codes (PlantNumber) and facility ids"],
                    "ASSUMED": [f"boundary simplification: {CLIP_TOLERANCE_M:g} m on the model, "
                                f"{FULL_TOLERANCE_M:g} m for the whole catchment"]},

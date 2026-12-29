@@ -59,9 +59,9 @@ UNIT_NOTE = ("tonnes per 1 km cell per year; inferred from the grid totals (the 
 UNITS = {"co2": "t C/km²/yr"}
 UNIT_NOTES = {"co2": ("tonnes of carbon (not CO₂) per 1 km cell per year; inferred: the grid sums to 85 Mt, "
                       "which x 44/12 is the UK CO₂ total. To confirm against the NAEI mapping methodology")}
-LICENCE_STATUS = ("to verify: the zip's licence note says Great Britain downloads are under the Open Government "
-                  "Licence, and the grids are derived from OS, Royal Mail and ONS data")
-ATTRIBUTION = ("NAEI gridded emissions: © Crown copyright (DESNZ), Open Government Licence (to verify). "
+LICENCE_STATUS = ("confirmed by JC, 20 Dec 2026: Open Government Licence (the zip's licence note, for Great Britain "
+                  "downloads); the grids are derived from OS, Royal Mail and ONS data")
+ATTRIBUTION = ("NAEI gridded emissions: © Crown copyright (DESNZ), Open Government Licence. "
                "Contains OS data © Crown copyright and database right")
 CLASSES = 5                    # ASSUMED: quantile classes for the drape
 BREAKS_FILE = "naei_breaks.json"

@@ -95,7 +95,7 @@ test('the manifest is generated from each bundle: SEPA layer ids, Scottish Water
     const ws = m.layers.supply_catchments, sw = m.layers.surface_water;
     assert.equal(ws.layer, b.water.supply_catchments.source.layer);
     assert.equal(ws.data_last_edited, b.water.supply_catchments.source.data_last_edited);
-    assert.match(ws.licence_status, /verify/);
+    assert.match(ws.licence_status, /^confirmed by JC/);
     assert.equal(ws.shown, false); assert.equal(sw.shown, true);
     for (const [k, L] of Object.entries(b.water.surface_water.layers)) assert.equal(sw.bands[k].sepa_layer_id, L.id, `${f} ${k}`);
     assert.equal(sw.map_version, b.water.surface_water.map_version);

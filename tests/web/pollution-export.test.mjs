@@ -55,7 +55,7 @@ test('the pollution caption line rides with the image caption, apart from the re
   assert.ok(!('pollution' in captionLines({ name: 'X', exaggeration: 'x2', sources: 'A' })));
 });
 
-test('manifest for Larbert: from the bundle, SPRI and NAEI kept apart, licences still to verify', () => {
+test('manifest for Larbert: from the bundle, SPRI and NAEI kept apart, licences confirmed', () => {
   const b = bundle('larbert'), p = b.pollution;
   const m = pollutionManifest(p, { name: 'Larbert', bbox: b.bbox, shown: { spri: true, naei: true }, naeiView: { code: 'nox', mode: 'sites', opacity: 0.7 }, shared });
   assert.equal(m.schema, 'hyperscale-landscapes/pollution-manifest@1');
@@ -66,7 +66,7 @@ test('manifest for Larbert: from the bundle, SPRI and NAEI kept apart, licences 
   assert.equal(m.layers.spri.assumed.buffer_m, 2000);
   assert.deepEqual(m.layers.naei.pollutants.nox.class_breaks, shared.pollutants.nox.breaks);
   assert.match(m.layers.naei.pollutants.nox.file.sha256, /^[0-9a-f]{64}$/);
-  assert.match(m.layers.spri.licence_status, /to verify/); assert.match(m.layers.naei.licence_status, /to verify/);
+  assert.match(m.layers.spri.licence_status, /^confirmed by JC/); assert.match(m.layers.naei.licence_status, /^confirmed by JC/);
   assert.deepEqual(Object.keys(m.label_groups), ['REPORTED', 'MODELLED', 'ASSUMED', 'SCHEMATIC']);
 });
 

@@ -21,17 +21,15 @@ Work noted for later, not yet planned or approved. Site-record checks are in
   `Open/Flood_Maps` REST service (checked 1 Dec 2026); only in the national
   geodatabases. Needs a download, a size budget and a licence check before any
   work. The bundle records this under `water.surface_water.unavailable`.
-- **Scottish Water licence.** The supply-catchment licence is still "to verify"
-  (data.gov.uk says "Licence: not set"; the ISO metadata says OGL). Confirm with
-  Scottish Water before any public release that shows the layer.
+- **Scottish Water licence.** Confirmed by JC, 20 Dec 2026 (OGL, per the ISO
+  metadata), for the supply catchments. The sewer and septic-tank views are not yet confirmed.
 - **Draft layer notes.** The "why" text for both water layers in
   `data/layers.json` is marked `why_status: "draft, for JC review"`.
 
 ## Pollution (from docs/claude-code-prompt-pollution.md, Dec 2026)
 
-- **Licences.** SPRI workbooks, SEPA authorised sites and NAEI grids are all
-  "to verify" in DATA_LICENCES.md; the caption says so while either layer is
-  on. Confirm at the source before any public release that shows them.
+- **Licences.** SPRI workbooks, SEPA authorised sites and NAEI grids confirmed
+  by JC, 20 Dec 2026 (DATA_LICENCES.md); captions no longer carry the note.
 - **SPRI 2024.** Published only as a dashboard, with no full-data file (checked
   2 Dec 2026). Add it to `providers/spri.py` FILES when SEPA publishes one.
 - **NAEI units.** t/km²/yr is inferred from the grid totals; CO₂ is mapped as
